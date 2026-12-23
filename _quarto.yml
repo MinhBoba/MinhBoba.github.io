@@ -6,13 +6,17 @@ project:
     - "**/*.qmd"
   resources:
     - "**/*-assets/**"
+    - assets/title-sea.js
+  # Fetches the list of solved problems from github.com/MinhBoba/deep-ml into problems.yml.
+  pre-render:
+    - scripts/sync_deepml.py
   # Lecture pages start as `draft: true`; drop prev/next links that point at them.
   post-render:
     - scripts/strip_draft_links.py
 
 website:
-  title: "mdrat"
-  description: "Paper reproductions, projects, and lecture notes on machine learning, math, data and systems."
+  title: "Mspace"
+  description: "Machine learning problems solved by hand, lecture notes on machine learning and math, and paper reproductions."
   site-url: https://minhboba.github.io
   favicon: assets/favicon.svg
   search:
@@ -23,8 +27,13 @@ website:
   reader-mode: false
 
   navbar:
+    collapse: false  # the tabs stay in the bar at every width
+    title: false     # the mark stands alone; its alt text is the name
+    logo:
+      light: { path: assets/logo-light.svg, alt: "Mspace" }
+      dark: { path: assets/logo-dark.svg, alt: "Mspace" }
     left:
-      - text: Home
+      - text: Problems
         href: index.qmd
       # Each tab opens a dropdown instead of navigating. Add a course here when
       # you add its folder; lectures are reached from the course page.
@@ -41,6 +50,8 @@ website:
         menu:
           - text: Overview
             href: ml/index.qmd
+          - text: Problems
+            href: ml/index.qmd#problems
           - text: "---"
           - text: Topics
           - text: "Classical Machine Learning"
@@ -65,6 +76,8 @@ website:
         menu:
           - text: Overview
             href: math/index.qmd
+          - text: Problems
+            href: math/index.qmd#problems
           - text: "---"
           - text: Topics
           - text: "Calculus"
@@ -79,26 +92,6 @@ website:
             href: math/ee364a/index.qmd
           - text: "Information Theory"
             href: math/information-theory/index.qmd
-      - text: Data
-        menu:
-          - text: Overview
-            href: data/index.qmd
-          - text: "---"
-          - text: Data structures and algorithms
-            href: data/index.qmd#data-structures-and-algorithms
-          - text: Problems
-            href: data/index.qmd#problems
-          - text: Power BI reports
-            href: data/index.qmd#power-bi-reports
-      - text: System
-        menu:
-          - text: Overview
-            href: system/index.qmd
-          - text: "---"
-          - text: Case studies
-            href: system/index.qmd#case-studies
-          - text: Applications
-            href: system/index.qmd#applications
     right:
       - icon: github
         href: https://github.com/MinhBoba
@@ -119,31 +112,31 @@ website:
       title: Math
       style: docked
       contents: math
-    - id: data
-      title: Data
-      style: docked
-      contents: data
-    - id: system
-      title: System
-      style: docked
-      contents: system
 
   page-footer:
-    left: "© 2026 mdrat"
+    left: "© 2026 Mspace · Digital notebook for learning and researches"
 
 format:
   html:
     theme:
-      light: [cosmo, theme/light.scss]
-      dark: [cosmo, theme/dark.scss]
-    css: styles.css
+      # The first theme is the default; the navbar toggle switches and remembers.
+      dark: [cosmo, theme/base.scss, theme/dark.scss]
+      light: [cosmo, theme/base.scss, theme/light.scss]
+    css:
+      - styles/icon-shapes.css
+      - styles/base.css
+      - styles/chrome.css
+      - styles/tab-head.css
+      - styles/problems.css
+      - styles/pages.css
+      - styles/panels.css
     grid:
       sidebar-width: 340px
       body-width: 1200px
-      margin-width: 140px
+      margin-width: 190px
       gutter-width: 0.75rem
-    respect-user-color-scheme: true
     include-after-body:
+      - _includes/title-sea.html
       - _includes/nav-a11y.html
       - _includes/katex-loader.html
       - _includes/owner-edit.html
@@ -154,7 +147,7 @@ format:
     code-fold: false
     code-tools: false
     code-copy: true
-    code-overflow: wrap
+    code-overflow: scroll
     highlight-style: a11y
     html-math-method:
       method: katex

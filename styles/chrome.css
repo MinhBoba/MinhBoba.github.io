@@ -1,0 +1,178 @@
+/* Navbar, menus, side lists, footer */
+
+.navbar { border-bottom: var(--px) solid var(--mj-rule); box-shadow: none !important; }
+/* The mark stands alone: 19 by 13 pixels of 3px (scripts/draw_logo.py), on whole screen pixels */
+.navbar-logo { width: 57px; height: 39px; max-height: 39px; margin-right: 0; }
+#quarto-header .navbar { padding-left: 19px; padding-right: 19px; }
+.navbar .navbar-container { padding-left: 12px; padding-right: 12px; }
+@media (min-width: 720px) { #quarto-header .navbar-brand-logo { margin-right: 16px !important; } }
+
+/* The current tab stands on a row of pixels */
+.navbar .nav-link {
+  --domain: var(--mj-accent);
+  padding-bottom: 0.5rem !important;
+  background: repeating-linear-gradient(90deg, var(--domain) 0 4px, transparent 4px 8px) left bottom / 0 4px no-repeat;
+}
+.navbar .nav-link:hover { color: var(--mj-ink) !important; background-size: 100% 4px; }
+.navbar .nav-link.active,
+.navbar .nav-link.dropdown-toggle.show,
+body.domain-lab #nav-menu-lab,
+body.domain-ml #nav-menu-machine-learning,
+body.domain-math #nav-menu-math { color: var(--mj-ink) !important; background-size: 100% 4px; }
+.navbar .navbar-nav.ms-auto .nav-link { background: none; }
+.navbar .navbar-nav.ms-auto .nav-link:hover,
+.navbar :is(.quarto-color-scheme-toggle, .aa-DetachedSearchButton):hover { color: var(--mj-accent) !important; }
+
+#nav-menu-lab, #nav-menu-lab + .dropdown-menu { --domain: var(--ink-lab); }
+#nav-menu-machine-learning, #nav-menu-machine-learning + .dropdown-menu { --domain: var(--ink-ml); }
+#nav-menu-math, #nav-menu-math + .dropdown-menu { --domain: var(--ink-math); }
+
+.navbar .nav-link.dropdown-toggle { cursor: pointer; }
+.navbar .nav-link.dropdown-toggle::after {
+  width: 10px;
+  height: 10px;
+  margin-left: 0.45em;
+  border: 0;
+  vertical-align: 0 !important;
+  background: currentColor;
+  -webkit-mask: var(--icon-caret-down) center / contain no-repeat;
+  mask: var(--icon-caret-down) center / contain no-repeat;
+  opacity: 0.7;
+}
+
+/* Tools on the right: 12-pixel drawings at two screen pixels each */
+.navbar :is(.bi, .aa-DetachedSearchButtonIcon) { --icon-size: 24px; line-height: 1; }
+.bi-github { --icon: var(--icon-github); }
+.quarto-color-scheme-toggle .bi { --icon: var(--icon-moon); }          /* shown in light: switch to dark */
+.quarto-dark .quarto-color-scheme-toggle .bi { --icon: var(--icon-sun); }
+.navbar .quarto-color-scheme-toggle .bi::before,
+.navbar .quarto-color-scheme-toggle.alternate .bi::before { background-image: none !important; }
+.navbar .quarto-color-scheme-toggle { color: var(--mj-ink); line-height: 1; }
+.aa-DetachedSearchButtonIcon { --icon: var(--icon-search); }
+.aa-DetachedSearchButtonIcon svg { display: none; }
+.navbar #quarto-search .aa-DetachedSearchButton { color: var(--mj-ink); }
+.navbar #quarto-search .aa-DetachedSearchButtonIcon { color: inherit; width: 24px; }
+
+.navbar .dropdown-menu {
+  --edge: var(--mj-speck);
+  background-color: var(--mj-panel);
+  padding: 0.5rem 0;
+  min-width: 15.5rem;
+  margin-top: 0.8rem !important;
+}
+.navbar .dropdown-item {
+  position: relative;
+  padding: 0.3rem 1rem 0.3rem 2rem;
+  color: var(--mj-ink);
+  font-size: var(--type-1);
+}
+/* A pixel arrow points at the item under the cursor or the keyboard */
+.navbar .dropdown-item::before {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  top: calc(50% - 7px);
+  width: 10px;
+  height: 14px;
+  background: transparent;
+  -webkit-mask: var(--icon-caret-right) center / contain no-repeat;
+  mask: var(--icon-caret-right) center / contain no-repeat;
+}
+.navbar .dropdown-item:is(:hover, :focus-visible, .active)::before { background: currentColor; }
+.navbar .dropdown-item:hover,
+.navbar .dropdown-item:focus-visible { background: var(--mj-wash); color: var(--domain, var(--mj-accent)); }
+.navbar .dropdown-item:focus-visible { outline-offset: calc(var(--px) * -1); }
+.navbar .dropdown-item.active,
+.navbar .dropdown-item:active { background: transparent; color: var(--domain, var(--mj-accent)); }
+.navbar .dropdown-header { font-size: var(--type-1); color: var(--mj-muted); padding: 0.3rem 1rem 0.1rem; letter-spacing: 0; text-transform: none; }
+.navbar .dropdown-divider { height: 4px; margin: 0.4rem 0; border: 0; background: var(--dots); background-size: 100% 4px; opacity: 1; }
+
+/* Same order at every width: name, tabs, then GitHub, theme and search on the right */
+.navbar .navbar-container > .navbar-brand-container { order: 0; }
+.navbar .navbar-container > .navbar-nav.me-auto { order: 1; }
+.navbar .navbar-container > .navbar-nav.ms-auto { order: 2; }
+.navbar .navbar-container > .quarto-navbar-tools { order: 3; }
+.navbar .navbar-container > #quarto-search { order: 4; margin-left: 0; }
+/* Phones: the mark and tools take the first row, the tabs a second row of their own */
+@media (max-width: 719.98px) {
+  .navbar .navbar-container { flex-wrap: wrap; row-gap: 0.1rem; }
+  .navbar .navbar-brand-container { margin-left: 0 !important; margin-right: auto !important; }
+  .navbar .navbar-container > .navbar-nav.me-auto { order: 5; flex: 0 0 100%; justify-content: space-between; margin: 0 !important; }
+  .navbar .nav-link { padding-left: 0.15rem; padding-right: 0.15rem; }
+  /* A menu spans the bar instead of running off the side of the screen */
+  .navbar .nav-item.dropdown { position: static; }
+  .navbar .dropdown-menu { left: 0.75rem; right: 0.75rem; top: 100%; margin-top: calc(var(--px) * 2) !important; max-height: calc(100dvh - 8rem); overflow-y: auto; }
+}
+/* Small phones: the long label is shortened so all four tabs fit on one line */
+@media (max-width: 479.98px) {
+  #nav-menu-machine-learning .menu-text { font-size: 0; }
+  #nav-menu-machine-learning .menu-text::after { content: "ML"; content: "ML" / "Machine Learning"; font-size: var(--type-1); }
+}
+
+/* ---------- Left menu and page list ---------- */
+#quarto-sidebar .sidebar-title { font-family: var(--font-pixel); font-weight: 400; font-size: var(--type-1h); }
+#quarto-sidebar .sidebar-item { margin-top: 0.4rem; font-size: inherit; }
+#quarto-sidebar .sidebar-item-container { line-height: 1.25; padding: 0.15rem 0; }
+#quarto-sidebar .sidebar-section .sidebar-item { margin-top: 0.4rem; }
+.sidebar-navigation .bi-chevron-right { --icon: var(--icon-caret-right); }
+@media (min-width: 992px) { .sidebar.sidebar-navigation:not(.rollup) { border-right: var(--px) solid var(--mj-rule) !important; } }
+@media (max-width: 991.98px) { .sidebar.sidebar-navigation { border-right: 0 !important; } }
+.sidebar-item a:hover { color: var(--mj-ink) !important; }
+body[class*="domain-"] .sidebar-item .active { color: var(--domain); font-weight: 400; }
+#TOC a { font-size: var(--type-1); line-height: 1.15; overflow-wrap: break-word; }
+#toc-title { font-size: var(--type-1h); }
+@media (min-width: 992px) { #quarto-margin-sidebar { padding-left: 0.75rem; } }
+.sidebar nav[role="doc-toc"] ul > li > a { border-left: var(--px) solid var(--mj-rule) !important; }
+.sidebar nav[role="doc-toc"] ul > li > a.active { border-left: var(--px) solid var(--domain, var(--mj-accent)) !important; color: var(--domain, var(--mj-accent)) !important; }
+/* Tablets: the page list would be 80px wide, so the text takes its column */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  #quarto-content #quarto-margin-sidebar { display: none; }
+  #quarto-content.page-columns main.content { grid-column: body-content-start / page-end-inset; }
+}
+
+.breadcrumb {
+  --bs-breadcrumb-divider-color: var(--mj-muted);
+  --bs-breadcrumb-item-active-color: var(--mj-muted);
+  font-size: var(--type-1);
+}
+.breadcrumb-item + .breadcrumb-item::before {
+  content: "" !important;
+  width: 10px;
+  height: 14px;
+  margin: 0.3rem 0.5rem 0 0;
+  padding: 0;
+  background: var(--mj-speck);
+  -webkit-mask: var(--icon-caret-right) center / contain no-repeat;
+  mask: var(--icon-caret-right) center / contain no-repeat;
+}
+.breadcrumb-item + .breadcrumb-item { padding-left: 0.5rem; }
+.quarto-secondary-nav { padding-block: 0.3rem; border-bottom: var(--px) solid var(--mj-rule) !important; }
+.bi-layout-text-sidebar-reverse { --icon: var(--icon-list); --icon-size: 20px; }
+
+/* ---------- Previous and next ---------- */
+.page-navigation .bi-arrow-left-short { --icon: var(--icon-arrow-left); }
+.page-navigation .bi-arrow-right-short { --icon: var(--icon-arrow-right); }
+.page-navigation .bi { display: inline-flex; margin: 0 0.4rem; }
+.page-navigation a { color: var(--mj-muted); text-decoration: none; }
+.page-navigation a:hover { color: var(--domain, var(--mj-accent)); }
+
+/* ---------- Footer ---------- */
+.nav-footer { border-top: var(--px) solid var(--mj-rule) !important; }
+.nav-footer .nav-footer-left { flex-basis: auto; }
+@media (max-width: 767.98px) { .nav-footer > :not(:has(*)) { display: none; } }
+#quarto-back-to-top { border: 0; border-radius: 0; box-shadow: none; padding: 0.4rem 0.9rem; background: var(--mj-ink); color: var(--mj-ground); }
+#quarto-back-to-top .bi { --icon: var(--icon-arrow-up); }
+
+/* ---------- Search ---------- */
+.bi-search, .aa-SubmitButton { --icon: var(--icon-search); --icon-size: 18px; }
+.aa-ClearButton { --icon: var(--icon-close); }
+.bi-file-richtext { --icon: var(--icon-page); --icon-size: 20px; }
+.bi-file-richtext::before { vertical-align: -5px; }
+.aa-DetachedOverlay { background-color: color-mix(in srgb, var(--mj-ground) 82%, transparent) !important; }
+.aa-DetachedContainer--modal { --edge: var(--mj-speck); }
+.aa-DetachedContainer :is(.aa-SubmitButton, .aa-ClearButton) { color: var(--mj-muted); }
+.aa-DetachedContainer :is(.aa-SubmitButton, .aa-ClearButton) svg { display: none; }
+.aa-DetachedContainer .aa-Item *, .aa-DetachedContainer .aa-SourceHeader { font-size: var(--type-1) !important; line-height: 1.2 !important; }
+.aa-DetachedContainer .aa-Form { border: var(--px) solid var(--mj-rule) !important; border-radius: 0 !important; }
+mark.search-match { background: var(--mj-wash) !important; color: var(--mj-accent) !important; font-weight: 400; }
+[aria-selected="true"] mark.search-match { background: var(--mj-ground) !important; }

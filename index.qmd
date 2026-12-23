@@ -1,82 +1,39 @@
 ---
-title: "mdrat"
-pagetitle: "mdrat · Minh, digital notebook for learning and researches"
-description: "Lecture notes with the video, maths and code, and paper reproductions set against their reported results."
+title: "Mspace"
+pagetitle: "Minh, digital notebook for learning and researches"
+description: "Machine learning problems solved by hand on Deep-ML, plus lecture notes and paper reproductions."
 kind: index
 toc: false
 body-classes: home
 title-block-banner: false
 page-layout: full
 listing:
-  - id: start-here
-    contents:
-      - "ml/**/*.qmd"
-      - "math/**/*.qmd"
-      - "data/**/*.qmd"
-      - "system/**/*.qmd"
+  # problems.yml is written by scripts/sync_deepml.py from github.com/MinhBoba/deep-ml
+  - id: tab-head
+    contents: "problems.yml"
     type: custom
-    template: _templates/start-here.ejs
-  - id: notes-map
-    contents:
-      - "ml/**/*.qmd"
-      - "math/**/*.qmd"
-      - "data/**/*.qmd"
-      - "system/**/*.qmd"
-    type: custom
-    template: _templates/notes-map.ejs
-  - id: concept-graph
-    contents:
-      - "ml/**/*.qmd"
-      - "math/**/*.qmd"
-      - "data/**/*.qmd"
-      - "system/**/*.qmd"
-    type: custom
-    template: _templates/concept-graph.ejs
-  - id: lab-featured
-    contents: "lab/**/*.qmd"
-    include:
-      featured: true
-    exclude:
-      kind: index
-    type: custom
-    template: _templates/lab-plates.ejs
-    sort: "date desc"
-    max-items: 3
+    template: _templates/tab-head.ejs
     template-params:
-      link: true
-      caption: false
+      logo: problems
+      title: "Problems"
+      badge: "Deep-ML"
+      text: "I practise machine learning on Deep-ML by writing every solution by hand. Each solve is pushed to GitHub and shows up here within a few hours."
+      source: "https://github.com/MinhBoba/deep-ml"
+  - id: activity
+    contents: "problems.yml"
+    type: custom
+    template: _templates/activity-field.ejs
+  - id: problem-set
+    contents: "problems.yml"
+    type: custom
+    template: _templates/problem-set.ejs
 ---
 
-::: {.home-opening}
-
-::: {.home-lead}
-
-::: {.home-card}
-# mdrat {.home-card-title}
-
-[Digital notebook for learning and researches]{.home-card-line}
+::: {#tab-head}
 :::
 
-<!-- TODO: add email, LinkedIn and CV beside GitHub once the owner confirms them. -->
-[[GitHub](https://github.com/MinhBoba)]{.home-links}
+::: {#activity}
 :::
 
-::: {#start-here}
-:::
-
-:::
-
-## Overview {.unnumbered .unlisted}
-
-::: {#notes-map}
-:::
-
-## Concepts {.unnumbered .unlisted}
-
-::: {#concept-graph}
-:::
-
-## From the Lab {.unnumbered .unlisted}
-
-::: {#lab-featured}
+::: {#problem-set}
 :::

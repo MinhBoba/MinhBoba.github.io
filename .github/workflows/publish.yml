@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Picks up new solves from MinhBoba/deep-ml four times a day (UTC); 17:10 is just
+  # after midnight at UTC+7, so the activity field also starts each new day on time.
+  schedule:
+    - cron: "10 5,11,17,23 * * *"
 
 permissions:
   contents: write
@@ -22,12 +26,20 @@ jobs:
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
 
-      # Executable notebooks are frozen (_freeze/ is committed), so CI does not
-      # need Python. Add actions/setup-python here only if a page must re-execute.
+      - name: Test the Deep-ML sync
+        run: python3 -m unittest discover scripts
 
-      - name: Render and publish to gh-pages
+      # Executable notebooks are frozen (_freeze/ is committed), so CI needs
+      # only the runner's own Python. Add actions/setup-python here only if a page must re-execute.
+
+      # Rendering reads data from another repository, so the token is passed to publishing only
+      - name: Render
+        uses: quarto-dev/quarto-actions/render@v2
+
+      - name: Publish to gh-pages
         uses: quarto-dev/quarto-actions/publish@v2
         with:
           target: gh-pages
+          render: "false"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,15 +1,24 @@
 ---
 title: "Math"
-subtitle: "Courses and lectures"
 kind: index
 toc: false
 listing:
-  - id: courses
-    contents: "**/*.qmd"
+  # problems.yml is written by scripts/sync_deepml.py from github.com/MinhBoba/deep-ml
+  - id: tab-head
+    contents:
+      - "*/*.qmd"
+      - "../problems.yml"
+    exclude:
+      kind: index
     type: custom
-    template: ../_templates/notes-map.ejs
+    template: ../_templates/tab-head.ejs
     template-params:
-      domain: math
+      logo: math
+      tab: math
+      title: "Math"
+      badge: "Lectures and problems"
+      text: "The mathematics behind the ML: linear algebra, probability, optimisation, with every formula rendered on the page."
+      root: "../"
   - id: lectures
     contents: "*/*.qmd"
     exclude:
@@ -19,19 +28,25 @@ listing:
     sort: "date desc"
     template-params:
       root: "../"
-      hide-domain: true
       label: "Math lectures, newest first."
       empty: "No lectures written up yet."
+  - id: problem-set
+    contents: "../problems.yml"
+    include:
+      tab: math
+    type: custom
+    template: ../_templates/problem-set.ejs
 ---
 
-[The mathematics behind the ML: linear algebra, probability, optimisation, with every formula rendered on the page.]{.tab-intro}
-
-## Courses {.unnumbered}
-
-::: {#courses}
+::: {#tab-head}
 :::
 
 ## Lectures {.unnumbered}
 
 ::: {#lectures}
+:::
+
+## Problems {.unnumbered}
+
+::: {#problem-set}
 :::

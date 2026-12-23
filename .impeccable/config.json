@@ -4,13 +4,13 @@
     "ignoreFiles": [],
     "ignoreValues": [
       {
-        "rule": "side-tab",
-        "value": "*",
+        "rule": "design-system-font",
+        "value": "bootstrap-icons",
         "files": [
-          "styles.css"
+          "_site/site_libs/bootstrap/bootstrap-icons.css"
         ],
-        "createdAt": "2026-11-21T13:03:07.213Z",
-        "reason": "Claude triage: .lab-status line-form status tag (3px solid / 2px dotted / 2px dashed, in ink) on an inline label, not a card; predates the Poster Session redesign and belongs to Lab pages not yet redesigned"
+        "createdAt": "2026-12-23T05:30:24.518Z",
+        "reason": "Claude triage: icon font shipped by Quarto in generated output, not site type; the icons the site shows are redrawn as pixel masks in styles/icon-shapes.css"
       }
     ]
   }

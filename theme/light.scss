@@ -1,57 +1,60 @@
 /*-- scss:defaults --*/
 
-// The Figure Journal: a research article's page. Serif for reading, a grotesk for
-// labels and captions, a mono only for code. Colour is semantic: four domain inks.
-@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap");
+$body-bg: #f4f5f9;
+$body-color: #14161d;
+$primary: #b3204c;
+$secondary: #545a6b;
+$success: #0f6b3b;
+$info: #2456c9;
+$warning: #825300;
+$danger: #b92c1c;
+$link-color: #14161d;
+$gray-600: #545a6b;
+$text-muted: #545a6b;
 
-$font-family-sans-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
-$font-family-monospace: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
-$headings-font-family: "Source Serif 4", Georgia, serif;
-$headings-font-weight: 600;
-$font-size-root: 18px;
-$line-height-base: 1.6;
+$navbar-bg: #f4f5f9;
+$navbar-fg: #14161d;
+$navbar-hl: #14161d;
+$footer-bg: #f4f5f9;
+$footer-fg: #545a6b;
 
-$body-bg: #fdfdfc;
-$body-color: #15171c;
-$primary: #15171c;
-$secondary: #545c6a;
-$success: #17784e;
-$info: #15171c;
-$warning: #9a5b00;
-$danger: #c8402a;
-$link-color: #15171c;
-$gray-600: #545c6a;
-$text-muted: #545c6a;
-
-$navbar-bg: #fdfdfc;
-$navbar-fg: #15171c;
-$navbar-hl: #15171c;
-$footer-bg: #fdfdfc;
-$footer-fg: #545c6a;
-
-$border-radius: 2px;
-$border-color: #dcdcd6;
-$code-bg: #f3f3ef;
-$code-color: #8a2d1c;
+$border-color: #cbd0dd;
+$code-bg: #e6e9f1;
+$code-color: #97193f;
 
 /*-- scss:rules --*/
 
 :root {
-  --mj-ground: #fdfdfc;
-  --mj-ink: #15171c;
-  --mj-muted: #545c6a;
-  --mj-rule: #dcdcd6;
-  --mj-rule-strong: #15171c;
-  --mj-wash: #f3f3ef;
-  /* Home title card */
-  --mj-band: #102a5c;
-  --mj-band-ink: #ffffff;
-  --mj-band-muted: #c9d4ea;
-  --ink-ml: #c8402a;
-  --ink-math: #2f5bd3;
-  --ink-data: #17784e;
-  --ink-system: #7a4cc2;
-  --ink-lab: #15171c;
+  color-scheme: light;
+  --mj-ground: #f4f5f9;
+  --mj-panel: #ffffff;
+  --mj-wash: #e6e9f1;
+  --mj-ink: #14161d;
+  --mj-muted: #545a6b;
+  --mj-rule: #cbd0dd;
+  --mj-speck: #b4bbcc;
+  --sea-trough: #e2e6ee;
+  --sea-rest: #c9cfdc;
+  --sea-swell: #b4bbcc;
+  --sea-crest: #98a1b8;
+  --sea-foam: #7683a3;
+  --mj-accent: #b3204c;
+  /* Tab titles, in the colours of the mark */
+  --brand-ink: #05144f;
+  --brand-text: #474c8a;
+  --brand-tile: #05144f;
+  --brand-mark: #ffffff;
+  --brand-shade: #b9b9fb;
+  --brand-spark: #7a95fe;
+  --brand-glow: #d8d3fe;
+  --brand-glow-ink: #2523a0;
+  --brand-line: #cfd3ee;
+  --level-easy: #0f6b3b;
+  --level-medium: #825300;
+  --level-hard: #b92c1c;
+  --ink-ml: #b04010;
+  --ink-math: #2456c9;
+  --ink-lab: #14161d;
 }
 
 // Quarto's light syntax theme leaves `code span.bu` (built-ins like range, len) uncoloured,

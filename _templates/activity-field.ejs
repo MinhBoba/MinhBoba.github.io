@@ -1,0 +1,57 @@
+```{=html}
+<%
+// The activity field on Home: one cell per day, newest week at the right, drawn from the
+// `solved` dates in problems.yml. A cell grows with the number solved that day:
+// speck, plus, square, disc, full block. Extra weeks are drawn so any width is filled;
+// CSS clips the oldest ones.
+const UNIT = 4, CELL = 5 * UNIT, PITCH = 7 * UNIT, WEEKS = 60, TOP = 24, DAY = 86400000;
+const OWNER_UTC_OFFSET_HOURS = 7; // same day boundary as scripts/sync_deepml.py
+const SHAPES = [
+['.....', '.....', '..x..', '.....', '.....'],
+['.....', '..x..', '.xxx.', '..x..', '.....'],
+['.....', '.xxx.', '.xxx.', '.xxx.', '.....'],
+['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.'],
+['xxxxx', 'xxxxx', 'xxxxx', 'xxxxx', 'xxxxx'],
+];
+const shapePath = (rows) => rows.map((row, y) => {
+const from = row.indexOf('x');
+if (from < 0) return '';
+const w = (row.lastIndexOf('x') - from + 1) * UNIT;
+return 'M' + from * UNIT + ' ' + y * UNIT + 'h' + w + 'v' + UNIT + 'h-' + w + 'z';
+}).join('');
+const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+const label = (ms, options) => new Date(ms).toLocaleDateString('en-GB', Object.assign({ timeZone: 'UTC' }, options));
+const full = (ms) => label(ms, { day: 'numeric', month: 'short', year: 'numeric' });
+const perDay = {};
+for (const item of items) { const day = String(item.solved).slice(0, 10); perDay[day] = (perDay[day] || 0) + 1; }
+const days = Object.keys(perDay).sort().map((d) => Date.parse(d));
+let longest = 0;
+let run = 0;
+days.forEach((d, i) => { run = i > 0 && d - days[i - 1] === DAY ? run + 1 : 1; longest = Math.max(longest, run); });
+const today = Date.parse(iso(Date.now() + OWNER_UTC_OFFSET_HOURS * 3600000));
+const weekday = (new Date(today).getUTCDay() + 6) % 7; // Monday first
+const start = today - (weekday + (WEEKS - 1) * 7) * DAY;
+const cells = [];
+const months = [];
+for (let i = 0; start + i * DAY <= today; i++) {
+const ms = start + i * DAY;
+const x = Math.floor(i / 7) * PITCH, y = TOP + (i % 7) * PITCH;
+const count = perDay[iso(ms)] || 0;
+if (new Date(ms).getUTCDate() === 1) months.push({ x, text: label(ms, { month: 'short' }) });
+cells.push({ x, y, count, level: Math.min(count, SHAPES.length - 1), ms, today: ms === today });
+}
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const width = WEEKS * PITCH - (PITCH - CELL) + UNIT;
+const height = TOP + 7 * PITCH;
+%>
+<figure class="activity">
+<div class="activity-window">
+<svg width="<%= width %>" height="<%= height %>" viewBox="0 0 <%= width %> <%= height %>" shape-rendering="crispEdges" role="img" aria-label="Calendar of problems solved per day: <%= plural(items.length, 'problem') %> on <%= plural(days.length, 'day') %>.">
+<defs><% SHAPES.forEach((rows, level) => { %><path id="day-<%= level %>" d="<%= shapePath(rows) %>"/><% }) %></defs>
+<% for (const m of months) { %><text class="activity-month" x="<%= m.x %>" y="12"><%= m.text %></text><% } %>
+<% for (const c of cells) { %><use href="#day-<%= c.level %>" x="<%= c.x %>" y="<%= c.y %>" class="<%= c.count ? 'is-lit' : 'is-idle' %>"><title><%= full(c.ms) %>: <%= c.count ? c.count + ' solved' : 'nothing solved' %></title></use><% if (c.today) { %><path class="activity-today" d="<% for (const [dx, dy] of [[-1, -1], [5, -1], [-1, 5], [5, 5]]) { %>M<%= c.x + dx * UNIT %> <%= c.y + dy * UNIT %>h<%= UNIT %>v<%= UNIT %>h-<%= UNIT %>z<% } %>"/><% } %><% } %>
+</svg>
+</div>
+<% if (days.length) { %><figcaption><%= items.length %> solved since <%= full(days[0]) %>. Longest run: <%= plural(longest, 'day') %>. Last solve: <%= full(days[days.length - 1]) %>.</figcaption><% } %>
+</figure>
+```

@@ -1,156 +1,891 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-15T00:00:00Z",
-  "title": "Design System: mdrat",
+  "generatedAt": "2026-12-23T06:52:23Z",
+  "title": "Design System: Mspace",
   "extensions": {
     "colorMeta": {
-      "ink": { "role": "primary", "displayName": "Ink", "canonical": "oklch(20.5% 0.010 268.2)", "tonalRamp": ["#0a0b0d", "#242529", "#404248", "#5f6167", "#808289", "#a2a5ac", "#c7c9ce", "#edeef1"] },
-      "ground": { "role": "neutral", "displayName": "Paper", "canonical": "oklch(99.4% 0.001 106.4)", "tonalRamp": ["#0b0b0b", "#252525", "#424241", "#616160", "#828281", "#a5a5a4", "#c9c9c8", "#eeeeee"] },
-      "muted": { "role": "neutral", "displayName": "Graphite", "canonical": "oklch(47.3% 0.025 261.7)", "tonalRamp": ["#090b0f", "#21252d", "#3b424f", "#5a6270", "#7a8392", "#9da5b5", "#c3c9d4", "#ebeff5"] },
-      "rule": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(89.3% 0.008 106.6)", "tonalRamp": ["#0b0b0a", "#252522", "#42423e", "#62625c", "#83837d", "#a5a5a0", "#c9c9c5", "#efefec"] },
-      "rule-strong": { "role": "primary", "displayName": "Ink Rule", "canonical": "oklch(20.5% 0.010 268.2)" },
-      "wash": { "role": "neutral", "displayName": "Wash", "canonical": "oklch(96.3% 0.005 106.5)", "tonalRamp": ["#0b0b0a", "#252523", "#42423f", "#61615e", "#82827f", "#a5a5a2", "#c9c9c7", "#eeeeed"] },
-      "ink-ml": { "role": "secondary", "displayName": "Vermilion (Machine Learning)", "canonical": "oklch(56.4% 0.176 31.8)", "tonalRamp": ["#200000", "#500000", "#860000", "#af260f", "#d74e38", "#fd765e", "#ffac99", "#ffdfd3"] },
-      "ink-math": { "role": "secondary", "displayName": "Cobalt (Math)", "canonical": "oklch(51.4% 0.192 265.0)", "tonalRamp": ["#010629", "#061a62", "#0f31a2", "#2954cc", "#4879f3", "#6b9eff", "#a0c7ff", "#d7efff"] },
-      "ink-data": { "role": "secondary", "displayName": "Field Green (Data)", "canonical": "oklch(50.8% 0.109 158.9)", "tonalRamp": ["#001005", "#002f17", "#00522c", "#0e734a", "#3d966a", "#66b98d", "#a0d8b8", "#d8f8e4"] },
-      "ink-system": { "role": "secondary", "displayName": "Violet (System)", "canonical": "oklch(52.8% 0.177 298.0)", "tonalRamp": ["#100323", "#2e0e56", "#501d8e", "#7041b6", "#9165dd", "#b38aff", "#d2b8ff", "#f3e6ff"] },
-      "ink-lab": { "role": "primary", "displayName": "Ink (Lab)" },
-      "code-ink": { "role": "neutral", "displayName": "Code Rust" },
-      "ink-dark": { "role": "primary", "displayName": "Ink, dark theme" },
-      "ground-dark": { "role": "neutral", "displayName": "Paper, dark theme" },
-      "muted-dark": { "role": "neutral", "displayName": "Graphite, dark theme" },
-      "rule-dark": { "role": "neutral", "displayName": "Hairline, dark theme" },
-      "rule-strong-dark": { "role": "primary", "displayName": "Ink Rule, dark theme" },
-      "wash-dark": { "role": "neutral", "displayName": "Wash, dark theme" },
-      "ink-ml-dark": { "role": "secondary", "displayName": "Vermilion (ML), dark theme" },
-      "ink-math-dark": { "role": "secondary", "displayName": "Cobalt (Math), dark theme" },
-      "ink-data-dark": { "role": "secondary", "displayName": "Field Green (Data), dark theme" },
-      "ink-system-dark": { "role": "secondary", "displayName": "Violet (System), dark theme" },
-      "ink-lab-dark": { "role": "primary", "displayName": "Ink (Lab), dark theme" },
-      "code-ink-dark": { "role": "neutral", "displayName": "Code Rust, dark theme" }
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "oklch(16.0% 0.011 276.2)",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#262629",
+          "#414247",
+          "#616369",
+          "#818389",
+          "#a6a7ac",
+          "#c9cace",
+          "#eeeef1"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "oklch(20.1% 0.014 272.6)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#25262a",
+          "#404248",
+          "#60636b",
+          "#80838b",
+          "#a5a7ae",
+          "#c9cacf",
+          "#edeef2"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "oklch(24.5% 0.020 271.8)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#24262c",
+          "#40424a",
+          "#5f636e",
+          "#7f838e",
+          "#a4a7b1",
+          "#c8cad1",
+          "#edeef3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(96.8% 0.005 275.0)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#424244",
+          "#626366",
+          "#828386",
+          "#a7a7aa",
+          "#cacacc",
+          "#eeeef0"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "oklch(74.2% 0.022 271.1)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#24262c",
+          "#3f424b",
+          "#5f636f",
+          "#7f8390",
+          "#a4a7b2",
+          "#c8cad2",
+          "#eceef4"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "oklch(31.5% 0.024 271.6)",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#24262d",
+          "#3f424c",
+          "#5f6370",
+          "#7e8391",
+          "#a4a7b3",
+          "#c7cad3",
+          "#eceef4"
+        ]
+      },
+      "speck": {
+        "role": "neutral",
+        "displayName": "Speck",
+        "canonical": "oklch(44.4% 0.036 270.5)",
+        "tonalRamp": [
+          "#090b10",
+          "#232630",
+          "#3d4250",
+          "#5c6376",
+          "#7c8397",
+          "#a1a7b8",
+          "#c6cad7",
+          "#ebeef7"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Lit Pink",
+        "canonical": "oklch(80.2% 0.120 4.3)",
+        "tonalRamp": [
+          "#180409",
+          "#3f1723",
+          "#672c3d",
+          "#95455c",
+          "#b8667b",
+          "#d592a1",
+          "#efbac6",
+          "#ffe4eb"
+        ]
+      },
+      "level-easy": {
+        "role": "secondary",
+        "displayName": "Easy Green",
+        "canonical": "oklch(79.3% 0.180 154.0)",
+        "tonalRamp": [
+          "#001201",
+          "#00330d",
+          "#00541e",
+          "#007c32",
+          "#009e53",
+          "#60bf83",
+          "#9addaf",
+          "#d0fbdc"
+        ]
+      },
+      "level-medium": {
+        "role": "secondary",
+        "displayName": "Medium Amber",
+        "canonical": "oklch(84.7% 0.152 80.9)",
+        "tonalRamp": [
+          "#160800",
+          "#3a2000",
+          "#5f3900",
+          "#8b5700",
+          "#ac7800",
+          "#caa155",
+          "#e5c690",
+          "#ffecc9"
+        ]
+      },
+      "level-hard": {
+        "role": "secondary",
+        "displayName": "Hard Red",
+        "canonical": "oklch(72.4% 0.171 28.7)",
+        "tonalRamp": [
+          "#1e0101",
+          "#4a0d09",
+          "#761e18",
+          "#ab3329",
+          "#cf584b",
+          "#e9897c",
+          "#ffb5aa",
+          "#ffe1d9"
+        ]
+      },
+      "ink-ml": {
+        "role": "tertiary",
+        "displayName": "Machine Learning Orange",
+        "canonical": "oklch(77.1% 0.143 43.5)",
+        "tonalRamp": [
+          "#1a0400",
+          "#431702",
+          "#6d2c0a",
+          "#9e4519",
+          "#c1663e",
+          "#dd9374",
+          "#f5bca4",
+          "#ffe5d5"
+        ]
+      },
+      "ink-math": {
+        "role": "tertiary",
+        "displayName": "Math Blue",
+        "canonical": "oklch(77.0% 0.117 262.0)",
+        "tonalRamp": [
+          "#040a1b",
+          "#152545",
+          "#29416f",
+          "#4062a0",
+          "#6083c2",
+          "#8ca8dc",
+          "#b5cbf3",
+          "#e0efff"
+        ]
+      },
+      "ink-lab": {
+        "role": "tertiary",
+        "displayName": "Lab Ink",
+        "canonical": "oklch(96.8% 0.005 275.0)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#424244",
+          "#626366",
+          "#828386",
+          "#a7a7aa",
+          "#cacacc",
+          "#eeeef0"
+        ]
+      },
+      "code-ground": {
+        "role": "neutral",
+        "displayName": "Code Ground",
+        "canonical": "oklch(23.6% 0.018 270.5)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#25262b",
+          "#404249",
+          "#5f636d",
+          "#7f838d",
+          "#a4a7b0",
+          "#c8cad1",
+          "#edeef3"
+        ]
+      },
+      "code-ink": {
+        "role": "neutral",
+        "displayName": "Code Ink",
+        "canonical": "oklch(84.4% 0.091 2.8)",
+        "tonalRamp": [
+          "#15060a",
+          "#3a1c24",
+          "#5f333f",
+          "#8b4e5f",
+          "#ad6e7e",
+          "#cb97a4",
+          "#e6bec7",
+          "#ffe7ec"
+        ]
+      },
+      "ground-light": {
+        "role": "neutral",
+        "displayName": "Ground (light theme)",
+        "canonical": "oklch(97.1% 0.005 275.0)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#424244",
+          "#626366",
+          "#828386",
+          "#a7a7aa",
+          "#cacacc",
+          "#eeeef0"
+        ]
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Panel (light theme)",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#424242",
+          "#636363",
+          "#838383",
+          "#a8a8a8",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "wash-light": {
+        "role": "neutral",
+        "displayName": "Wash (light theme)",
+        "canonical": "oklch(93.4% 0.011 269.5)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252629",
+          "#414247",
+          "#616369",
+          "#818389",
+          "#a6a8ad",
+          "#c9cace",
+          "#edeef1"
+        ]
+      },
+      "ink-light": {
+        "role": "neutral",
+        "displayName": "Ink (light theme)",
+        "canonical": "oklch(20.1% 0.014 272.6)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#25262a",
+          "#404248",
+          "#60636b",
+          "#80838b",
+          "#a5a7ae",
+          "#c9cacf",
+          "#edeef2"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Muted (light theme)",
+        "canonical": "oklch(46.9% 0.029 269.9)",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#23262e",
+          "#3e424e",
+          "#5d6373",
+          "#7d8393",
+          "#a3a7b5",
+          "#c7cad4",
+          "#eceef5"
+        ]
+      },
+      "rule-light": {
+        "role": "neutral",
+        "displayName": "Rule (light theme)",
+        "canonical": "oklch(85.8% 0.019 269.1)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#24262b",
+          "#3f424a",
+          "#5f636d",
+          "#7f838e",
+          "#a4a8b0",
+          "#c8cad1",
+          "#edeef3"
+        ]
+      },
+      "speck-light": {
+        "role": "neutral",
+        "displayName": "Speck (light theme)",
+        "canonical": "oklch(79.2% 0.025 267.9)",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#24262d",
+          "#3e424c",
+          "#5d6371",
+          "#7d8391",
+          "#a3a8b3",
+          "#c7cad3",
+          "#eceef4"
+        ]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Lit Pink (light theme)",
+        "canonical": "oklch(50.5% 0.181 10.2)",
+        "tonalRamp": [
+          "#1e0006",
+          "#4a081b",
+          "#771732",
+          "#ac2a4d",
+          "#d1506c",
+          "#eb8495",
+          "#ffb1bc",
+          "#ffdfe5"
+        ]
+      },
+      "level-easy-light": {
+        "role": "secondary",
+        "displayName": "Easy Green (light theme)",
+        "canonical": "oklch(46.5% 0.112 153.9)",
+        "tonalRamp": [
+          "#000f05",
+          "#082f18",
+          "#174e2e",
+          "#297447",
+          "#4e9567",
+          "#81b791",
+          "#aed6ba",
+          "#dcf6e3"
+        ]
+      },
+      "level-medium-light": {
+        "role": "secondary",
+        "displayName": "Medium Amber (light theme)",
+        "canonical": "oklch(48.3% 0.104 71.8)",
+        "tonalRamp": [
+          "#140800",
+          "#372102",
+          "#5a3b0b",
+          "#84591a",
+          "#a67940",
+          "#c5a175",
+          "#e1c6a5",
+          "#feebd6"
+        ]
+      },
+      "level-hard-light": {
+        "role": "secondary",
+        "displayName": "Hard Red (light theme)",
+        "canonical": "oklch(51.7% 0.180 30.5)",
+        "tonalRamp": [
+          "#1e0000",
+          "#4b0a05",
+          "#781c11",
+          "#ad2f20",
+          "#d25543",
+          "#ec8877",
+          "#ffb4a6",
+          "#ffe0d7"
+        ]
+      },
+      "ink-ml-light": {
+        "role": "tertiary",
+        "displayName": "Machine Learning Orange (light theme)",
+        "canonical": "oklch(52.2% 0.156 39.8)",
+        "tonalRamp": [
+          "#1c0300",
+          "#461301",
+          "#712708",
+          "#a43f16",
+          "#c8613d",
+          "#e28f73",
+          "#f9b9a3",
+          "#ffe4d5"
+        ]
+      },
+      "ink-math-light": {
+        "role": "tertiary",
+        "displayName": "Math Blue (light theme)",
+        "canonical": "oklch(49.2% 0.187 263.4)",
+        "tonalRamp": [
+          "#010825",
+          "#0b2256",
+          "#1a3c88",
+          "#2c5bc3",
+          "#4c7de7",
+          "#7ca6fa",
+          "#aacbff",
+          "#d9efff"
+        ]
+      },
+      "ink-lab-light": {
+        "role": "tertiary",
+        "displayName": "Lab Ink (light theme)",
+        "canonical": "oklch(20.1% 0.014 272.6)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#25262a",
+          "#404248",
+          "#60636b",
+          "#80838b",
+          "#a5a7ae",
+          "#c9cacf",
+          "#edeef2"
+        ]
+      },
+      "code-ground-light": {
+        "role": "neutral",
+        "displayName": "Code Ground (light theme)",
+        "canonical": "oklch(93.4% 0.011 269.5)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252629",
+          "#414247",
+          "#616369",
+          "#818389",
+          "#a6a8ad",
+          "#c9cace",
+          "#edeef1"
+        ]
+      },
+      "code-ink-light": {
+        "role": "neutral",
+        "displayName": "Code Ink (light theme)",
+        "canonical": "oklch(44.5% 0.160 10.1)",
+        "tonalRamp": [
+          "#1c0106",
+          "#470e1d",
+          "#722034",
+          "#a53550",
+          "#c9596f",
+          "#e48997",
+          "#fbb5be",
+          "#ffe0e6"
+        ]
+      },
+      "brand-text": {
+        "role": "neutral",
+        "displayName": "Brand text",
+        "canonical": "oklch(79.0% 0.047 279.8)",
+        "tonalRamp": [
+          "#0a0a12",
+          "#242533",
+          "#3e4154",
+          "#5e617c",
+          "#7e819d",
+          "#a3a6bd",
+          "#c7c9db",
+          "#eceef9"
+        ]
+      },
+      "brand-tile": {
+        "role": "neutral",
+        "displayName": "Brand tile",
+        "canonical": "oklch(89.2% 0.056 288.6)",
+        "tonalRamp": [
+          "#0b0a13",
+          "#262434",
+          "#413f57",
+          "#625f7f",
+          "#817fa0",
+          "#a6a4c0",
+          "#c9c8dd",
+          "#eeedfb"
+        ]
+      },
+      "brand-mark": {
+        "role": "neutral",
+        "displayName": "Brand mark",
+        "canonical": "oklch(21.2% 0.087 270.3)",
+        "tonalRamp": [
+          "#070a17",
+          "#1e253d",
+          "#364064",
+          "#526191",
+          "#7181b3",
+          "#99a6cf",
+          "#bfcae9",
+          "#e7eeff"
+        ]
+      },
+      "brand-shade": {
+        "role": "neutral",
+        "displayName": "Brand shade",
+        "canonical": "oklch(53.3% 0.189 279.2)",
+        "tonalRamp": [
+          "#080625",
+          "#1f1c56",
+          "#373488",
+          "#5350c2",
+          "#7173e6",
+          "#979ef9",
+          "#bdc4ff",
+          "#e5ebff"
+        ]
+      },
+      "brand-spark": {
+        "role": "neutral",
+        "displayName": "Brand spark",
+        "canonical": "oklch(69.7% 0.157 271.0)",
+        "tonalRamp": [
+          "#050821",
+          "#18214f",
+          "#2d3b7d",
+          "#465ab4",
+          "#647cd7",
+          "#8ea4ed",
+          "#b7c8ff",
+          "#e1edff"
+        ]
+      },
+      "brand-glow": {
+        "role": "neutral",
+        "displayName": "Brand glow",
+        "canonical": "oklch(35.3% 0.125 279.6)",
+        "tonalRamp": [
+          "#08081c",
+          "#202246",
+          "#393b71",
+          "#575aa3",
+          "#767bc6",
+          "#9ca2de",
+          "#c1c7f5",
+          "#e8ecff"
+        ]
+      },
+      "brand-glow-ink": {
+        "role": "neutral",
+        "displayName": "Brand glow ink",
+        "canonical": "oklch(91.8% 0.042 288.5)",
+        "tonalRamp": [
+          "#0b0a11",
+          "#262531",
+          "#414052",
+          "#626078",
+          "#828099",
+          "#a6a5ba",
+          "#c9c9d8",
+          "#eeedf8"
+        ]
+      },
+      "brand-text-light": {
+        "role": "neutral",
+        "displayName": "Brand text (light theme)",
+        "canonical": "oklch(44.3% 0.101 277.9)",
+        "tonalRamp": [
+          "#080919",
+          "#202340",
+          "#3a3e68",
+          "#575d97",
+          "#767eb9",
+          "#9da4d4",
+          "#c2c8ed",
+          "#e9edff"
+        ]
+      },
+      "brand-tile-light": {
+        "role": "neutral",
+        "displayName": "Brand tile (light theme)",
+        "canonical": "oklch(23.0% 0.109 265.6)",
+        "tonalRamp": [
+          "#050a1a",
+          "#192543",
+          "#2e406c",
+          "#48619c",
+          "#6781bf",
+          "#91a7d9",
+          "#b9cbf0",
+          "#e3efff"
+        ]
+      },
+      "brand-mark-light": {
+        "role": "neutral",
+        "displayName": "Brand mark (light theme)",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#424242",
+          "#636363",
+          "#838383",
+          "#a8a8a8",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "brand-shade-light": {
+        "role": "neutral",
+        "displayName": "Brand shade (light theme)",
+        "canonical": "oklch(80.9% 0.093 284.1)",
+        "tonalRamp": [
+          "#0a0918",
+          "#24233e",
+          "#3e3d64",
+          "#5e5c92",
+          "#7d7cb4",
+          "#a2a3d0",
+          "#c6c7e9",
+          "#ebecff"
+        ]
+      },
+      "brand-glow-light": {
+        "role": "neutral",
+        "displayName": "Brand glow (light theme)",
+        "canonical": "oklch(88.5% 0.059 290.5)",
+        "tonalRamp": [
+          "#0b0a13",
+          "#262435",
+          "#423f58",
+          "#635e80",
+          "#827ea1",
+          "#a7a4c0",
+          "#cac8de",
+          "#eeedfb"
+        ]
+      },
+      "brand-glow-ink-light": {
+        "role": "neutral",
+        "displayName": "Brand glow ink (light theme)",
+        "canonical": "oklch(36.4% 0.191 272.3)",
+        "tonalRamp": [
+          "#050625",
+          "#171e57",
+          "#2c378a",
+          "#4454c5",
+          "#6277e9",
+          "#8ba1fc",
+          "#b4c7ff",
+          "#dfedff"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The owner's name on Home only." },
-      "headline": { "displayName": "Headline", "purpose": "Section heads; on Home each sits under a 1px hairline." },
-      "title": { "displayName": "Title", "purpose": "Ledger page links and listing titles, in serif." },
-      "body": { "displayName": "Body", "purpose": "All reading text: notes, prose, lists." },
-      "lede": { "displayName": "Lede", "purpose": "Tab intros and the home lede, in graphite, 58-60ch." },
-      "caption": { "displayName": "Caption", "purpose": "Italic serif figure and table captions in graphite, 72ch; the number label is upright grotesk." },
-      "label": { "displayName": "Label", "purpose": "Table headers, axis, legend, status tags, callout headers." },
-      "chrome": { "displayName": "Chrome", "purpose": "Navbar and menus, sidebar, TOC, breadcrumbs, footer, Start-here list." },
-      "code": { "displayName": "Code", "purpose": "Code blocks and inline code only." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "The title of the 404 page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Tab and page titles."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Headings inside a page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel headings, the site name and the sentence on Home."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Paragraphs, lists and table cells inside lectures and notes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Everything scanned or clicked: navigation, buttons, chips, tables, dates, menus."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code only."
+      }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "pixel-frame",
+        "value": "0 -8px 0 -4px var(--edge), 0 8px 0 -4px var(--edge), -8px 0 0 -4px var(--edge), 8px 0 0 -4px var(--edge)",
+        "purpose": "Draws every box border; with one pixel painted inside each corner, the corner steps in twice. Never blurred."
+      }
+    ],
     "motion": [
-      { "name": "none", "value": "none", "purpose": "No page transitions or decorative motion; reduced-motion removes all transitions." }
+      {
+        "name": "title-sea",
+        "value": "assets/title-sea.js",
+        "purpose": "Waves behind the title section follow the pointer and carry its letters and buttons. A still sheet with reduced motion. No other motion."
+      }
     ],
     "breakpoints": [
-      { "name": "narrow", "value": "760px" }
+      {
+        "name": "tab-title-stacks (container)",
+        "value": "560px"
+      },
+      {
+        "name": "problem-list-short (container)",
+        "value": "700px"
+      },
+      {
+        "name": "tab-title-facts-below (container)",
+        "value": "940px"
+      },
+      {
+        "name": "nav-two-rows",
+        "value": "720px"
+      },
+      {
+        "name": "side-menu",
+        "value": "992px"
+      },
+      {
+        "name": "problem-list-tight (container)",
+        "value": "900px"
+      },
+      {
+        "name": "topics-above (container)",
+        "value": "1120px"
+      },
+      {
+        "name": "formula-grid",
+        "value": "1200px"
+      }
     ],
     "cssCustomProperties": {
-      "light": "theme/light.scss (:root --mj-*, --ink-*)",
-      "dark": "theme/dark.scss (:root --mj-*, --ink-*)",
-      "domainHook": ".domain-ml|math|data|system|lab { --domain: var(--ink-*) } in styles.css"
+      "light": "theme/light.scss (:root --mj-*, --level-*, --ink-*, --brand-*)",
+      "dark": "theme/dark.scss (:root --mj-*, --level-*, --ink-*, --brand-*)",
+      "domainHook": ".domain-ml|math|lab { --domain: var(--ink-*) } in styles/base.css"
     }
   },
   "components": [
     {
+      "name": "Source Button",
+      "kind": "button",
+      "refersTo": "button-round",
+      "description": "A disc of 12 by 12 pixels in the title of a tab; turns pink on hover.",
+      "html": "<a class=\"ds-disc\" href=\"#\" aria-label=\"Code on GitHub\">&lt;/&gt;</a>",
+      "css": ".ds-disc { --disc: var(--brand-glow, #312e7a); display: grid; place-items: center; width: 32px; height: 32px; margin: 16px; background-color: var(--disc); color: var(--brand-glow-ink, #e2e0ff); font: 400 18.667px/1.3 'Jersey 10', 'Hanken Grotesk', sans-serif; text-decoration: none; box-shadow: 0 -4px 0 0 var(--disc), 0 4px 0 0 var(--disc), -4px 0 0 0 var(--disc), 4px 0 0 0 var(--disc), 0 -16px 0 -8px var(--disc), 0 16px 0 -8px var(--disc), -16px 0 0 -8px var(--disc), 16px 0 0 -8px var(--disc); } .ds-disc:hover { --disc: var(--mj-accent, #ff9db5); color: var(--mj-ground, #0c0d12); } .ds-disc:focus-visible { outline: 4px solid var(--mj-accent, #ff9db5); outline-offset: 12px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Panel fill in a pixel frame; frame and text turn pink on hover.",
+      "html": "<button class=\"ds-quiet\" type=\"button\">Sign in to edit</button>",
+      "css": ".ds-quiet { display: inline-block; margin: 4px; padding: 0.35rem 0.9rem 0.4rem; border: 0; border-radius: 0; font: 400 18.667px/1.3 'Jersey 10', 'Hanken Grotesk', sans-serif; text-decoration: none; cursor: pointer; background-color: var(--mj-panel, #14161d); color: var(--mj-ink, #f3f4f8); box-shadow: 0 -8px 0 -4px var(--mj-rule, #2d313e), 0 8px 0 -4px var(--mj-rule, #2d313e), -8px 0 0 -4px var(--mj-rule, #2d313e), 8px 0 0 -4px var(--mj-rule, #2d313e); background-image: linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0); background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-size: 4px 4px; background-repeat: no-repeat; } .ds-quiet:hover { color: var(--mj-accent, #ff9db5); box-shadow: 0 -8px 0 -4px var(--mj-accent, #ff9db5), 0 8px 0 -4px var(--mj-accent, #ff9db5), -8px 0 0 -4px var(--mj-accent, #ff9db5), 8px 0 0 -4px var(--mj-accent, #ff9db5); background-image: linear-gradient(var(--mj-accent, #ff9db5) 0 0), linear-gradient(var(--mj-accent, #ff9db5) 0 0), linear-gradient(var(--mj-accent, #ff9db5) 0 0), linear-gradient(var(--mj-accent, #ff9db5) 0 0); background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-size: 4px 4px; background-repeat: no-repeat; } .ds-quiet:focus-visible { outline: 4px solid var(--mj-accent, #ff9db5); outline-offset: 4px; }"
+    },
+    {
+      "name": "Difficulty Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Radio filters without script. The chosen chip fills with its level colour.",
+      "html": "<fieldset class=\"ds-chips\"><label><input type=\"radio\" name=\"d\" checked><span>All</span></label><label style=\"--level: #3ddc84\"><input type=\"radio\" name=\"d\"><span>Easy</span></label><label style=\"--level: #ffc145\"><input type=\"radio\" name=\"d\"><span>Medium</span></label></fieldset>",
+      "css": ".ds-chips { display: flex; gap: 0.5rem; border: 0; margin: 0; padding: 0; } .ds-chips label { position: relative; cursor: pointer; } .ds-chips input { position: absolute; opacity: 0; } .ds-chips span { display: block; margin: 4px; padding: 0.1rem 0.7rem 0.15rem; font: 400 18.667px/1.3 'Jersey 10', 'Hanken Grotesk', sans-serif; background-color: var(--mj-panel, #14161d); color: var(--level, var(--mj-ink, #f3f4f8)); box-shadow: 0 -8px 0 -4px var(--mj-rule, #2d313e), 0 8px 0 -4px var(--mj-rule, #2d313e), -8px 0 0 -4px var(--mj-rule, #2d313e), 8px 0 0 -4px var(--mj-rule, #2d313e); background-image: linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0); background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-size: 4px 4px; background-repeat: no-repeat; } .ds-chips input:checked + span { background-color: var(--level, var(--mj-ink, #f3f4f8)); color: var(--mj-ground, #0c0d12); box-shadow: 0 -8px 0 -4px var(--level, var(--mj-ink, #f3f4f8)), 0 8px 0 -4px var(--level, var(--mj-ink, #f3f4f8)), -8px 0 0 -4px var(--level, var(--mj-ink, #f3f4f8)), 8px 0 0 -4px var(--level, var(--mj-ink, #f3f4f8)); background-image: linear-gradient(var(--level, var(--mj-ink, #f3f4f8)) 0 0), linear-gradient(var(--level, var(--mj-ink, #f3f4f8)) 0 0), linear-gradient(var(--level, var(--mj-ink, #f3f4f8)) 0 0), linear-gradient(var(--level, var(--mj-ink, #f3f4f8)) 0 0); background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-size: 4px 4px; background-repeat: no-repeat; } .ds-chips input:focus-visible + span { outline: 4px solid var(--mj-accent, #ff9db5); outline-offset: 4px; }"
+    },
+    {
+      "name": "Problem Row",
+      "kind": "custom",
+      "refersTo": "problem-table",
+      "description": "The whole row is the link to the problem on Deep-ML; hover washes it and turns the title pink.",
+      "html": "<table class=\"ds-problems\"><thead><tr><th>#</th><th>Title</th><th>Difficulty</th><th>Solved</th></tr></thead><tbody><tr><td>195</td><td><a href=\"#\">Matrix Determinant &amp; Trace</a></td><td><span class=\"ds-diff\">Easy</span></td><td>22 Dec 2026</td></tr></tbody></table>",
+      "css": ".ds-problems { width: 100%; margin: 4px; border-collapse: collapse; background-color: var(--mj-panel, #14161d); color: var(--mj-ink, #f3f4f8); font: 400 18.667px/1.3 'Jersey 10', 'Hanken Grotesk', sans-serif; box-shadow: 0 -8px 0 -4px var(--mj-rule, #2d313e), 0 8px 0 -4px var(--mj-rule, #2d313e), -8px 0 0 -4px var(--mj-rule, #2d313e), 8px 0 0 -4px var(--mj-rule, #2d313e); background-image: linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0); background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-size: 4px 4px; background-repeat: no-repeat; } .ds-problems th { padding: 0.6rem 0.75rem 0.5rem; border-bottom: 4px solid var(--mj-rule, #2d313e); color: var(--mj-muted, #a6abba); font-weight: 400; text-align: left; } .ds-problems td { padding: 0.75rem; } .ds-problems td:first-child, .ds-problems td:last-child { color: var(--mj-muted, #a6abba); } .ds-problems a { color: var(--mj-ink, #f3f4f8); text-decoration: none; } .ds-problems tbody tr:hover { background: var(--mj-wash, #1d202a); } .ds-problems tbody tr:hover a { color: var(--mj-accent, #ff9db5); } .ds-diff { padding: 0 0.5rem; color: var(--level-easy, #3ddc84); box-shadow: 0 -4px 0 -2px color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)), 0 4px 0 -2px color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)), -4px 0 0 -2px color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)), 4px 0 0 -2px color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)); background-image: linear-gradient(color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)) 0 0), linear-gradient(color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)) 0 0), linear-gradient(color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)) 0 0), linear-gradient(color-mix(in srgb, var(--level-easy, #3ddc84) 45%, var(--mj-panel, #14161d)) 0 0); background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-size: 2px 2px; background-repeat: no-repeat; }"
+    },
+    {
       "name": "Navigation",
       "kind": "nav",
-      "refersTo": "nav-link",
-      "description": "Paper navbar with a hairline below; active and hover links take a 2px underline in their domain ink.",
-      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-brand\">mdrat</span><a class=\"ds-nav-link is-active\" href=\"#\">Home</a><a class=\"ds-nav-link\" href=\"#\">Lab</a><a class=\"ds-nav-link\" style=\"--domain: var(--ink-ml, #c8402a)\" href=\"#\">Machine Learning</a><a class=\"ds-nav-link\" style=\"--domain: var(--ink-math, #2f5bd3)\" href=\"#\">Math</a><a class=\"ds-nav-link\" style=\"--domain: var(--ink-data, #17784e)\" href=\"#\">Data</a><a class=\"ds-nav-link\" style=\"--domain: var(--ink-system, #7a4cc2)\" href=\"#\">System</a></nav>",
-      "css": ".ds-nav { display: flex; align-items: center; gap: 1.25rem; padding: 0.9rem 1rem; background: var(--mj-ground, #fdfdfc); border-bottom: 1px solid var(--mj-rule, #dcdcd6); font-family: 'Hanken Grotesk', system-ui, sans-serif; } .ds-nav-brand { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; letter-spacing: -0.01em; font-size: 1.15rem; color: var(--mj-ink, #15171c); margin-right: 0.5rem; } .ds-nav-link { font-weight: 500; color: var(--mj-ink, #15171c); text-decoration: none; border-bottom: 2px solid transparent; padding-bottom: 0.2rem; } .ds-nav-link:hover, .ds-nav-link.is-active { border-bottom-color: var(--domain, var(--mj-ink, #15171c)); } .ds-nav-link:focus-visible { outline: 2px solid var(--domain, var(--mj-ink, #15171c)); outline-offset: 3px; border-radius: 1px; }"
+      "refersTo": "button-primary",
+      "description": "Name in the pixel face; the current tab stands on a row of pixels in its ink.",
+      "html": "<nav class=\"ds-nav\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 19 13\" width=\"57\" height=\"39\" shape-rendering=\"crispEdges\"><path fill=\"#8c97ff\" d=\"M17 0h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM17 2h1v1h-1z\"/><path fill=\"#f3f4f8\" d=\"M4 3h3v1h-3zM4 4h4v1h-4zM4 5h5v1h-5zM4 6h2v1h-2zM7 6h2v1h-2zM4 7h2v1h-2zM8 7h3v1h-3zM4 8h2v1h-2zM9 8h2v1h-2zM15 8h1v1h-1zM4 9h2v1h-2zM14 9h2v1h-2zM4 10h2v1h-2zM14 10h2v1h-2zM15 11h1v1h-1z\"/><path fill=\"#4a80ff\" d=\"M13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM11 6h2v1h-2zM14 6h1v1h-1z\"/><path fill=\"#6b95ff\" d=\"M17 4h1v1h-1zM18 5h1v1h-1zM16 6h2v1h-2zM15 7h1v1h-1zM14 8h1v1h-1zM12 9h2v1h-2zM11 10h1v1h-1z\"/><path fill=\"#a9c0ff\" d=\"M9 6h2v1h-2zM11 7h1v1h-1z\"/><path fill=\"#a29fff\" d=\"M2 7h1v1h-1zM1 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM4 12h2v1h-2z\"/><path fill=\"#8093ff\" d=\"M9 10h2v1h-2zM6 11h3v1h-3z\"/><path fill=\"#bab3ff\" d=\"M1 11h1v1h-1zM2 12h2v1h-2z\"/></svg><a class=\"is-active\" href=\"#\">Problems</a><a href=\"#\">Lab</a><a style=\"--domain: #ff9466\" href=\"#\">Machine Learning</a><a style=\"--domain: #8bb4ff\" href=\"#\">Math</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 1.25rem; padding: 0.8rem 1rem; background: var(--mj-ground, #0c0d12); border-bottom: 4px solid var(--mj-rule, #2d313e); font: 400 18.667px 'Jersey 10', 'Hanken Grotesk', sans-serif; } .ds-nav span { font: 400 28px/1 'Jersey 10', 'Hanken Grotesk', sans-serif; color: var(--mj-ink, #f3f4f8); } .ds-nav a { padding-bottom: 0.45rem; color: var(--mj-ink, #f3f4f8); text-decoration: none; background: repeating-linear-gradient(90deg, var(--domain, var(--mj-accent, #ff9db5)) 0 4px, transparent 4px 8px) left bottom / 0 4px no-repeat; } .ds-nav a:hover, .ds-nav a.is-active { background-size: 100% 4px; } .ds-nav a:focus-visible { outline: 4px solid var(--mj-accent, #ff9db5); outline-offset: 4px; }"
     },
     {
-      "name": "Page Title with Domain Rule",
+      "name": "Activity Days",
       "kind": "custom",
-      "refersTo": "page-title-rule",
-      "description": "Serif page title with a short rule in the page's domain ink beneath it.",
-      "html": "<div class=\"ds-title-wrap\" style=\"--domain: var(--ink-math, #2f5bd3)\"><h1 class=\"ds-title\">Math</h1></div>",
-      "css": ".ds-title { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 2.2rem; letter-spacing: -0.02em; color: var(--mj-ink, #15171c); margin: 0; } .ds-title::after { content: ''; display: block; width: 2.75rem; height: 3px; margin-top: 0.55rem; background: var(--domain, var(--mj-rule-strong, #15171c)); }"
-    },
-    {
-      "name": "Link",
-      "kind": "custom",
-      "description": "Ink by default with a 1px offset underline; inside a tab, prose links take that domain's ink.",
-      "html": "<p class=\"ds-prose\">Default <a class=\"ds-link\" href=\"#\">ink link</a>; on the ML tab <a class=\"ds-link\" style=\"color: var(--ink-ml, #c8402a); --domain: var(--ink-ml, #c8402a)\" href=\"#\">domain link</a>.</p>",
-      "css": ".ds-prose { font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; line-height: 1.6; color: var(--mj-ink, #15171c); } .ds-link { color: var(--mj-ink, #15171c); text-underline-offset: 0.18em; text-decoration-thickness: 1px; } .ds-link:hover { text-decoration-thickness: 2px; } .ds-link:focus-visible { outline: 2px solid var(--domain, var(--mj-ink, #15171c)); outline-offset: 3px; border-radius: 1px; }"
-    },
-    {
-      "name": "Study Map Lane",
-      "kind": "custom",
-      "refersTo": "slot-published",
-      "description": "Signature figure: a domain lane whose course is drawn as lecture slots, status by line form, captioned as Figure 1.",
-      "html": "<figure class=\"ds-map\"><div class=\"ds-lane\" style=\"--domain: var(--ink-ml, #c8402a)\"><a class=\"ds-lane-label\" href=\"#\">Machine Learning</a><div class=\"ds-course\"><span class=\"ds-course-name\">CS229</span><span class=\"ds-seg\"><a class=\"ds-slot is-published\" href=\"#\" aria-label=\"Lecture 1\"></a><a class=\"ds-slot is-progress\" href=\"#\" aria-label=\"Lecture 2, in progress\"></a><span class=\"ds-slot is-planned\"></span><span class=\"ds-slot is-planned\"></span><span class=\"ds-slot is-planned\"></span><span class=\"ds-slot is-planned\"></span></span></div><p class=\"ds-lane-note\">1 of 6 lectures</p></div><figcaption class=\"ds-caption\"><strong>Figure 1.</strong> Study map. Each row is a domain and each bar a course.</figcaption></figure>",
-      "css": ".ds-map { margin: 0; border-top: 2px solid var(--mj-rule-strong, #15171c); font-family: 'Hanken Grotesk', system-ui, sans-serif; } .ds-lane { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr) 9rem; column-gap: 1.25rem; align-items: center; padding: 0.95rem 0; border-bottom: 1px solid var(--mj-rule, #dcdcd6); } .ds-lane-label { font-weight: 700; font-size: 1.02rem; color: var(--domain); text-decoration: none; } .ds-lane-label:hover { text-decoration: underline; } .ds-course { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; } .ds-course-name { font-weight: 600; font-size: 0.95rem; color: var(--mj-ink, #15171c); } .ds-seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; height: 1.6rem; } .ds-slot { display: block; height: 100%; } .ds-slot.is-published { background: var(--domain); } .ds-slot.is-progress { border: 2px dotted var(--domain); background: color-mix(in srgb, var(--domain) 14%, transparent); } .ds-slot.is-planned { border: 1.5px dashed color-mix(in srgb, var(--domain) 50%, var(--mj-ground, #fdfdfc)); } a.ds-slot:hover, a.ds-slot:focus-visible { outline: 2px solid var(--mj-ink, #15171c); outline-offset: 2px; } .ds-lane-note { margin: 0; font-size: 0.85rem; color: var(--mj-muted, #545c6a); font-variant-numeric: tabular-nums; } .ds-caption { margin-top: 0.6rem; font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 0.95rem; line-height: 1.5; color: var(--mj-muted, #545c6a); max-width: 72ch; } .ds-caption strong { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-style: normal; color: var(--mj-ink, #15171c); }"
-    },
-    {
-      "name": "Lab Plate",
-      "kind": "card",
-      "refersTo": "lab-plate-frame",
-      "description": "One complete captioned plate: 4:3 hairline frame, numbered caption, status tag marked by line form.",
-      "html": "<a class=\"ds-plate\" href=\"#\"><div class=\"ds-plate-frame\"><span class=\"ds-plate-initial\">A</span></div><p class=\"ds-plate-cap\"><strong>Figure 2a.</strong> <span class=\"ds-plate-title\">Attention Is All You Need</span><span class=\"ds-status is-progress\">in progress</span><span class=\"ds-plate-desc\">Reproduction of the base model.</span></p></a>",
-      "css": ".ds-plate { display: block; max-width: 20rem; color: var(--mj-ink, #15171c); text-decoration: none; } .ds-plate-frame { aspect-ratio: 4 / 3; border: 1px solid var(--mj-rule, #dcdcd6); display: grid; place-items: center; background: var(--mj-wash, #f3f3ef); } .ds-plate:hover .ds-plate-frame { border-color: var(--mj-ink, #15171c); } .ds-plate:hover .ds-plate-title { text-decoration: underline; } .ds-plate:focus-visible { outline: 2px solid var(--mj-ink, #15171c); outline-offset: 3px; } .ds-plate-initial { font-family: 'Source Serif 4', Georgia, serif; font-size: 4rem; font-weight: 600; color: var(--mj-muted, #545c6a); } .ds-plate-cap { margin: 0.6rem 0 0; font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 0.95rem; line-height: 1.5; color: var(--mj-muted, #545c6a); } .ds-plate-cap strong { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-style: normal; color: var(--mj-ink, #15171c); } .ds-plate-title { font-style: normal; font-weight: 600; color: var(--mj-ink, #15171c); } .ds-plate-desc { display: block; margin-top: 0.2rem; } .ds-status { margin-left: 0.4rem; padding-left: 0.45rem; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-style: normal; font-size: 0.8rem; color: var(--mj-ink, #15171c); } .ds-status.is-published { border-left: 3px solid var(--mj-ink, #15171c); } .ds-status.is-progress { border-left: 2px dotted var(--mj-ink, #15171c); } .ds-status.is-planned { border-left: 2px dashed var(--mj-muted, #545c6a); }"
-    },
-    {
-      "name": "Ledger",
-      "kind": "custom",
-      "refersTo": "ledger-header",
-      "description": "Ruled table: grotesk headers under a 2px ink rule, hairline rows, domain ink mark, serif page links, numbered caption below.",
-      "html": "<table class=\"ds-ledger\"><caption><strong>Table 1.</strong> Machine Learning lectures, newest first.</caption><thead><tr><th>Date</th><th>Domain</th><th>Page</th></tr></thead><tbody><tr style=\"--domain: var(--ink-ml, #c8402a)\"><td class=\"ds-ledger-date\">15 Nov 2026</td><td><span class=\"ds-domain-mark\"></span>Machine Learning</td><td class=\"ds-ledger-page\"><a href=\"#\">Linear Regression and Gradient Descent</a> <span class=\"ds-ledger-sub\">CS229 · Lecture 2</span></td></tr></tbody></table>",
-      "css": ".ds-ledger { width: 100%; border-collapse: collapse; caption-side: bottom; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 0.95rem; color: var(--mj-ink, #15171c); } .ds-ledger caption { padding-top: 0.75rem; text-align: left; font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 0.9rem; color: var(--mj-muted, #545c6a); } .ds-ledger caption strong { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-style: normal; color: var(--mj-ink, #15171c); } .ds-ledger thead th { font-size: 0.8rem; font-weight: 600; text-align: left; color: var(--mj-muted, #545c6a); border-bottom: 2px solid var(--mj-rule-strong, #15171c); padding: 0 1rem 0.4rem 0; } .ds-ledger td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--mj-rule, #dcdcd6); vertical-align: baseline; } .ds-ledger-date { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--mj-muted, #545c6a); } .ds-domain-mark { display: inline-block; width: 0.9rem; height: 3px; margin-right: 0.5rem; vertical-align: middle; background: var(--domain); } .ds-ledger-page a { font-family: 'Source Serif 4', Georgia, serif; font-size: 1.05rem; font-weight: 600; color: var(--mj-ink, #15171c); text-decoration: none; } .ds-ledger-page a:hover { text-decoration: underline; text-decoration-color: var(--domain); } .ds-ledger-page a:focus-visible { outline: 2px solid var(--domain); outline-offset: 3px; } .ds-ledger-sub { color: var(--mj-muted, #545c6a); font-size: 0.88rem; margin-left: 0.35rem; }"
-    },
-    {
-      "name": "Listing Card",
-      "kind": "card",
-      "description": "Tab-page listing item with no card chrome: a 2px ink rule on top, plain graphite categories.",
-      "html": "<a class=\"ds-listing\" href=\"#\"><h3 class=\"ds-listing-title\">Stanford CS229</h3><p class=\"ds-listing-sub\">Machine learning, 20 lectures</p><span class=\"ds-cat\">supervised</span><span class=\"ds-cat\">regression</span></a>",
-      "css": ".ds-listing { display: block; max-width: 22rem; border-top: 2px solid var(--mj-rule-strong, #15171c); padding-top: 0.75rem; color: var(--mj-ink, #15171c); text-decoration: none; } .ds-listing:hover .ds-listing-title { text-decoration: underline; } .ds-listing:focus-visible { outline: 2px solid var(--mj-ink, #15171c); outline-offset: 3px; } .ds-listing-title { margin: 0 0 0.25rem; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 1.1rem; } .ds-listing-sub { margin: 0 0 0.4rem; color: var(--mj-muted, #545c6a); font-family: 'Source Serif 4', Georgia, serif; } .ds-cat { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 0.85rem; color: var(--mj-muted, #545c6a); margin-right: 0.9rem; }"
+      "refersTo": "problem-table",
+      "description": "One cell per day: speck when idle, then plus, square and block as more is solved.",
+      "html": "<svg class=\"ds-days\" width=\"116\" height=\"28\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"Four days: none, one, two and four solved\"><rect class=\"idle\" x=\"12\" y=\"12\" width=\"4\" height=\"4\"/><path d=\"M40 8h4v4h4v4h-4v4h-4v-4h-4v-4h4z\"/><rect x=\"64\" y=\"8\" width=\"12\" height=\"12\"/><rect x=\"88\" y=\"4\" width=\"20\" height=\"20\"/></svg>",
+      "css": ".ds-days { background: var(--mj-ground, #0c0d12); fill: var(--mj-accent, #ff9db5); } .ds-days .idle { fill: var(--mj-speck, #4c5368); }"
     },
     {
       "name": "Callout",
-      "kind": "card",
+      "kind": "custom",
       "refersTo": "callout",
-      "description": "Hairline box with a Wash header; no side stripe, no shadow.",
-      "html": "<div class=\"ds-callout\"><div class=\"ds-callout-head\">Note</div><div class=\"ds-callout-body\">The closed-form solution needs X transposed X to be invertible.</div></div>",
-      "css": ".ds-callout { border: 1px solid var(--mj-rule, #dcdcd6); border-radius: 2px; background: transparent; max-width: 36rem; } .ds-callout-head { padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--mj-rule, #dcdcd6); background: var(--mj-wash, #f3f3ef); font-family: 'Hanken Grotesk', system-ui, sans-serif; font-weight: 600; font-size: 0.9rem; color: var(--mj-ink, #15171c); } .ds-callout-body { padding: 0.7rem 0.9rem 0.6rem; font-family: 'Source Serif 4', Georgia, serif; color: var(--mj-ink, #15171c); line-height: 1.6; }"
+      "description": "Panel in a pixel frame; a row of dots under the header.",
+      "html": "<div class=\"ds-callout\"><strong>Learning rate</strong><p>If the cost goes up between iterations, the step is too large.</p></div>",
+      "css": ".ds-callout { margin: 4px; background-color: var(--mj-panel, #14161d); color: var(--mj-ink, #f3f4f8); font: 400 17px/1.6 'Hanken Grotesk', system-ui, sans-serif; box-shadow: 0 -8px 0 -4px var(--mj-rule, #2d313e), 0 8px 0 -4px var(--mj-rule, #2d313e), -8px 0 0 -4px var(--mj-rule, #2d313e), 8px 0 0 -4px var(--mj-rule, #2d313e); background-image: linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0), linear-gradient(var(--mj-rule, #2d313e) 0 0); background-position: 0 0, 100% 0, 0 100%, 100% 100%; background-size: 4px 4px; background-repeat: no-repeat; } .ds-callout strong { display: block; padding: 0.6rem 1rem; font: 400 18.667px/1.3 'Jersey 10', 'Hanken Grotesk', sans-serif; background: repeating-linear-gradient(90deg, var(--mj-rule, #2d313e) 0 2px, transparent 2px 6px) left bottom / 100% 2px no-repeat; } .ds-callout p { margin: 0; padding: 0.8rem 1rem; }"
     }
   ],
   "narrative": {
-    "northStar": "The Figure Journal",
-    "overview": "Every page is a page from a research article. The home page opens with who the owner is and a Start-here list, then Figure 1, a study map read like a plotted figure, and Figure 2, the Lab's captioned plates; tab pages list their contents as ruled ledgers (Table 1, 2, ...). Reading comes first: a serif body at a generous 18px, a grotesk only for labels and chrome, a mono only for code. The page is near-white paper (dark: near-black slate) with ink type and hairline rules.\n\nColour is semantic, never decorative. Four domain inks name the four study domains, Machine Learning, Math, Data and System, and appear wherever that domain is meant: lane labels, slots, the rule under a tab's title, the domain mark in a ledger row, prose links inside that tab. The Lab has no hue of its own; it is set in ink. Everything else is ink, muted grey and rule.\n\nDepth comes from rules and overlap. Heavy 2px ink rules open a figure or table; 1px hairlines separate its rows. Nothing floats: no shadows, no gradients, no card chrome. Status is drawn, not coloured: a solid fill is written up, a dotted outline is in progress, a dashed outline is planned, and an absent course still keeps its dashed slot.",
+    "northStar": "The Lit Pixel",
+    "overview": "The site is a problem set whose record of days is drawn in pixels. The mark is the owner's own: an M, half of it lit, with a ring passing in front and a star above. The owner asked for a pixelated style similar to deep-ml.com (2026-12-23), which replaces the earlier \"Figure Journal\" look entirely.\n\nThe page is near-black with chalk ink. Everything a visitor scans or clicks is set in a pixel face, at sizes where its pixels land on the screen's; only lecture prose, formulas and code are not. Boxes are flat panels whose corners step in by two pixels, so a button, a chip, a table and a code block all belong to one family. Every page opens on a title section that stands on water: move the cursor over it and the letters and buttons ride the waves. Dark is the default; light is the same system on cool paper, one click away in the navbar.\n\nColour carries meaning. Pink marks what can be used and what was solved. Green, amber and red mark difficulty and nothing else. Machine Learning and Math each keep one ink inside their own tab.",
     "keyCharacteristics": [
-      "Serif reading voice (Source Serif 4) for body, headings and captions; Hanken Grotesk for labels and chrome; JetBrains Mono for code only.",
-      "Four semantic domain inks, each with a light and a dark value; Lab in ink.",
-      "Numbered Figure and Table captions in italic serif with an upright grotesk label.",
-      "Status by line form (solid, dotted, dashed), never by hue.",
-      "Flat paper: 2px ink rules open blocks, 1px hairlines divide rows, no shadows or gradients.",
-      "A short domain-ink rule under every page title."
+      "Pixel type (Jersey 10) for all but long reading, a grotesk for lecture prose (Hanken Grotesk), a mono for code (JetBrains Mono).",
+      "One shape: the pixel frame, a flat box with corners cut in two steps.",
+      "Icons drawn pixel by pixel, never smooth.",
+      "One interaction colour (pink), three difficulty colours, two tab inks.",
+      "No radius, blur or decorative gradient, and no motion beyond the title sea.",
+      "Only work that exists is shown."
     ],
     "rules": [
-      { "name": "The One Ink Per Domain Rule", "body": "A domain ink appears only where that domain is meant, set through the `domain-*` class (lane, ledger row, tab page body). It never decorates a neutral element, and two domains never share an ink.", "section": "colors" },
-      { "name": "The Status Is Line Form Rule", "body": "Written up, in progress and planned are told apart by solid fill, dotted 2px outline and dashed 1.5px outline. The legend draws its samples in ink and graphite so it keys form, not colour.", "section": "colors" },
-      { "name": "The Numbered Caption Rule", "body": "Every figure and table carries a caption that opens with an upright grotesk label (\"Figure 1.\", \"Figure 2a.\", \"Table 1.\") in ink, followed by italic serif prose in graphite. Captions sit below the figure.", "section": "typography" },
-      { "name": "The Mono Is For Code Rule", "body": "JetBrains Mono appears only in code blocks and inline code; numbers in tables use the grotesk with tabular figures instead.", "section": "typography" },
-      { "name": "The Paper Rule", "body": "Nothing lifts off the page. If an element needs separation, give it a rule, not a shadow; if it needs emphasis, give it ink weight, not elevation.", "section": "elevation" }
+      {
+        "name": "The Difficulty Rule",
+        "body": "Green, amber and red mean easy, medium and hard. They never mean success, warning, error or decoration, and the word always appears beside the colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Lit Colour Rule",
+        "body": "Pink is the only colour for \"you can act on this\" and \"this was solved\". A tab ink replaces it only for links and markers inside that tab.",
+        "section": "colors"
+      },
+      {
+        "name": "The Whole Pixel Rule",
+        "body": "Jersey 10 draws on a grid of 3/56 em, so it is only sharp at sizes that make its pixels whole. Use the `--type-*` sizes in `styles/base.css`; 28px (1.5 screen pixels) is the one compromise.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Weight Rule",
+        "body": "Jersey 10 has a single weight. It is always 400 with `font-synthesis: none`; a faked bold blurs the pixels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Long Reading Rule",
+        "body": "The pixel face sets everything a visitor scans or clicks (owner, 2026-12-23: \"more pixelated\"). Paragraphs inside a lecture or a note stay in the grotesk, formulas in KaTeX, code in the mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Typed As Written Rule",
+        "body": "Ligatures are off in code, so `!=` and `->` look the way they are typed.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hard Edge Rule",
+        "body": "`box-shadow` exists only to draw the pixel frame. A blurred shadow is always a mistake.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "**Do** put a domain's work under its `domain-*` class so lane labels, slots, title rules, focus rings and prose links pick up the right ink automatically.",
-      "**Do** caption every figure and table with an upright grotesk number label and italic serif prose below it.",
-      "**Do** draw status as line form: solid fill for written up, 2px dotted for in progress, 1.5px dashed for planned.",
-      "**Do** draw absence: an empty domain or an unwritten lecture keeps its dashed slot rather than disappearing.",
-      "**Do** separate with rules: 2px ink to open a block, 1px hairline between rows.",
-      "**Do** keep reading text in Source Serif 4 at 18px / 1.6 and hold captions and ledes to 58–72ch."
+      "**Do** draw every box with the shared pixel-frame rule in `styles/base.css`, and set `--edge` for its colour.",
+      "**Do** leave a margin of `--px` around a framed box, because the frame is drawn outside it.",
+      "**Do** restate a light-only rule in `theme/dark.scss`: the light stylesheet stays loaded under the dark one.",
+      "**Do** write the difficulty word next to its colour.",
+      "**Do** check both themes; body text must stay at 4.5:1 or better on Ground, Panel and Wash."
     ],
     "donts": [
-      "**Don't** use shadows or gradients on any element.",
-      "**Don't** use hue to encode status, and don't give the Lab a colour of its own.",
-      "**Don't** use a domain ink outside that domain, or as decoration on neutral elements.",
-      "**Don't** put eyebrow or kicker labels above headings; the numbered caption is the only label a figure carries.",
-      "**Don't** set body, headings or captions in the grotesk, or anything but code in the mono.",
-      "**Don't** add card chrome (borders, fills, rounded corners) to listings; a top rule is the whole container.",
-      "**Don't** use pill or uppercase category tags, or callouts with a coloured side stripe."
+      "**Don't** use `border-radius`, blurred shadows, glows or gradient fills.",
+      "**Don't** set lecture paragraphs, formulas or code in the pixel face, don't bold it, and don't use it at a size outside `--type-*`.",
+      "**Don't** use a smooth icon or font icon beside the pixel ones; draw it in `scripts/draw_icons.py`.",
+      "**Don't** use green, amber or red for anything but difficulty.",
+      "**Don't** show catalogue totals, planned slots, legends or \"Figure 1\" captions (owner, 2026-11-22).",
+      "**Don't** add page transitions, scroll effects, scanlines, flicker or other decorative motion. The title sea is the one exception, and it stays inside the title section (owner, 2026-12-23).",
+      "**Don't** copy Deep-ML's logo, artwork or problem statements.",
+      "**Don't** edit `problems.yml` (the next sync overwrites it) or give a problem a page here (owner, 2026-12-23)."
     ]
   }
 }

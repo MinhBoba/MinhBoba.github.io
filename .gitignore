@@ -4,6 +4,9 @@
 /.quarto/
 **/*.quarto_ipynb
 
+# Written by scripts/sync_deepml.py on every full render
+/problems.yml
+
 # Python
 __pycache__/
 .venv/

@@ -1,15 +1,24 @@
 ---
 title: "Machine Learning"
-subtitle: "Courses and lectures"
 kind: index
 toc: false
 listing:
-  - id: courses
-    contents: "**/*.qmd"
+  # problems.yml is written by scripts/sync_deepml.py from github.com/MinhBoba/deep-ml
+  - id: tab-head
+    contents:
+      - "*/*.qmd"
+      - "../problems.yml"
+    exclude:
+      kind: index
     type: custom
-    template: ../_templates/notes-map.ejs
+    template: ../_templates/tab-head.ejs
     template-params:
-      domain: ml
+      logo: ml
+      tab: ml
+      title: "Machine Learning"
+      badge: "Lectures and problems"
+      text: "Courses I'm working through, one page per lecture with the video on top, my notes underneath and the sources at the end."
+      root: "../"
   - id: lectures
     contents: "*/*.qmd"
     exclude:
@@ -19,19 +28,25 @@ listing:
     sort: "date desc"
     template-params:
       root: "../"
-      hide-domain: true
       label: "Machine Learning lectures, newest first."
       empty: "No lectures written up yet."
+  - id: problem-set
+    contents: "../problems.yml"
+    include:
+      tab: ml
+    type: custom
+    template: ../_templates/problem-set.ejs
 ---
 
-[Courses I'm working through, one page per lecture with the video on top, my notes underneath and the sources at the end.]{.tab-intro}
-
-## Courses {.unnumbered}
-
-::: {#courses}
+::: {#tab-head}
 :::
 
 ## Lectures {.unnumbered}
 
 ::: {#lectures}
+:::
+
+## Problems {.unnumbered}
+
+::: {#problem-set}
 :::

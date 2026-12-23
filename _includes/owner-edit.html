@@ -15,6 +15,7 @@
   var RAW_FILE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
   var MARKED_SRC = "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js";
   var PREVIEW_DELAY_MS = 250;
+  var toggle = null; // the button that opens the panel
 
   if (!/\bdomain-/.test(document.body.className)) return;
 
@@ -145,7 +146,6 @@
 
   function openPanel() {
     var path = sourcePath();
-    var toggle = document.querySelector(".mj-edit-toggle");
     var panel = buildPanel(path);
     var el = {
       source: panel.querySelector(".mj-edit-source"),
@@ -155,7 +155,7 @@
       signin: panel.querySelector(".mj-edit-signin"),
       signout: panel.querySelector(".mj-edit-signout")
     };
-    var state = { sha: null, original: "", timer: null };
+    var state = { sha: null, original: "", timer: null, saving: false };
 
     document.body.appendChild(panel);
     document.body.classList.add("mj-editing");
@@ -175,7 +175,7 @@
       el.signout.hidden = !owner;
     }
     function refresh() {
-      el.save.disabled = !isDirty();
+      el.save.disabled = state.saving || !isDirty();
       if (!isOwner()) return;
       clearTimeout(state.timer);
       state.timer = setTimeout(function () {
@@ -194,7 +194,8 @@
 
     function loadAsOwner(token) {
       setStatus("Loading…");
-      return Promise.all([loadOwned(path, token), loadMarked()]).then(function (r) {
+      var katexReady = window.mjEnsureKatex ? window.mjEnsureKatex().catch(function () { /* preview shows raw LaTeX */ }) : null;
+      return Promise.all([loadOwned(path, token), loadMarked(), katexReady]).then(function (r) {
         show(r[0], true);
         el.source.focus();
       });
@@ -223,7 +224,9 @@
     }
 
     function save() {
-      if (!isDirty()) return;
+      if (state.saving || !isDirty()) return;
+      var sent = el.source.value; // typing can go on while this is on its way
+      state.saving = true;
       el.save.disabled = true;
       setStatus("Saving…");
       api(API_FILE + path, readToken(), {
@@ -231,17 +234,19 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: "docs: edit " + path,
-          content: encodeBase64(el.source.value),
-          sha: state.sha,
-          branch: BRANCH
+          content: encodeBase64(sent),
+          branch: BRANCH,
+          sha: state.sha
         })
       }).then(function (res) {
         state.sha = res.content.sha;
-        state.original = el.source.value;
+        state.original = sent;
         setStatus("Committed " + res.commit.sha.slice(0, 7) + ". The site rebuilds in about 2 minutes.");
       }).catch(function (err) {
-        var hint = err.status === 409 ? " The file changed on GitHub; close and reopen to load it." : "";
+        var hint = err.status === 409 || err.status === 422 ? " The file changed on GitHub; copy your text, then close and reopen." : "";
         setStatus("Save failed: " + err.message + hint, true);
+      }).then(function () {
+        state.saving = false;
         el.save.disabled = !isDirty();
       });
     }
@@ -288,19 +293,24 @@
   }
 
   // ---- Button ------------------------------------------------------------
+  // On a tab's title it takes the round place at the right, elsewhere the line under the title.
   function addButton() {
+    var end = document.querySelector(".tab-end");
     var title = document.querySelector("#title-block-header h1.title") ||
                 document.querySelector("main h1");
-    if (!title || document.querySelector(".mj-edit-toggle")) return;
+    if (toggle || !(end || title)) return;
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "mj-edit-toggle";
+    btn.className = end ? "tab-source" : "mj-edit-toggle";
     btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", openPanel);
     btn.setAttribute("aria-label", "View page source");
     btn.title = "View source";
     btn.textContent = "</>";
-    btn.addEventListener("click", openPanel);
-    title.insertAdjacentElement("afterend", btn);
+    toggle = btn;
+    if (end) { end.insertBefore(btn, end.firstChild); return; }
+    var subtitle = document.querySelector("#title-block-header .subtitle");
+    (subtitle || title).insertAdjacentElement("afterend", btn);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton);

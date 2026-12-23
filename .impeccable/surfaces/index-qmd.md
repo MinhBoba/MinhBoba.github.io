@@ -2,35 +2,29 @@
 version: 1
 slug: "index-qmd"
 primary_target: "index.qmd"
-related_targets: ["styles.css","theme/light.scss","theme/dark.scss","_templates/start-here.ejs","_templates/concept-graph.ejs","_templates/lab-plates.ejs","_templates/notes-map.ejs"]
+related_targets: ["styles/problems.css","theme/light.scss","theme/dark.scss","styles/tab-head.css","_templates/tab-head.ejs","_templates/problem-set.ejs","_templates/activity-field.ejs","scripts/sync_deepml.py"]
 ---
 
-# Home (index.qmd)
+# Home (index.qmd): Problems
 
-Scope: the site's front door. Mode: Experience. Audiences equal: hiring visitors (credible depth in a minute) and learners (find and return to notes). World: the Figure Journal.
+Scope: the site's front door, now the problem list. Mode: Operate (find a solved problem, open it on Deep-ML, see what was done each day). Audiences equal: hiring visitors and learners; the owner checks daily progress here.
 
-Constraints: no invented stats, logos, employers or testimonials; no flashy motion; not a CV page; not plain. Owner surname, photo, contact links and CV pending; "Minh" awaits confirmation. User decisions (2026-11-16): About content opens Home (no separate About page); no "Recently published" table; notes and sources live inside lecture/topic pages, not at tab level; navbar tabs open dropdown menus; Decision 2026-11-21 (supersedes the study map): Home is a collection, not a roadmap. No course list, no progress counts, no planned or empty slots on Home. "Start here" became "Latest additions"; Figure 1 became a concept graph (pages joined to the topics they work through); the Lab section is kept as is (owner reconfirmed 2026-11-21, empty skeleton and all). Later the same day: no numbered "Figure N." captions on Home; the concept graph carries a drawn key instead. Later again: the graph is a hierarchy, Domain → Topic → Page → Concept; labels are hidden at rest and pointing at a node reveals it, all its ancestors and its direct children (CSS only). Concept dots open their entry on a generated Concepts page (concepts.qmd). Later (owner's call): the opening is "Minh", "Digital notebook for learning and researches" (owner's wording), the introduction paragraph and GitHub, with Latest additions in the right column; a masthead title card was tried and reverted.
+Constraints: only solved problems are listed; no totals out of Deep-ML's catalogue, no planned slots, no legends, no numbered captions (owner, 2026-11-22). No invented stats. Filters are radio inputs with CSS `:has()`, no script. Problem statements belong to Deep-ML and are linked, never copied.
 
-Redesign 2026-11-21 (owner): new visual world, keep the ideas (notebook, collection not roadmap, concept graph, Latest additions, Lab). Must stay exactly: the graph's behaviour (labels hidden at rest, hover/focus trace of ancestors + next level, node drag, domain-only legend). Success: a visitor trusts the depth within seconds. Text kept: "Minh", "Digital notebook for learning and researches", the introduction, GitHub. Owner decisions 2026-11-22: "The Lab" row removed from Latest additions (only real pages); index.qmd `description` kept as is, reproductions clause included; the Lab panel and its empty table stay; DESIGN.md is overwritten with this world (other pages still wear the Figure Journal until redesigned).
+Data: `scripts/sync_deepml.py` (pre-render) reads github.com/MinhBoba/deep-ml, which Deep-ML pushes to on every solve, and writes one list, `problems.yml` (generated, gitignored); every title opens the problem on Deep-ML. CI rebuilds on a schedule so the site follows without a push.
 
-Owner's layout 2026-11-22 (from an annotated image; supersedes every earlier Home decision it conflicts with, including Poster Session, "collection, not a roadmap" and the removed Lab row): a navy mdrat title card where name, job title and introduction stood; Start here beside it; GitHub beneath; lecture counts kept but grouped by domain; then the concept graph (behaviour unchanged) and From the Lab.
-
-Later 2026-11-22 (owner): no legends, no numbered captions on any page, no planned or total lecture counts ("I only note down what I learned"); wider writing area and left menu, more space between menu entries.
-
-Also 2026-11-22 (owner): the notes map has the head "Overview" and no latest lecture on Home; a 2px rule opens each section; the graph is Tab → Topic → Lecture only, with smaller labels.
-
-Also 2026-11-22 (owner): "Minh · " removed from the card, "mdrat" smaller, no job title or introduction; the Concepts A-Z page removed.
+Owner decisions 2026-12-23: Data and System tabs removed; whole site pixelated, similar to deep-ml.com; Home is about problems; Overview and Concepts removed; the site is renamed from mdrat to argminh. This supersedes every earlier Home decision (navy card, Start here, notes map, concept graph, From the Lab on Home). Later the same day: the tabs stay visible at every width, a pixel sea follows the cursor, and the Visit Deep-ML button is gone. Then: the sea is limited to the title section on every tab, its waves are strong enough to move the letters and buttons, and the whole site is more pixelated. Then: the site is named Mspace, with the owner's own logo alone in the navbar. Then: problems link straight to Deep-ML with no pages here, and every tab title takes the shape of a banner the owner supplied (logo tile with an offset square, pill, name, two lines of text, a line, facts, a round button), each with its own logo and with the source button kept.
 
 ## Direction contract
 
-THESIS: Home is the first page of a notebook-journal: the site's name as a title card, where to start, what is written per domain, then the concepts as a figure. It refuses the hero-plus-project-cards portfolio.
+THESIS: Home is a working problem set whose record of days is drawn in pixels. It refuses the portfolio hero and the stat-tile row.
 
-OWN-WORLD: The Figure Journal (near-white page, ink, Source Serif 4, hairline and 2px rules, four semantic domain inks, no shadows or gradients) plus one navy title card in Hanken Grotesk 800.
+OWN-WORLD: Near-black ground, chalk ink, lit-pixel pink as the one interaction colour, green/amber/red only for difficulty. Jersey 10 for everything scanned or clicked, Hanken Grotesk for lecture prose, JetBrains Mono for code. Panels, chips and buttons share one corner, stepped in two pixels. The mark is the owner's pixel M with a ring and a star, in its own blues, shown without the name. Light theme is the same system on cool paper.
 
-STORY: The visitor reads whose notebook this is, picks a starting point, sees the lectures written up per domain, and traces a topic into a lecture.
+STORY: The visitor sees what was solved and when, narrows by difficulty or topic, opens a problem on Deep-ML, or the code on GitHub.
 
-FIRST VIEWPORT: Left two thirds, the navy card with "mdrat" at under half of its width and "Digital notebook for learning and researches" beneath; right third, Start here under a 2px rule; GitHub under the card; then the notes map.
+FIRST VIEWPORT: the tab title, on a sheet of water that carries it: a check mark on a lavender or navy tile, a pill, "Problems", one sentence, then the number solved, the latest solve and a round button to the code on GitHub; beneath, across the full width, the activity field: one cell per day, as many weeks as fit, ending today, a speck when idle, growing into a full block with the number solved; then the filters and the first rows of the table, topics at the right.
 
-FORM: seed: none (pinned). "I want the design to be like the image"; "left the lecture count in, but group by machine learning / data/math/.... instead of small lecture/topic"; "add the new concept graph to this version".
+FORM: seed: none (pinned). "re-design the whole thing in pixelated style, similar to deep-ml.com"; "the home page need to be about problem, similar to deep-ml, remove the overview, concept".
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

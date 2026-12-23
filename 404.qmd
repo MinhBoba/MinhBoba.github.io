@@ -7,8 +7,8 @@ search: false
 
 [That page does not exist, or it moved when the site was reorganised.]{.tab-intro}
 
-- [Home](/index.html): the study map of everything written up so far
+- [Problems](/index.html): every problem solved so far, linked to Deep-ML
 - [Lab](/lab/index.html): paper reproductions and projects
-- [Machine Learning](/ml/index.html) · [Math](/math/index.html) · [Data](/data/index.html) · [System](/system/index.html)
+- [Machine Learning](/ml/index.html) · [Math](/math/index.html): lecture notes and problems
 
-Use the search in the top bar to find a lecture by name.
+Use the search in the top bar to find a problem or a lecture by name.

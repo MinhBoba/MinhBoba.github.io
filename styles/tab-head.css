@@ -1,0 +1,96 @@
+/* The title of a tab (_templates/tab-head.ejs): logo, name and purpose, what the tab holds, and the
+   source button. It has no frame or ground of its own: it stands on the title sea, which copies
+   every part of it (assets/title-sea.js). Colours are the --brand-* tokens, shared with the logo. */
+
+body:has(.tab-head) #title-block-header { display: none; }
+#listing-tab-head { container-type: inline-size; } /* Quarto's name for the block */
+.tab-head {
+  --unit: 4px;               /* one drawn pixel of the logo */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: 2rem;
+  margin: 1.25rem 0 calc(var(--shore) + 1.5rem);
+  color: var(--brand-ink);
+}
+#quarto-content .tab-head :is(h1, p, ul) { margin: 0; padding: 0; }
+
+/* ---------- Drawings ---------- */
+.pixel-art { display: block; flex: none; shape-rendering: crispEdges; }
+.art-tile { fill: var(--brand-tile); }
+.art-mark { fill: var(--brand-mark); }
+.art-shade { fill: var(--brand-shade); }
+.art-spark { fill: var(--brand-spark); }
+.art-icon { fill: currentColor; }
+.tab-logo { width: calc(33 * var(--unit)); height: calc(32 * var(--unit)); }
+.tab-sparks { width: calc(10 * var(--unit)); height: calc(7 * var(--unit)); }
+
+/* ---------- Words ---------- */
+.tab-badge {
+  display: inline-block;
+  background-color: var(--brand-glow);
+  color: var(--brand-glow-ink);
+}
+#quarto-content .tab-head .tab-badge { --px: 2px; --edge: var(--brand-glow); margin: 2px; padding: 0 0.6rem 1px; line-height: 1.25; }
+#quarto-content .tab-head h1 { margin: 0.3rem 0 0.5rem; }
+.tab-text { max-width: 27rem; color: var(--brand-text); text-wrap: pretty; }
+
+/* ---------- What the tab holds ---------- */
+.tab-facts {
+  display: grid;
+  gap: 0.6rem;
+  width: 19rem;             /* the same on every tab, so the line never jumps */
+  list-style: none;
+}
+.tab-line { align-self: stretch; width: 2px; margin-block: 0.5rem; background-color: var(--brand-line); }
+.tab-facts li { display: flex; align-items: flex-start; gap: 0.9rem; margin: 0; }
+.tab-facts svg { margin-top: 1px; }
+#quarto-content .tab-facts a { color: inherit; text-decoration: underline 2px var(--brand-shade); }
+#quarto-content .tab-facts a:hover { color: var(--mj-accent); text-decoration-color: currentColor; }
+
+/* ---------- The source button ----------
+   A disc of 12 by 12 pixels: the box is its middle, the shadows the steps around it. */
+.tab-end { position: relative; align-self: stretch; display: flex; align-items: center; min-width: 72px; padding-right: 24px; }
+.tab-source {
+  --disc: var(--brand-glow);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--disc);
+  color: var(--brand-glow-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 -4px 0 0 var(--disc), 0 4px 0 0 var(--disc), -4px 0 0 0 var(--disc), 4px 0 0 0 var(--disc),
+    0 -16px 0 -8px var(--disc), 0 16px 0 -8px var(--disc), -16px 0 0 -8px var(--disc), 16px 0 0 -8px var(--disc);
+}
+.tab-source:is(:hover, [aria-pressed="true"]) { --disc: var(--mj-accent); color: var(--mj-ground); }
+.tab-source:focus-visible { outline-offset: 12px; }
+.tab-sparks { position: absolute; right: 0; bottom: 0; }
+
+/* ---------- Narrower ---------- */
+@container (max-width: 940px) {
+  .tab-head { grid-template: "logo words end" auto "logo facts end" auto / auto minmax(0, 1fr) auto; column-gap: 1.75rem; }
+  .tab-logo { grid-area: logo; align-self: start; }
+  .tab-words { grid-area: words; }
+  .tab-end { grid-area: end; align-items: flex-start; }
+  .tab-facts { grid-area: facts; width: auto; }
+  .tab-line { display: none; }
+  #quarto-content .tab-head .tab-facts { margin-top: 1rem; }
+}
+@container (max-width: 560px) {
+  .tab-head { --unit: 3px; grid-template: "logo end" auto "words words" auto "facts facts" auto / auto minmax(0, 1fr); row-gap: 1rem; }
+  .tab-end { justify-self: end; }
+  #quarto-content .tab-head .tab-facts { margin-top: 0; }
+}
+@media (forced-colors: active) {
+  .art-tile, .art-shade, .art-spark { fill: Canvas; stroke: CanvasText; stroke-width: 0.25px; }
+  .art-mark, .art-icon { fill: CanvasText; }
+  .tab-source { border: 1px solid ButtonBorder; }
+}

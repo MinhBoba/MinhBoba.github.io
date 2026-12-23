@@ -1,0 +1,179 @@
+```{=html}
+<%
+// The title of a tab: its logo, name and purpose, what it holds and what came last, and the
+// button that shows the source. Drawings are pixels: each letter is a colour class in
+// styles/tab-head.css. The title sea (assets/title-sea.js) copies them block by block, so
+// draw only with block().
+// template-params: logo, title, badge, text (HTML), tab (count only this tab's solves),
+// root (path to the site root), source (address for the source button; without it _includes/owner-edit.html adds one).
+const params = templateParams || {};
+const LOGOS = {
+problems: [
+'..............xx',
+'.............xxx',
+'............xxxx',
+'...........xxxx.',
+'..........xxxx..',
+'.........xxxx...',
+'xx......xxxx....',
+'xxx....xxxx.....',
+'xxxx..xxxx......',
+'.xxxxxxxx.......',
+'..xxxxxx........',
+'...xxxx.........',
+'....xx..........',
+],
+lab: [
+'....xxxxxxxx....',
+'.....x....x.....',
+'.....x....x.....',
+'.....x....x.....',
+'.....x....x.....',
+'....xx....xx....',
+'....x......x....',
+'...xx......xx...',
+'...x....oo..x...',
+'..xx........xx..',
+'..xoooooooooox..',
+'.xxooooooooooxx.',
+'.xooooxxoooooox.',
+'.xooooooooxooox.',
+'.xxxxxxxxxxxxxx.',
+'..xxxxxxxxxxxx..',
+],
+ml: [
+'xxxx............',
+'xxxx............',
+'xxxxoo..........',
+'xxxx.ooo........',
+'.......ooo......',
+'.........o.xxxx.',
+'xxxx......xxxxxx',
+'xxxxooooooxxxxxx',
+'xxxxooooooxxxxxx',
+'xxxx......xxxxxx',
+'.........o.xxxx.',
+'.......ooo......',
+'xxxx.ooo........',
+'xxxxoo..........',
+'xxxx............',
+'xxxx............',
+],
+math: [
+'..........xxx...',
+'.........xxxxx..',
+'.........xx.xx..',
+'........xx......',
+'........xx......',
+'........xx......',
+'.......xx.......',
+'.......xx.......',
+'.......xx.......',
+'.......xx.......',
+'......xx........',
+'......xx........',
+'......xx........',
+'..xx.xx.........',
+'..xxxxx.........',
+'...xxx..........',
+],
+};
+const ICONS = {
+lecture: [
+'xxxxx..xxxxx',
+'x...xxxx...x',
+'x....xx....x',
+'x....xx....x',
+'x....xx....x',
+'x....xx....x',
+'x....xx....x',
+'xxxx.xx.xxxx',
+'...xxxxxx...',
+'.....xx.....',
+],
+solved: [
+'xxxxxxxx....',
+'x..........x',
+'x.........xx',
+'x........xx.',
+'x.x.....xx..',
+'x.xx...xx.x.',
+'x..xx.xx..x.',
+'x...xxx...x.',
+'x....x....x.',
+'x.........x.',
+'xxxxxxxxxxx.',
+],
+work: [
+'xxxxxxxx....',
+'x......xx...',
+'x......xxx..',
+'x.xxx....x..',
+'x........x..',
+'x.xxxxxx.x..',
+'x........x..',
+'x.xxxxxx.x..',
+'x........x..',
+'xxxxxxxxxx..',
+],
+latest: [
+'..x......x..',
+'xxxxxxxxxxxx',
+'x.x......x.x',
+'xxxxxxxxxxxx',
+'x..........x',
+'x....x..x..x',
+'x..........x',
+'x.x..x..x..x',
+'x..........x',
+'xxxxxxxxxxxx',
+],
+};
+const TILE = 24;                    // a logo's tile, in drawn pixels
+const block = (x, y, w, h) => 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h-' + w + 'z';
+const tile = (x, y) => block(x + 1, y, TILE - 2, TILE) + block(x, y + 1, 1, TILE - 2) + block(x + TILE - 1, y + 1, 1, TILE - 2);
+const runs = (rows, letter, dx, dy) => rows.map((row, y) => (row.match(new RegExp(letter + '+|[^' + letter + ']+', 'g')) || []).reduce((at, part) => ({
+x: at.x + part.length,
+d: at.d + (part[0] === letter ? block(dx + at.x, dy + y, part.length, 1) : ''),
+}), { x: 0, d: '' }).d).join('');
+const icon = (name) => {
+const rows = ICONS[name];
+return '<svg class="pixel-art" width="24" height="' + rows.length * 2 + '" viewBox="0 0 12 ' + rows.length + '" aria-hidden="true"><path class="art-icon" d="' + runs(rows, 'x', 0, 0) + '"/></svg>';
+};
+const glyph = LOGOS[params.logo];
+const left = 9 + Math.floor((TILE - glyph[0].length) / 2), top = 1 + Math.floor((TILE - glyph.length) / 2);
+
+const norm = (p) => String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+const esc = (s) => String(s == null ? '' : s).replace(/&(?!amp;|lt;|gt;|quot;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const isSolve = (item) => Boolean(item['solved-at']);
+const isIn = (folder) => (item) => !isSolve(item) && norm(item.path).startsWith(folder);
+const href = (item) => isSolve(item) ? item.path : (params.root || '') + norm(item.outputHref || item.path).replace(/\.qmd$/, '.html');
+const when = (item) => Date.parse(item['solved-at'] || item.date) || 0;
+const count = (kind, list, one, many) => list.length ? [{ kind, text: list.length + ' ' + (list.length === 1 ? one : many) }] : [];
+const shown = items.filter((i) => !isSolve(i) || !params.tab || i.tab === params.tab);
+const facts = [
+...count('lecture', shown.filter((i) => isIn('ml/')(i) || isIn('math/')(i)), 'lecture', 'lectures'),
+...count('work', shown.filter(isIn('lab/papers/')), 'paper reproduced', 'papers reproduced'),
+...count('work', shown.filter(isIn('lab/projects/')), 'project', 'projects'),
+...count('solved', shown.filter(isSolve), 'problem solved', 'problems solved'),
+];
+const latest = [...shown].sort((a, b) => when(b) - when(a))[0];
+%>
+<header class="tab-head">
+<svg class="tab-logo pixel-art" viewBox="0 0 33 32" aria-hidden="true"><path class="art-shade" d="<%= tile(4, 6) + block(3, 0, 2, 2) + block(0, 25, 2, 2) %>"/><path class="art-spark" d="<%= block(0, 5, 3, 3) + block(1, 29, 3, 3) %>"/><path class="art-tile" d="<%= tile(9, 1) %>"/><path class="art-mark" d="<%= runs(glyph, 'x', left, top) %>"/><path class="art-shade" d="<%= runs(glyph, 'o', left, top) %>"/></svg>
+<div class="tab-words">
+<p class="tab-badge"><%= params.badge %></p>
+<h1><%= params.title %></h1>
+<p class="tab-text"><%= params.text %></p>
+</div>
+<span class="tab-line" aria-hidden="true"></span>
+<ul class="tab-facts">
+<% for (const f of facts) { %><li><%= icon(f.kind) %><span><%= f.text %></span></li><% } %>
+<% if (latest) { %><li><%= icon('latest') %><span>Latest: <a href="<%= esc(href(latest)) %>"><%= esc(latest.title) %></a></span></li><% } else { %><li><%= icon('latest') %><span>Nothing published yet</span></li><% } %>
+</ul>
+<div class="tab-end">
+<% if (params.source) { %><a class="tab-source" href="<%= params.source %>" aria-label="Code on GitHub" title="Code on GitHub">&lt;/&gt;</a><% } %>
+<svg class="tab-sparks pixel-art" viewBox="0 0 10 7" aria-hidden="true"><path class="art-spark" d="<%= block(7, 0, 3, 3) %>"/><path class="art-shade" d="<%= block(0, 5, 2, 2) %>"/></svg>
+</div>
+</header>
+```

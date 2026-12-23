@@ -1,23 +1,17 @@
 <%
 // Lab work as captioned figure plates: one item, one complete composition.
-// template-params: root (path prefix), empty (caption text when empty),
-// columns (skeleton table headers for the empty state), link (show "Open the Lab").
+// template-params: root (path prefix), empty (the sentence shown when nothing is published).
 const params = (typeof templateParams !== 'undefined' && templateParams) || {};
 const ROOT = params.root || '';
-const CAPTION = params.caption !== false; // `caption: false` drops the empty-state sentence (Home)
-const COLUMNS = params.columns || ['Metric', 'Paper', 'Mine'];
-const EMPTY = params.empty || "Lab, not yet published. Each paper reproduction will report its metrics in this form, the paper's number beside mine, with projects alongside.";
+const EMPTY = params.empty || 'Nothing published yet.';
 const norm = (p) => String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
 const href = (item) => ROOT + norm(item.outputHref || item.path).replace(/\.qmd$/, '.html');
 const STATUS = { 'planned': 'is-planned', 'in progress': 'is-progress', 'reproduced': 'is-published', 'partial': 'is-progress' };
 %>
-<div class="lab-plates">
 <% if (items.length === 0) { %>
-<figure class="lab-plate is-empty<%= CAPTION ? '' : ' no-caption' %>"<% if (!CAPTION) { %> aria-label="Lab results, none published yet"<% } %>>
-<table class="lab-skeleton" aria-hidden="true"><thead><tr><% for (const c of COLUMNS) { %><th><%= c %></th><% } %></tr></thead><tbody><% for (let r = 0; r < 3; r++) { %><tr><% for (const c of COLUMNS) { %><td></td><% } %></tr><% } %></tbody></table>
-<% if (CAPTION) { %><figcaption><%= EMPTY %><% if (params.link) { %> <a href="<%= ROOT %>lab/index.html">Open the Lab</a><% } %></figcaption><% } else if (params.link) { %><p class="lab-open"><a href="<%= ROOT %>lab/index.html">Open the Lab</a></p><% } %>
-</figure>
-<% } %>
+<p class="notes-none"><%= EMPTY %></p>
+<% } else { %>
+<div class="lab-plates">
 <% items.forEach((item, i) => { const status = item.status ? String(item.status).toLowerCase() : null; %>
 <a class="lab-plate" href="<%= href(item) %>">
 <div class="lab-plate-frame">
@@ -31,3 +25,4 @@ const STATUS = { 'planned': 'is-planned', 'in progress': 'is-progress', 'reprodu
 </a>
 <% }) %>
 </div>
+<% } %>

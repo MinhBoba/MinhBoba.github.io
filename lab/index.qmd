@@ -1,9 +1,20 @@
 ---
 title: "Lab"
-subtitle: "Paper reproductions and GitHub projects"
 kind: index
 toc: false
 listing:
+  - id: tab-head
+    contents:
+      - "papers/**/*.qmd"
+      - "projects/**/*.qmd"
+    type: custom
+    template: ../_templates/tab-head.ejs
+    template-params:
+      logo: lab
+      title: "Lab"
+      badge: "Papers and projects"
+      text: "Hands-on work: papers re-implemented from scratch, with my results against the reported ones, and projects with their code."
+      root: "../"
   - id: papers
     contents: "papers/**/*.qmd"
     type: custom
@@ -11,7 +22,7 @@ listing:
     sort: "date desc"
     template-params:
       root: "../"
-      empty: "Paper reproductions, not yet published. Each one will report its metrics in this form, the paper's number beside mine, with a note on what differed and why."
+      empty: "Paper reproductions, not yet published. Each one will report the paper's number beside mine, with a note on what differed and why."
   - id: projects
     contents: "projects/**/*.qmd"
     type: custom
@@ -19,11 +30,11 @@ listing:
     sort: "date desc"
     template-params:
       root: "../"
-      columns: ["Problem", "Approach", "Stack"]
       empty: "Projects, not yet published. Each one will state the problem, the approach and the stack, with screenshots and a link to the repository."
 ---
 
-[Hands-on work: papers re-implemented from scratch, with my results against the reported ones, and projects with their code.]{.tab-intro}
+::: {#tab-head}
+:::
 
 ## Paper reproductions {.unnumbered}
 

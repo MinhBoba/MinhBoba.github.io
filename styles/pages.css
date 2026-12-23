@@ -1,0 +1,123 @@
+/* Tab pages (Lab, Machine Learning, Math), course pages and lectures */
+
+.quarto-title .subtitle { color: var(--mj-muted); }
+@media (min-width: 768px) { body:has(main.content > p > .tab-intro) h1.title { font-size: var(--type-4); } }
+.tab-intro { display: block; color: var(--mj-muted); max-width: 60ch; }
+
+/* The title section ends where the water does (assets/title-sea.js): keep the page clear of it */
+body:not(.home) #title-block-header { margin-bottom: calc(var(--shore) + 1.5rem); }
+body:has(main.content > p > .tab-intro) #title-block-header { margin-bottom: 1rem; }
+main.content > p:has(> .tab-intro) { margin-bottom: calc(var(--shore) + 1.5rem); }
+
+body[class*="domain-"] section.level2 { margin-top: 3rem; }
+body[class*="domain-"] #listing-tab-head + section.level2 { margin-top: 0.5rem; } /* the title keeps its own distance */
+body[class*="domain-"] section.level2 > h2 { margin-top: 0; }
+body[class*="domain-"] .quarto-listing { margin-top: 0 !important; margin-bottom: 0 !important; padding-bottom: 0 !important; }
+
+/* Prose links take the tab's ink */
+body[class*="domain-"] main.content :is(p, li) a { color: var(--domain); }
+
+/* Wide pages: clear of the left menu, and of the Notation tab where there is no right-hand list */
+@media (min-width: 992px) {
+  body:not(.home) #quarto-content main.content { padding-left: 0.75rem; }
+  body.fullcontent:not(.home) #quarto-content main.content { padding-right: 2rem; }
+}
+
+/* Title-block labels: Quarto fades them to 80%, which fails AA */
+#title-block-header.quarto-title-block.default .quarto-title-meta-heading,
+#title-block-header.quarto-title-block.default .block-title { color: var(--mj-muted); opacity: 1; letter-spacing: 0; text-transform: none; }
+body .quarto-title .quarto-categories .quarto-category {
+  margin-right: 0.9rem; padding: 0; border: 0; border-radius: 0;
+  color: var(--mj-muted); font-size: inherit; letter-spacing: 0; text-transform: none; opacity: 1;
+}
+
+/* ---------- Lectures ---------- */
+.notes-none { color: var(--mj-muted); max-width: 65ch; }
+/* The copy button sits over the first line of code on phones, so it needs its own ground */
+.code-copy-button, .code-copy-button:hover { background-color: var(--mj-panel) !important; }
+
+/* ---------- Lecture tables ---------- */
+.ledger { width: 100%; border-collapse: collapse; table-layout: fixed; border-top: var(--px) solid var(--mj-rule); }
+.ledger thead th { padding: 0.6rem 1rem 0.5rem 0; border-bottom: var(--px) solid var(--mj-rule); color: var(--mj-muted); text-align: left; }
+.ledger thead th:first-child { width: 8.5rem; }
+.ledger td { padding: 0.7rem 1rem 0.75rem 0; border: 0; vertical-align: baseline; }
+.ledger tbody tr { background: var(--dots); }
+.ledger-date { white-space: nowrap; color: var(--mj-muted); }
+.ledger-page a { color: var(--mj-ink); text-decoration: none; }
+.ledger-page a:hover { color: var(--domain); text-decoration: underline; }
+.ledger-sub { margin-left: 0.35rem; color: var(--mj-muted); }
+.ledger-empty { color: var(--mj-muted); }
+.quarto-listing-table { --bs-table-bg: transparent; }
+.quarto-listing-table th, .quarto-listing-table th a { color: var(--mj-muted); font-weight: 400; }
+.listing-actions-group :is(.input-group-text, .form-control, .form-select) { background-color: var(--mj-panel); border: 2px solid var(--mj-rule); color: var(--mj-ink); }
+.listing-actions-group .input-group-text { border-right: 0; color: var(--mj-muted); }
+.listing-actions-group .bi-sort-down { --icon: var(--icon-sort); --icon-size: 18px; }
+/* Three stacked pixel rows instead of a smooth chevron */
+.listing-actions-group .form-select {
+  font-size: var(--type-1) !important;
+  background-image: linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0);
+  background-position: right 12px top calc(50% - 2px), right 14px top 50%, right 16px top calc(50% + 2px);
+  background-size: 10px 2px, 6px 2px, 2px 2px;
+  background-repeat: no-repeat;
+}
+.quarto-listing-table thead { border-bottom: var(--px) solid var(--mj-rule); }
+
+/* ---------- Lab ---------- */
+.lab-plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 2rem; }
+.lab-plates > p, .lab-plate > p { display: contents; } /* Pandoc wraps inline template output in <p> */
+.lab-plate { margin: var(--px); color: var(--mj-ink); text-decoration: none; }
+.lab-plate-frame { aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; background-color: var(--mj-panel); }
+.lab-plate-frame img { width: 100%; height: 100%; object-fit: cover; }
+.lab-plate-initial { font-family: var(--font-pixel); font-size: var(--type-6); line-height: 1; color: var(--mj-muted); }
+a.lab-plate:hover .lab-plate-frame { --edge: var(--mj-accent); }
+.lab-plate figcaption { margin-top: 0.8rem; color: var(--mj-muted); max-width: 68ch; }
+.lab-plate-title { color: var(--mj-ink); }
+.lab-plate-desc { display: block; margin-top: 0.2rem; }
+/* Status is a filled, half-filled or hollow pixel, not a hue */
+.lab-status { margin-left: 0.6rem; color: var(--mj-ink); white-space: nowrap; }
+.lab-status::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 0.4rem; border: 2px solid currentColor; }
+.lab-status.is-published::before { background: currentColor; }
+.lab-status.is-progress::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+
+
+/* ---------- Inside a lecture ---------- */
+.quarto-video { width: calc(100% - 2 * var(--px)); margin: var(--px) var(--px) 1.5rem; background-color: var(--mj-panel); }
+div.sourceCode { margin: 1rem var(--px); background-color: var(--mj-panel) !important; }
+div.sourceCode pre.sourceCode { padding: 0.9rem 1.1rem; background: transparent; border: 0; font-size: 0.85rem; line-height: 1.65; }
+.code-with-filename .code-with-filename-file { display: flex; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent !important; }
+.code-with-filename .code-with-filename-file pre { margin: 0; padding: 0.35rem 1rem; background: var(--mj-rule); color: var(--mj-ink); }
+.code-with-filename .code-with-filename-file strong { font-weight: 400; }
+.code-with-filename div.sourceCode { margin-top: var(--px); }
+
+div.callout { margin: 1.5rem var(--px); background-color: var(--mj-panel); }
+div.callout > .callout-header { padding: 0.6rem 1rem; background: var(--dots) !important; color: var(--mj-ink); }
+.callout .callout-icon { --icon: var(--icon-note); --icon-size: 20px; }
+.callout-tip .callout-icon { --icon: var(--icon-tip); }
+:is(.callout-warning, .callout-caution, .callout-important) .callout-icon { --icon: var(--icon-warning); }
+.code-copy-button .bi { --icon: var(--icon-copy); --icon-size: 20px; color: var(--mj-muted); }
+.code-copy-button:hover .bi { color: var(--mj-accent); }
+.code-copy-button-checked .bi { --icon: var(--icon-check); }
+div.callout > .callout-body-container { padding: 0.8rem 1rem 0.7rem; }
+
+/* Tables in notes and listings: a solid rule under the head, dots between rows */
+main.content table.table { border: 0; }
+main.content table.table > thead { border-bottom: var(--px) solid var(--mj-rule); }
+main.content table.table > :is(thead, tbody) { border-top: 0; }
+main.content table.table > :is(thead, tbody) > tr > * { border: 0; }
+main.content table.table > tbody { border-bottom: 0; }
+main.content table.table > tbody > tr { background: var(--dots); }
+
+/* Wide formula tables scroll inside their own box on phones. Positioned, so KaTeX's hidden
+   (absolute) copies stay inside it instead of widening the page. */
+.table-responsive { position: relative; }
+.table-responsive td { line-height: 1.75; }
+.formula-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 2.5rem; margin: 1rem 0 2.5rem; }
+.formula-part { min-width: 0; }
+.formula-part h4 { margin: 0 0 0.5rem; padding-top: 0.7rem; border-top: var(--px) solid var(--mj-rule); }
+.formula-part .katex-display { position: relative; overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; margin: 0.5rem 0; }
+.formula-part td { line-height: 1.6; }
+.formula-part td:first-child .katex { white-space: nowrap; }
+.formula-part th:first-child, .formula-part col:first-child { width: 32% !important; }
+.formula-part .katex-display > .katex { font-size: 1.05em; }
+@media (max-width: 1199.98px) { .formula-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767.98px) { .table-responsive > table { min-width: 44rem; } }
