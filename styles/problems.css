@@ -1,0 +1,125 @@
+/* Home, and the list of solved problems it shares with Machine Learning and Math */
+
+.home main.content { padding-top: 2rem; }
+.home main.content > * { max-width: 74rem; margin-left: auto; margin-right: auto; }
+.home .quarto-listing { margin-top: 0 !important; margin-bottom: 0 !important; padding-bottom: 0 !important; }
+
+/* ---------- Activity field ----------
+   Drawn at a fixed cell size and pinned to today, so narrow screens show fewer weeks
+   instead of smaller cells. The window is a whole number of 28px weeks. */
+.activity { margin: 0 0 2.25rem; padding: 0 0 1rem; border-bottom: var(--px) solid var(--mj-rule); }
+.activity-window { display: flex; justify-content: flex-end; overflow: hidden; width: 100%; }
+@supports (width: round(down, 100%, 28px)) {
+  .activity-window { width: round(down, 100%, 28px); margin-left: auto; }
+}
+.activity svg { flex: none; display: block; }
+.activity .is-idle { fill: var(--mj-speck); }
+.activity .is-lit { fill: var(--mj-accent); }
+.activity .activity-today { fill: var(--mj-ink); }
+.activity-month { fill: var(--mj-muted); font-family: var(--font-pixel); font-size: var(--type-1); }
+.activity figcaption { margin: 0.6rem 0 0; color: var(--mj-muted); text-align: left; }
+
+/* ---------- Filters ---------- */
+#listing-problem-set { container-type: inline-size; } /* the list fits its column: beside a menu it has less room */
+.problem-set {
+  counter-reset: shown;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  grid-template-areas: "filters topics" "table topics";
+  grid-template-rows: auto 1fr;
+  gap: 1.25rem 2rem;
+}
+/* Too few solves to choose between: the table has the width to itself */
+.problem-set:not(:has(.topic-list)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "filters" "table"; }
+.problem-set:not(:has(.topic-list, .problem-filters)) { row-gap: 0; }
+.problem-filters { grid-area: filters; display: flex; flex-wrap: wrap; gap: 0.75rem 2.25rem; }
+.problem-set fieldset { min-width: 0; margin: 0; }
+.problem-set legend { float: none; width: auto; margin: 0; padding: 0; font-size: inherit; color: var(--mj-muted); }
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0; border: 0; }
+.chip-row legend { display: contents; }
+.problem-set input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip { position: relative; cursor: pointer; }
+.chip span {
+  display: block;
+  margin: var(--px);
+  padding: 0.1rem 0.7rem 0.15rem;
+  background-color: var(--mj-panel);
+  color: var(--level, var(--mj-ink));
+  text-transform: capitalize;
+}
+.chip:hover span { --edge: var(--level, var(--mj-accent)); }
+.chip input:checked + span { --edge: var(--level, var(--mj-ink)); background-color: var(--level, var(--mj-ink)); color: var(--mj-ground); }
+.chip input:focus-visible + span,
+.topic:has(input:focus-visible) { outline: var(--px) solid var(--mj-accent); outline-offset: var(--px); }
+
+/* Windows high contrast drops backgrounds and shadows, so mark the chosen filter with a line */
+@media (forced-colors: active) {
+  .chip input:checked + span, .topic:has(input:checked) { outline: 3px solid Highlight; outline-offset: 1px; }
+}
+
+/* ---------- Topics: a filter that also shows what each topic holds ---------- */
+.topic-list { grid-area: topics; align-self: start; padding: 0.9rem 0 0.7rem; background-color: var(--mj-panel); }
+.problem-set .topic-list legend { float: left; padding: 0 1rem 0.5rem; font-size: var(--type-1h); line-height: 1; color: var(--mj-ink); }
+.topic { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.75rem; clear: both; padding: 0.45rem 1rem; cursor: pointer; line-height: 1.2; }
+.topic:hover { background: var(--mj-wash); }
+.topic:has(input:checked) { background: var(--mj-wash); }
+.topic:has(input:checked) .topic-name { color: var(--mj-accent); }
+.topic:has(input:focus-visible) { outline-offset: calc(var(--px) * -1); }
+.topic-count { color: var(--mj-muted); }
+.topic-blocks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.topic-blocks i { width: 8px; height: 8px; background: var(--level); }
+
+/* ---------- Table ---------- */
+.problem-table { grid-area: table; align-self: start; min-width: 0; margin: var(--px); background-color: var(--mj-panel); }
+main.content .problem-table table { background: transparent; } /* Quarto paints tables in the page colour */
+.problem-table table { --bs-table-bg: transparent; width: 100%; margin: 0; border-collapse: collapse; }
+.problem-table th {
+  padding: 0.6rem 0.75rem 0.5rem;
+  border-bottom: var(--px) solid var(--mj-rule);
+  color: var(--mj-muted);
+  text-align: left;
+}
+.problem-table td { padding: 0.6rem 0.75rem 0.65rem; border: 0; vertical-align: middle; }
+.problem-table tbody { border: 0; }
+.problem-table tbody tr { background: var(--dots); }
+.problem-table :is(th, td):first-child { padding-left: 1.1rem; }
+.problem-table :is(th, td):last-child { padding-right: 1.1rem; }
+.problem-table tbody tr { position: relative; counter-increment: shown; }
+.problem-table tbody tr:hover { background-color: var(--mj-wash); }
+.col-number { width: 4.5rem; }
+.col-level { width: 7.5rem; }
+.col-topic { width: 9.5rem; }
+.col-solved { width: 8.5rem; white-space: nowrap; }
+td.col-number, td.col-solved, td.col-topic { color: var(--mj-muted); }
+.col-title a { color: var(--mj-ink); text-decoration: none; }
+.col-title a::after { content: ""; position: absolute; inset: 0; }
+.problem-table tr:hover .col-title a { color: var(--mj-accent); }
+.col-title a:focus-visible { outline: none; }
+.col-title a:focus-visible::after { outline: var(--px) solid var(--mj-accent); outline-offset: calc(var(--px) * -1); }
+.problem-count { margin: 0; padding: 0.6rem 1.1rem 0.7rem; color: var(--mj-muted); }
+.problem-empty { display: none; margin: 0; padding: 1.1rem 1.1rem 0.4rem; }
+.problem-count::after { content: "Showing " counter(shown) " of " attr(data-total); }
+
+@container (max-width: 1119.98px) {
+  .problem-set { grid-template-columns: minmax(0, 1fr); grid-template-areas: "filters" "topics" "table"; grid-template-rows: auto; }
+  .topic-list { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.6rem; margin: var(--px) !important; }
+  .problem-set .topic-list legend { float: left; width: 100%; padding: 0.2rem 0.4rem 0.3rem; }
+  .topic { padding: 0.3rem 0.6rem; }
+  .topic-blocks { display: none; }
+}
+@container (max-width: 900px) {
+  .problem-table :is(th, td) { padding-inline: 0.4rem; }
+  .problem-table :is(th, td):first-child { padding-left: 0.9rem; }
+  .problem-table :is(th, td):last-child { padding-right: 0.9rem; }
+  .problem-table .diff { padding-inline: 0.35rem; }
+  .col-number { width: 3.5rem; }
+  .col-level, .col-solved { width: 5.6rem; }
+  .col-topic { width: 7.5rem; }
+  /* With a subtopic column the number makes room for the titles */
+  .problem-table:has(.col-subtopic) .col-number { display: none; }
+  .problem-table:has(.col-subtopic) :is(th, td):nth-child(2) { padding-left: 0.9rem; }
+}
+@container (max-width: 700px) {
+  .col-number, .col-topic { display: none; }
+  .problem-table :is(th, td):nth-child(2) { padding-left: 0.9rem; }
+}

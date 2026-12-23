@@ -2,13 +2,13 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="description" content="From word vectors to pretraining, decoding, RAG and RL for LLMs.">
 
-<title>Natural Language Processing – mdrat</title>
+<title>Natural Language Processing – Mspace</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -49,14 +49,12 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-91e9b039683610e0c3b71a7e5bce793a.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-b31a7de1ae17fd86a82602975ec18245.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-91e9b039683610e0c3b71a7e5bce793a.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-4799a653dafc224ccc3ea4441dbd701d.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3335fbbc708f2c3b34756c7dc7314496.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-576c1bdf4c0c5697d67e6d8c06dc2839.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-c4c58a16628aed9bbc95f98d14174000.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-576c1bdf4c0c5697d67e6d8c06dc2839.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-d5bb2eed7083904bb697f3307d3a18e0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-a03882d9a38e5081994dc88cfb3fdde7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -151,10 +149,16 @@ window.Quarto = {
 };
 </script>
 
-<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../../styles/icon-shapes.css">
+<link rel="stylesheet" href="../../styles/base.css">
+<link rel="stylesheet" href="../../styles/chrome.css">
+<link rel="stylesheet" href="../../styles/tab-head.css">
+<link rel="stylesheet" href="../../styles/problems.css">
+<link rel="stylesheet" href="../../styles/pages.css">
+<link rel="stylesheet" href="../../styles/panels.css">
 </head>
 
-<body class="nav-sidebar docked nav-fixed domain-ml fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-sidebar docked nav-fixed domain-ml fullcontent quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -303,11 +307,8 @@ window.Quarto = {
         changeGiscusTheme();
       }
     };
-    const authorPrefersDark = false;
-    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-    const darkModeDefault = queryPrefersDark.matches;
-      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
-      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
     let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
     // Dark / light mode switch
     window.quartoToggleColorScheme = () => {
@@ -319,15 +320,6 @@ window.Quarto = {
       toggleGiscusIfUsed(toAlternate, darkModeDefault);
       window.dispatchEvent(new Event('resize'));
     };
-    queryPrefersDark.addEventListener("change", e => {
-      if(window.localStorage.getItem("quarto-color-scheme") !== null)
-        return;
-      const alternate = e.matches
-      toggleColorMode(alternate);
-      refreshSafariScrollbar();
-      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
-      toggleGiscusIfUsed(alternate, darkModeDefault);
-    });
     // Switch to dark mode if need be
     if (hasAlternateSentinel()) {
       toggleColorMode(true);
@@ -338,21 +330,18 @@ window.Quarto = {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+    <nav class="navbar navbar-expand " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
-    <a class="navbar-brand" href="../../index.html">
-    <span class="navbar-title">mdrat</span>
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../assets/logo-light.svg" alt="Mspace" class="navbar-logo light-content">
+    <img src="../../assets/logo-dark.svg" alt="Mspace" class="navbar-logo dark-content">
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
+          <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
     <a class="nav-link" href="../../index.html"> 
-<span class="menu-text">Home</span></a>
+<span class="menu-text">Problems</span></a>
   </li>  
   <li class="nav-item dropdown ">
     <a class="nav-link dropdown-toggle" href="#" id="nav-menu-lab" role="link" data-bs-toggle="dropdown" aria-expanded="false">
@@ -382,6 +371,10 @@ window.Quarto = {
         <li>
     <a class="dropdown-item" href="../../ml/index.html">
  <span class="dropdown-text">Overview</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/index.html#problems">
+ <span class="dropdown-text">Problems</span></a>
   </li>  
         <li><hr class="dropdown-divider"></li>
         <li class="dropdown-header">Topics</li>
@@ -432,6 +425,10 @@ window.Quarto = {
     <a class="dropdown-item" href="../../math/index.html">
  <span class="dropdown-text">Overview</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../../math/index.html#problems">
+ <span class="dropdown-text">Problems</span></a>
+  </li>  
         <li><hr class="dropdown-divider"></li>
         <li class="dropdown-header">Topics</li>
         <li>
@@ -460,60 +457,15 @@ window.Quarto = {
   </li>  
     </ul>
   </li>
-  <li class="nav-item dropdown ">
-    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-data" role="link" data-bs-toggle="dropdown" aria-expanded="false">
- <span class="menu-text">Data</span>
-    </a>
-    <ul class="dropdown-menu" aria-labelledby="nav-menu-data">    
-        <li>
-    <a class="dropdown-item" href="../../data/index.html">
- <span class="dropdown-text">Overview</span></a>
-  </li>  
-        <li><hr class="dropdown-divider"></li>
-        <li>
-    <a class="dropdown-item" href="../../data/index.html#data-structures-and-algorithms">
- <span class="dropdown-text">Data structures and algorithms</span></a>
-  </li>  
-        <li>
-    <a class="dropdown-item" href="../../data/index.html#problems">
- <span class="dropdown-text">Problems</span></a>
-  </li>  
-        <li>
-    <a class="dropdown-item" href="../../data/index.html#power-bi-reports">
- <span class="dropdown-text">Power BI reports</span></a>
-  </li>  
-    </ul>
-  </li>
-  <li class="nav-item dropdown ">
-    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-system" role="link" data-bs-toggle="dropdown" aria-expanded="false">
- <span class="menu-text">System</span>
-    </a>
-    <ul class="dropdown-menu" aria-labelledby="nav-menu-system">    
-        <li>
-    <a class="dropdown-item" href="../../system/index.html">
- <span class="dropdown-text">Overview</span></a>
-  </li>  
-        <li><hr class="dropdown-divider"></li>
-        <li>
-    <a class="dropdown-item" href="../../system/index.html#case-studies">
- <span class="dropdown-text">Case studies</span></a>
-  </li>  
-        <li>
-    <a class="dropdown-item" href="../../system/index.html#applications">
- <span class="dropdown-text">Applications</span></a>
-  </li>  
-    </ul>
-  </li>
 </ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+          <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
     <a class="nav-link" href="https://github.com/MinhBoba"> <i class="bi bi-github" role="img" aria-label="GitHub profile">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
 </ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
+          <div class="quarto-navbar-tools">
   <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
             <div id="quarto-search" class="" title="Search"></div>
@@ -672,6 +624,7 @@ window.Quarto = {
 
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script src="../../assets/title-sea.js" defer=""></script>
 <script>
 // Navbar tabs open menus rather than navigate, so announce them as buttons.
 document.querySelectorAll(".navbar .nav-link.dropdown-toggle").forEach(function (el) {
@@ -743,6 +696,7 @@ window.mjEnsureKatex = (function () {
   var RAW_FILE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
   var MARKED_SRC = "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js";
   var PREVIEW_DELAY_MS = 250;
+  var toggle = null; // the button that opens the panel
 
   if (!/\bdomain-/.test(document.body.className)) return;
 
@@ -873,7 +827,6 @@ window.mjEnsureKatex = (function () {
 
   function openPanel() {
     var path = sourcePath();
-    var toggle = document.querySelector(".mj-edit-toggle");
     var panel = buildPanel(path);
     var el = {
       source: panel.querySelector(".mj-edit-source"),
@@ -883,7 +836,7 @@ window.mjEnsureKatex = (function () {
       signin: panel.querySelector(".mj-edit-signin"),
       signout: panel.querySelector(".mj-edit-signout")
     };
-    var state = { sha: null, original: "", timer: null };
+    var state = { sha: null, original: "", timer: null, saving: false };
 
     document.body.appendChild(panel);
     document.body.classList.add("mj-editing");
@@ -903,7 +856,7 @@ window.mjEnsureKatex = (function () {
       el.signout.hidden = !owner;
     }
     function refresh() {
-      el.save.disabled = !isDirty();
+      el.save.disabled = state.saving || !isDirty();
       if (!isOwner()) return;
       clearTimeout(state.timer);
       state.timer = setTimeout(function () {
@@ -922,7 +875,8 @@ window.mjEnsureKatex = (function () {
 
     function loadAsOwner(token) {
       setStatus("Loading…");
-      return Promise.all([loadOwned(path, token), loadMarked()]).then(function (r) {
+      var katexReady = window.mjEnsureKatex ? window.mjEnsureKatex().catch(function () { /* preview shows raw LaTeX */ }) : null;
+      return Promise.all([loadOwned(path, token), loadMarked(), katexReady]).then(function (r) {
         show(r[0], true);
         el.source.focus();
       });
@@ -951,7 +905,9 @@ window.mjEnsureKatex = (function () {
     }
 
     function save() {
-      if (!isDirty()) return;
+      if (state.saving || !isDirty()) return;
+      var sent = el.source.value; // typing can go on while this is on its way
+      state.saving = true;
       el.save.disabled = true;
       setStatus("Saving…");
       api(API_FILE + path, readToken(), {
@@ -959,17 +915,19 @@ window.mjEnsureKatex = (function () {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: "docs: edit " + path,
-          content: encodeBase64(el.source.value),
-          sha: state.sha,
-          branch: BRANCH
+          content: encodeBase64(sent),
+          branch: BRANCH,
+          sha: state.sha
         })
       }).then(function (res) {
         state.sha = res.content.sha;
-        state.original = el.source.value;
+        state.original = sent;
         setStatus("Committed " + res.commit.sha.slice(0, 7) + ". The site rebuilds in about 2 minutes.");
       }).catch(function (err) {
-        var hint = err.status === 409 ? " The file changed on GitHub; close and reopen to load it." : "";
+        var hint = err.status === 409 || err.status === 422 ? " The file changed on GitHub; copy your text, then close and reopen." : "";
         setStatus("Save failed: " + err.message + hint, true);
+      }).then(function () {
+        state.saving = false;
         el.save.disabled = !isDirty();
       });
     }
@@ -1016,19 +974,24 @@ window.mjEnsureKatex = (function () {
   }
 
   // ---- Button ------------------------------------------------------------
+  // On a tab's title it takes the round place at the right, elsewhere the line under the title.
   function addButton() {
+    var end = document.querySelector(".tab-end");
     var title = document.querySelector("#title-block-header h1.title") ||
                 document.querySelector("main h1");
-    if (!title || document.querySelector(".mj-edit-toggle")) return;
+    if (toggle || !(end || title)) return;
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "mj-edit-toggle";
+    btn.className = end ? "tab-source" : "mj-edit-toggle";
     btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", openPanel);
     btn.setAttribute("aria-label", "View page source");
     btn.title = "View source";
     btn.textContent = "</>";
-    btn.addEventListener("click", openPanel);
-    title.insertAdjacentElement("afterend", btn);
+    toggle = btn;
+    if (end) { end.insertBefore(btn, end.firstChild); return; }
+    var subtitle = document.querySelector("#title-block-header .subtitle");
+    (subtitle || title).insertAdjacentElement("afterend", btn);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton);
@@ -1040,14 +1003,14 @@ window.mjEnsureKatex = (function () {
      notes. Edit the rows below; each first cell is TeX, rendered with KaTeX
      (loaded on demand by _includes/katex-loader.html) the first time it opens. -->
 <button type="button" class="mj-notation-tab" aria-expanded="false" aria-controls="mj-notation" hidden="">
-  <svg class="mj-notation-chevron" viewbox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"></path></svg>
+  <span class="pixel-icon" aria-hidden="true"></span>
   <span class="mj-notation-label">Notation</span>
 </button>
 <aside id="mj-notation" class="mj-notation" aria-label="Notation reference" hidden="">
   <div class="mj-notation-head">
     <h2>Notation</h2>
     <button type="button" class="mj-notation-close" aria-label="Close notation">
-      <svg viewbox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"></path></svg>
+      <span class="pixel-icon" aria-hidden="true"></span>
     </button>
   </div>
   <p class="mj-notation-status" role="status" hidden=""></p>
@@ -1915,7 +1878,7 @@ window.mjEnsureKatex = (function () {
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<p>© 2026 mdrat</p>
+<p>© 2026 Mspace · Digital notebook for learning and researches</p>
 </div>   
     <div class="nav-footer-center">
       &nbsp;

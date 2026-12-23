@@ -2,13 +2,13 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Lecture notes with the video, maths and code, and paper reproductions set against their reported results.">
+<meta name="description" content="Machine learning problems solved by hand on Deep-ML, plus lecture notes and paper reproductions.">
 
-<title>mdrat · Minh, digital notebook for learning and researches – mdrat</title>
+<title>Minh, digital notebook for learning and researches – Mspace</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -47,14 +47,12 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-91e9b039683610e0c3b71a7e5bce793a.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-b31a7de1ae17fd86a82602975ec18245.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-91e9b039683610e0c3b71a7e5bce793a.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-4799a653dafc224ccc3ea4441dbd701d.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-3335fbbc708f2c3b34756c7dc7314496.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-576c1bdf4c0c5697d67e6d8c06dc2839.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-c4c58a16628aed9bbc95f98d14174000.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-576c1bdf4c0c5697d67e6d8c06dc2839.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-d5bb2eed7083904bb697f3307d3a18e0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-a03882d9a38e5081994dc88cfb3fdde7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -84,20 +82,20 @@ ul.task-list li input[type="checkbox"] {
 <script>
 
   window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-start-here .list');
+    const listingTargetEl = window.document.querySelector('#listing-tab-head .list');
     if (!listingTargetEl) {
       // No listing discovered, do not attach.
       return; 
     }
 
     const options = {
-      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-body-classes','listing-title','listing-description','listing-kind','listing-course','listing-lectures-total','listing-toc','listing-listing','listing-path','listing-outputHref','listing-author','listing-filename','listing-file-modified','listing-reading-time','listing-word-count','listing-subtitle','listing-lecture','listing-date','listing-categories','listing-date-modified',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] }],
+      valueNames: ['listing-title','listing-problem-id','listing-set','listing-difficulty','listing-topic','listing-subtopic','listing-tab','listing-solved','listing-solved-at',{ data: ['index'] },{ data: ['categories'] }],
       
-      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-body-classes","listing-title","listing-description","listing-kind","listing-course","listing-lectures-total","listing-toc","listing-listing","listing-path","listing-outputHref","listing-author","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-subtitle","listing-lecture","listing-date","listing-categories","listing-date-modified"],
+      searchColumns: ["listing-title","listing-problem-id","listing-set","listing-difficulty","listing-topic","listing-subtopic","listing-tab","listing-solved","listing-solved-at"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-start-here'] = new List('listing-start-here', options);
+    window['quarto-listings']['listing-tab-head'] = new List('listing-tab-head', options);
 
     if (window['quarto-listing-loaded']) {
       window['quarto-listing-loaded']();
@@ -106,20 +104,20 @@ ul.task-list li input[type="checkbox"] {
   
 
   window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-notes-map .list');
+    const listingTargetEl = window.document.querySelector('#listing-activity .list');
     if (!listingTargetEl) {
       // No listing discovered, do not attach.
       return; 
     }
 
     const options = {
-      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-body-classes','listing-title','listing-description','listing-kind','listing-course','listing-lectures-total','listing-toc','listing-listing','listing-path','listing-outputHref','listing-author','listing-filename','listing-file-modified','listing-reading-time','listing-word-count','listing-subtitle','listing-lecture','listing-date','listing-categories','listing-date-modified',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] }],
+      valueNames: ['listing-title','listing-problem-id','listing-set','listing-difficulty','listing-topic','listing-subtopic','listing-tab','listing-solved','listing-solved-at',{ data: ['index'] },{ data: ['categories'] }],
       
-      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-body-classes","listing-title","listing-description","listing-kind","listing-course","listing-lectures-total","listing-toc","listing-listing","listing-path","listing-outputHref","listing-author","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-subtitle","listing-lecture","listing-date","listing-categories","listing-date-modified"],
+      searchColumns: ["listing-title","listing-problem-id","listing-set","listing-difficulty","listing-topic","listing-subtopic","listing-tab","listing-solved","listing-solved-at"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-notes-map'] = new List('listing-notes-map', options);
+    window['quarto-listings']['listing-activity'] = new List('listing-activity', options);
 
     if (window['quarto-listing-loaded']) {
       window['quarto-listing-loaded']();
@@ -128,42 +126,20 @@ ul.task-list li input[type="checkbox"] {
   
 
   window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-concept-graph .list');
+    const listingTargetEl = window.document.querySelector('#listing-problem-set .list');
     if (!listingTargetEl) {
       // No listing discovered, do not attach.
       return; 
     }
 
     const options = {
-      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-body-classes','listing-title','listing-description','listing-kind','listing-course','listing-lectures-total','listing-toc','listing-listing','listing-path','listing-outputHref','listing-author','listing-filename','listing-file-modified','listing-reading-time','listing-word-count','listing-subtitle','listing-lecture','listing-date','listing-categories','listing-date-modified',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] }],
+      valueNames: ['listing-title','listing-problem-id','listing-set','listing-difficulty','listing-topic','listing-subtopic','listing-tab','listing-solved','listing-solved-at',{ data: ['index'] },{ data: ['categories'] }],
       
-      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-body-classes","listing-title","listing-description","listing-kind","listing-course","listing-lectures-total","listing-toc","listing-listing","listing-path","listing-outputHref","listing-author","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-subtitle","listing-lecture","listing-date","listing-categories","listing-date-modified"],
+      searchColumns: ["listing-title","listing-problem-id","listing-set","listing-difficulty","listing-topic","listing-subtopic","listing-tab","listing-solved","listing-solved-at"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-concept-graph'] = new List('listing-concept-graph', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-lab-featured .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: [{ data: ['index'] },{ data: ['categories'] }],
-      
-      searchColumns: [],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-lab-featured'] = new List('listing-lab-featured', options);
+    window['quarto-listings']['listing-problem-set'] = new List('listing-problem-set', options);
 
     if (window['quarto-listing-loaded']) {
       window['quarto-listing-loaded']();
@@ -215,10 +191,16 @@ window.Quarto = {
 };
 </script>
 
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles/icon-shapes.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/chrome.css">
+<link rel="stylesheet" href="styles/tab-head.css">
+<link rel="stylesheet" href="styles/problems.css">
+<link rel="stylesheet" href="styles/pages.css">
+<link rel="stylesheet" href="styles/panels.css">
 </head>
 
-<body class="nav-fixed home quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-fixed home quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -367,11 +349,8 @@ window.Quarto = {
         changeGiscusTheme();
       }
     };
-    const authorPrefersDark = false;
-    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-    const darkModeDefault = queryPrefersDark.matches;
-      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
-      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
     let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
     // Dark / light mode switch
     window.quartoToggleColorScheme = () => {
@@ -383,15 +362,6 @@ window.Quarto = {
       toggleGiscusIfUsed(toAlternate, darkModeDefault);
       window.dispatchEvent(new Event('resize'));
     };
-    queryPrefersDark.addEventListener("change", e => {
-      if(window.localStorage.getItem("quarto-color-scheme") !== null)
-        return;
-      const alternate = e.matches
-      toggleColorMode(alternate);
-      refreshSafariScrollbar();
-      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
-      toggleGiscusIfUsed(alternate, darkModeDefault);
-    });
     // Switch to dark mode if need be
     if (hasAlternateSentinel()) {
       toggleColorMode(true);
@@ -402,21 +372,18 @@ window.Quarto = {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+    <nav class="navbar navbar-expand " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
-    <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">mdrat</span>
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    <img src="./assets/logo-light.svg" alt="Mspace" class="navbar-logo light-content">
+    <img src="./assets/logo-dark.svg" alt="Mspace" class="navbar-logo dark-content">
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
+          <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
     <a class="nav-link active" href="./index.html" aria-current="page"> 
-<span class="menu-text">Home</span></a>
+<span class="menu-text">Problems</span></a>
   </li>  
   <li class="nav-item dropdown ">
     <a class="nav-link dropdown-toggle" href="#" id="nav-menu-lab" role="link" data-bs-toggle="dropdown" aria-expanded="false">
@@ -446,6 +413,10 @@ window.Quarto = {
         <li>
     <a class="dropdown-item" href="./ml/index.html">
  <span class="dropdown-text">Overview</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./ml/index.html#problems">
+ <span class="dropdown-text">Problems</span></a>
   </li>  
         <li><hr class="dropdown-divider"></li>
         <li class="dropdown-header">Topics</li>
@@ -496,6 +467,10 @@ window.Quarto = {
     <a class="dropdown-item" href="./math/index.html">
  <span class="dropdown-text">Overview</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./math/index.html#problems">
+ <span class="dropdown-text">Problems</span></a>
+  </li>  
         <li><hr class="dropdown-divider"></li>
         <li class="dropdown-header">Topics</li>
         <li>
@@ -524,60 +499,15 @@ window.Quarto = {
   </li>  
     </ul>
   </li>
-  <li class="nav-item dropdown ">
-    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-data" role="link" data-bs-toggle="dropdown" aria-expanded="false">
- <span class="menu-text">Data</span>
-    </a>
-    <ul class="dropdown-menu" aria-labelledby="nav-menu-data">    
-        <li>
-    <a class="dropdown-item" href="./data/index.html">
- <span class="dropdown-text">Overview</span></a>
-  </li>  
-        <li><hr class="dropdown-divider"></li>
-        <li>
-    <a class="dropdown-item" href="./data/index.html#data-structures-and-algorithms">
- <span class="dropdown-text">Data structures and algorithms</span></a>
-  </li>  
-        <li>
-    <a class="dropdown-item" href="./data/index.html#problems">
- <span class="dropdown-text">Problems</span></a>
-  </li>  
-        <li>
-    <a class="dropdown-item" href="./data/index.html#power-bi-reports">
- <span class="dropdown-text">Power BI reports</span></a>
-  </li>  
-    </ul>
-  </li>
-  <li class="nav-item dropdown ">
-    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-system" role="link" data-bs-toggle="dropdown" aria-expanded="false">
- <span class="menu-text">System</span>
-    </a>
-    <ul class="dropdown-menu" aria-labelledby="nav-menu-system">    
-        <li>
-    <a class="dropdown-item" href="./system/index.html">
- <span class="dropdown-text">Overview</span></a>
-  </li>  
-        <li><hr class="dropdown-divider"></li>
-        <li>
-    <a class="dropdown-item" href="./system/index.html#case-studies">
- <span class="dropdown-text">Case studies</span></a>
-  </li>  
-        <li>
-    <a class="dropdown-item" href="./system/index.html#applications">
- <span class="dropdown-text">Applications</span></a>
-  </li>  
-    </ul>
-  </li>
 </ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+          <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
     <a class="nav-link" href="https://github.com/MinhBoba"> <i class="bi bi-github" role="img" aria-label="GitHub profile">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
 </ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
+          <div class="quarto-navbar-tools">
   <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
             <div id="quarto-search" class="" title="Search"></div>
@@ -595,12 +525,12 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">mdrat</h1>
+<h1 class="title">Mspace</h1>
 </div>
 
 <div>
   <div class="description">
-    Lecture notes with the video, maths and code, and paper reproductions set against their reported results.
+    Machine learning problems solved by hand on Deep-ML, plus lecture notes and paper reproductions.
   </div>
 </div>
 
@@ -617,252 +547,168 @@ window.Quarto = {
 </header>
 
 
-<div class="home-opening">
-<div class="home-lead">
-<section id="mdrat" class="level1 home-card-title home-card">
-<h1 class="home-card-title">mdrat</h1>
-<p><span class="home-card-line">Digital notebook for learning and researches</span></p>
-</section>
-<!-- TODO: add email, LinkedIn and CV beside GitHub once the owner confirms them. -->
-<p><span class="home-links"><a href="https://github.com/MinhBoba">GitHub</a></span></p>
+<div id="listing-tab-head" class="quarto-listing quarto-listing-container-custom">
+
+<header class="tab-head">
+<svg class="tab-logo pixel-art" viewbox="0 0 33 32" aria-hidden="true"><path class="art-shade" d="M5 6h22v24h-22zM4 7h1v22h-1zM27 7h1v22h-1zM3 0h2v2h-2zM0 25h2v2h-2z"></path><path class="art-spark" d="M0 5h3v3h-3zM1 29h3v3h-3z"></path><path class="art-tile" d="M10 1h22v24h-22zM9 2h1v22h-1zM32 2h1v22h-1z"></path><path class="art-mark" d="M27 6h2v1h-2zM26 7h3v1h-3zM25 8h4v1h-4zM24 9h4v1h-4zM23 10h4v1h-4zM22 11h4v1h-4zM13 12h2v1h-2zM21 12h4v1h-4zM13 13h3v1h-3zM20 13h4v1h-4zM13 14h4v1h-4zM19 14h4v1h-4zM14 15h8v1h-8zM15 16h6v1h-6zM16 17h4v1h-4zM17 18h2v1h-2z"></path><path class="art-shade" d=""></path></svg>
+<div class="tab-words">
+<p class="tab-badge">Deep-ML</p>
+<h1>Problems</h1>
+<p class="tab-text">I practise machine learning on Deep-ML by writing every solution by hand. Each solve is pushed to GitHub and shows up here within a few hours.</p>
 </div>
-<div id="listing-start-here" class="quarto-listing quarto-listing-container-custom">
-<nav class="start-here" aria-labelledby="start-here-title">
-<p class="start-here-title" id="start-here-title">
-Start here
-</p>
-<ol>
-<li class="domain-math">
-<a href="math/calculus/lecture16-six-functions-six-rules-six.html">6 Functions, 6 Rules, 6 Theorems</a><span class="start-here-meta">Latest lecture, 22 Nov 2026</span>
-</li>
-<li class="domain-math">
-<a href="math/calculus/index.html">Calculus</a><span class="start-here-meta">Course, 1 lecture written up</span>
-</li>
-<li class="domain-ml">
-<a href="ml/cs229/index.html">Classical Machine Learning</a><span class="start-here-meta">Course, 1 lecture written up</span>
-</li>
-<li class="domain-lab">
-<a href="lab/index.html">The Lab</a><span class="start-here-meta">Paper reproductions and projects</span>
-</li>
-</ol>
-</nav>
+<span class="tab-line" aria-hidden="true"></span>
+<ul class="tab-facts">
+<li><svg class="pixel-art" width="24" height="22" viewbox="0 0 12 11" aria-hidden="true"><path class="art-icon" d="M0 0h8v1h-8zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM10 2h2v1h-2zM0 3h1v1h-1zM9 3h2v1h-2zM0 4h1v1h-1zM2 4h1v1h-1zM8 4h2v1h-2zM0 5h1v1h-1zM2 5h2v1h-2zM7 5h2v1h-2zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h2v1h-2zM6 6h2v1h-2zM10 6h1v1h-1zM0 7h1v1h-1zM4 7h3v1h-3zM10 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM10 9h1v1h-1zM0 10h11v1h-11z"></path></svg><span>9 problems solved</span></li>
+<li><svg class="pixel-art" width="24" height="20" viewbox="0 0 12 10" aria-hidden="true"><path class="art-icon" d="M2 0h1v1h-1zM9 0h1v1h-1zM0 1h12v1h-12zM0 2h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM0 3h12v1h-12zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h12v1h-12z"></path></svg><span>Latest: <a href="https://www.deep-ml.com/intuition/the-billionaire">The billionaire</a></span></li>
+</ul>
+<div class="tab-end">
+<a class="tab-source" href="https://github.com/MinhBoba/deep-ml" aria-label="Code on GitHub" title="Code on GitHub">&lt;/&gt;</a>
+<svg class="tab-sparks pixel-art" viewbox="0 0 10 7" aria-hidden="true"><path class="art-spark" d="M7 0h3v3h-3z"></path><path class="art-shade" d="M0 5h2v2h-2z"></path></svg>
+</div>
+</header>
 <div class="listing-no-matching d-none">No matching items</div>
 </div>
-</div>
-<section id="overview" class="level2 unnumbered unlisted">
-<h2 class="unnumbered unlisted anchored" data-anchor-id="overview">Overview</h2>
-<div id="listing-notes-map" class="quarto-listing quarto-listing-container-custom">
-<div class="notes-map">
-<div class="notes-row domain-ml">
-<a class="notes-label" href="ml/index.html">Machine Learning</a>
-<ul class="notes-blocks" aria-label="Machine Learning, 1 lecture">
-<li>
-<a class="notes-block" href="ml/cs229/lecture02-linear-regression.html" title="Linear Regression and Gradient Descent" aria-label="Linear Regression and Gradient Descent"></a>
-</li>
-</ul>
-<p class="notes-note">
-1 lecture
-</p>
-</div>
-<div class="notes-row domain-math">
-<a class="notes-label" href="math/index.html">Math</a>
-<ul class="notes-blocks" aria-label="Math, 1 lecture">
-<li>
-<a class="notes-block" href="math/calculus/lecture16-six-functions-six-rules-six.html" title="6 Functions, 6 Rules, 6 Theorems" aria-label="6 Functions, 6 Rules, 6 Theorems"></a>
-</li>
-</ul>
-<p class="notes-note">
-1 lecture
-</p>
-</div>
-</div>
-<div class="listing-no-matching d-none">No matching items</div>
-</div>
-</section>
-<section id="concepts" class="level2 unnumbered unlisted">
-<h2 class="unnumbered unlisted anchored" data-anchor-id="concepts">Concepts</h2>
-<div id="listing-concept-graph" class="quarto-listing quarto-listing-container-custom">
-<figure class="concept-graph figure">
-<style>
-@container concept-graph (max-width: 443px) { .concept-graph-frame { display: none; } .cg-list { display: block; } }
-.concept-graph svg:has(.n0 > a:hover, .n0 > a:focus-visible) .r0 { opacity: 1; } .concept-graph svg:has(.n0 > a:hover, .n0 > a:focus-visible) .r0 .cg-label { visibility: visible; } .concept-graph svg:has(.n0 > a:hover, .n0 > a:focus-visible) .l0 text { fill: var(--cg-trace); text-decoration: underline; }
-.concept-graph svg:has(.n1 > a:hover, .n1 > a:focus-visible) .r1 { opacity: 1; } .concept-graph svg:has(.n1 > a:hover, .n1 > a:focus-visible) .r1 .cg-label { visibility: visible; } .concept-graph svg:has(.n1 > a:hover, .n1 > a:focus-visible) .l1 text { fill: var(--cg-trace); text-decoration: underline; }
-.concept-graph svg:has(.n2 > a:hover, .n2 > a:focus-visible) .r2 { opacity: 1; } .concept-graph svg:has(.n2 > a:hover, .n2 > a:focus-visible) .r2 .cg-label { visibility: visible; } .concept-graph svg:has(.n2 > a:hover, .n2 > a:focus-visible) .l2 text { fill: var(--cg-trace); text-decoration: underline; }
-.concept-graph svg:has(.n3 > a:hover, .n3 > a:focus-visible) .r3 { opacity: 1; } .concept-graph svg:has(.n3 > a:hover, .n3 > a:focus-visible) .r3 .cg-label { visibility: visible; } .concept-graph svg:has(.n3 > a:hover, .n3 > a:focus-visible) .l3 text { fill: var(--cg-trace); text-decoration: underline; }
-.concept-graph svg:has(.n4 > a:hover, .n4 > a:focus-visible) .r4 { opacity: 1; } .concept-graph svg:has(.n4 > a:hover, .n4 > a:focus-visible) .r4 .cg-label { visibility: visible; } .concept-graph svg:has(.n4 > a:hover, .n4 > a:focus-visible) .l4 text { fill: var(--cg-trace); text-decoration: underline; }
-.concept-graph svg:has(.n5 > a:hover, .n5 > a:focus-visible) .r5 { opacity: 1; } .concept-graph svg:has(.n5 > a:hover, .n5 > a:focus-visible) .r5 .cg-label { visibility: visible; } .concept-graph svg:has(.n5 > a:hover, .n5 > a:focus-visible) .l5 text { fill: var(--cg-trace); text-decoration: underline; }
-</style>
-<div class="cg-head">
-<ul class="cg-key" aria-label="Domains">
-<li class="domain-ml">
-Machine Learning
-</li>
-<li class="domain-math">
-Math
-</li>
-</ul>
-</div>
-<a class="cg-skip visually-hidden-focusable" href="#concept-graph-end">Skip the concept graph</a>
-<div class="concept-graph-frame">
-<svg viewbox="0 0 553 183" style="--w: 553px" role="group" aria-label="Concept graph: 2 tabs, 2 topics, 2 lectures">
-<g class="cg-edges" aria-hidden="true"><line class="r0 r1 r2" data-a="0" data-b="1" x1="210.6" y1="78.5" x2="110.5" y2="45.0"></line><line class="r1 r2" data-a="1" data-b="2" x1="110.5" y1="45.0" x2="89.0" y2="121.9"></line><line class="r3 r4 r5" data-a="3" data-b="4" x1="353.1" y1="78.5" x2="453.7" y2="46.9"></line><line class="r4 r5" data-a="4" data-b="5" x1="453.7" y1="46.9" x2="473.8" y2="125.1"></line></g> <g class="cg-domains"><g class="cg-node cg-domain domain-ml n0 r0 r1 r2" data-id="0"><a href="ml/index.html" aria-label="Machine Learning, tab"><circle class="cg-hit" cx="210.6" cy="78.5" r="16"></circle><circle class="cg-dot" cx="210.6" cy="78.5" r="9"></circle></a></g><g class="cg-node cg-domain domain-math n3 r3 r4 r5" data-id="3"><a href="math/index.html" aria-label="Math, tab"><circle class="cg-hit" cx="353.1" cy="78.5" r="16"></circle><circle class="cg-dot" cx="353.1" cy="78.5" r="9"></circle></a></g></g><g class="cg-topics"><g class="cg-node cg-topic domain-ml n1 r1 r0 r2" data-id="1"><a href="ml/cs229/index.html" aria-label="Classical ML, topic"><circle class="cg-hit" cx="110.5" cy="45.0" r="13"></circle><circle class="cg-dot" cx="110.5" cy="45.0" r="6"></circle></a></g><g class="cg-node cg-topic domain-math n4 r4 r3 r5" data-id="4"><a href="math/calculus/index.html" aria-label="Calculus, topic"><circle class="cg-hit" cx="453.7" cy="46.9" r="13"></circle><circle class="cg-dot" cx="453.7" cy="46.9" r="6"></circle></a></g></g><g class="cg-pages"><g class="cg-node cg-page domain-ml n2 r2 r1" data-id="2"><a href="ml/cs229/lecture02-linear-regression.html" aria-label="Linear Regression and Gradient Descent"><circle class="cg-hit" cx="89.0" cy="121.9" r="12"></circle><circle class="cg-dot" cx="89.0" cy="121.9" r="5"></circle></a></g><g class="cg-node cg-page domain-math n5 r5 r4" data-id="5"><a href="math/calculus/lecture16-six-functions-six-rules-six.html" aria-label="6 Functions, 6 Rules, 6 Theorems"><circle class="cg-hit" cx="473.8" cy="125.1" r="12"></circle><circle class="cg-dot" cx="473.8" cy="125.1" r="5"></circle></a></g></g> <g class="cg-labels" aria-hidden="true"><g class="cg-label-node cg-domain domain-ml l0 r0 r1 r2" data-id="0"><g class="cg-label"><rect x="145.0" y="91.5" width="131.2" height="20"></rect><text text-anchor="middle"><tspan x="210.6" y="105.9">Machine Learning</tspan></text></g></g><g class="cg-label-node cg-topic domain-ml l1 r1 r0 r2" data-id="1"><g class="cg-label"><rect x="65.1" y="16.0" width="90.8" height="17"></rect><text text-anchor="middle"><tspan x="110.5" y="28.2">Classical ML</tspan></text></g></g><g class="cg-label-node cg-page domain-ml l2 r2 r1" data-id="2"><g class="cg-label"><rect x="16.0" y="130.9" width="146.0" height="32"></rect><text text-anchor="middle"><tspan x="89.0" y="142.4">Linear Regression</tspan><tspan x="89.0" y="158.4">and Gradient Descent</tspan></text></g></g><g class="cg-label-node cg-domain domain-math l3 r3 r4 r5" data-id="3"><g class="cg-label"><rect x="333.7" y="91.5" width="38.8" height="20"></rect><text text-anchor="middle"><tspan x="353.1" y="105.9">Math</tspan></text></g></g><g class="cg-label-node cg-topic domain-math l4 r4 r3 r5" data-id="4"><g class="cg-label"><rect x="422.1" y="17.9" width="63.2" height="17"></rect><text text-anchor="middle"><tspan x="453.7" y="30.1">Calculus</tspan></text></g></g><g class="cg-label-node cg-page domain-math l5 r5 r4" data-id="5"><g class="cg-label"><rect x="411.1" y="134.1" width="125.3" height="32"></rect><text text-anchor="middle"><tspan x="473.8" y="145.6">6 Functions, 6</tspan><tspan x="473.8" y="161.6">Rules, 6 Theorems</tspan></text></g></g></g>
+<div id="listing-activity" class="quarto-listing quarto-listing-container-custom">
+
+<figure class="activity figure">
+<div class="activity-window">
+<svg width="1676" height="220" viewbox="0 0 1676 220" shape-rendering="crispEdges" role="img" aria-label="Calendar of problems solved per day: 9 problems on 4 days.">
+<defs><path id="day-0" d="M8 8h4v4h-4z"></path><path id="day-1" d="M8 4h4v4h-4zM4 8h12v4h-12zM8 12h4v4h-4z"></path><path id="day-2" d="M4 4h12v4h-12zM4 8h12v4h-12zM4 12h12v4h-12z"></path><path id="day-3" d="M4 0h12v4h-12zM0 4h20v4h-20zM0 8h20v4h-20zM0 12h20v4h-20zM4 16h12v4h-12z"></path><path id="day-4" d="M0 0h20v4h-20zM0 4h20v4h-20zM0 8h20v4h-20zM0 12h20v4h-20zM0 16h20v4h-20z"></path></defs>
+<text class="activity-month" x="112" y="12">Dec</text><text class="activity-month" x="224" y="12">Jan</text><text class="activity-month" x="336" y="12">Feb</text><text class="activity-month" x="448" y="12">Mar</text><text class="activity-month" x="588" y="12">Apr</text><text class="activity-month" x="700" y="12">May</text><text class="activity-month" x="840" y="12">Jun</text><text class="activity-month" x="952" y="12">Jul</text><text class="activity-month" x="1064" y="12">Aug</text><text class="activity-month" x="1204" y="12">Sept</text><text class="activity-month" x="1316" y="12">Oct</text><text class="activity-month" x="1428" y="12">Nov</text><text class="activity-month" x="1568" y="12">Dec</text>
+<use href="#day-0" x="0" y="24" class="is-idle"><title>3 Nov 2025: nothing solved</title></use><use href="#day-0" x="0" y="52" class="is-idle"><title>4 Nov 2025: nothing solved</title></use><use href="#day-0" x="0" y="80" class="is-idle"><title>5 Nov 2025: nothing solved</title></use><use href="#day-0" x="0" y="108" class="is-idle"><title>6 Nov 2025: nothing solved</title></use><use href="#day-0" x="0" y="136" class="is-idle"><title>7 Nov 2025: nothing solved</title></use><use href="#day-0" x="0" y="164" class="is-idle"><title>8 Nov 2025: nothing solved</title></use><use href="#day-0" x="0" y="192" class="is-idle"><title>9 Nov 2025: nothing solved</title></use><use href="#day-0" x="28" y="24" class="is-idle"><title>10 Nov 2025: nothing solved</title></use><use href="#day-0" x="28" y="52" class="is-idle"><title>11 Nov 2025: nothing solved</title></use><use href="#day-0" x="28" y="80" class="is-idle"><title>12 Nov 2025: nothing solved</title></use><use href="#day-0" x="28" y="108" class="is-idle"><title>13 Nov 2025: nothing solved</title></use><use href="#day-0" x="28" y="136" class="is-idle"><title>14 Nov 2025: nothing solved</title></use><use href="#day-0" x="28" y="164" class="is-idle"><title>15 Nov 2025: nothing solved</title></use><use href="#day-0" x="28" y="192" class="is-idle"><title>16 Nov 2025: nothing solved</title></use><use href="#day-0" x="56" y="24" class="is-idle"><title>17 Nov 2025: nothing solved</title></use><use href="#day-0" x="56" y="52" class="is-idle"><title>18 Nov 2025: nothing solved</title></use><use href="#day-0" x="56" y="80" class="is-idle"><title>19 Nov 2025: nothing solved</title></use><use href="#day-0" x="56" y="108" class="is-idle"><title>20 Nov 2025: nothing solved</title></use><use href="#day-0" x="56" y="136" class="is-idle"><title>21 Nov 2025: nothing solved</title></use><use href="#day-0" x="56" y="164" class="is-idle"><title>22 Nov 2025: nothing solved</title></use><use href="#day-0" x="56" y="192" class="is-idle"><title>23 Nov 2025: nothing solved</title></use><use href="#day-0" x="84" y="24" class="is-idle"><title>24 Nov 2025: nothing solved</title></use><use href="#day-0" x="84" y="52" class="is-idle"><title>25 Nov 2025: nothing solved</title></use><use href="#day-0" x="84" y="80" class="is-idle"><title>26 Nov 2025: nothing solved</title></use><use href="#day-0" x="84" y="108" class="is-idle"><title>27 Nov 2025: nothing solved</title></use><use href="#day-0" x="84" y="136" class="is-idle"><title>28 Nov 2025: nothing solved</title></use><use href="#day-0" x="84" y="164" class="is-idle"><title>29 Nov 2025: nothing solved</title></use><use href="#day-0" x="84" y="192" class="is-idle"><title>30 Nov 2025: nothing solved</title></use><use href="#day-0" x="112" y="24" class="is-idle"><title>1 Dec 2025: nothing solved</title></use><use href="#day-0" x="112" y="52" class="is-idle"><title>2 Dec 2025: nothing solved</title></use><use href="#day-0" x="112" y="80" class="is-idle"><title>3 Dec 2025: nothing solved</title></use><use href="#day-0" x="112" y="108" class="is-idle"><title>4 Dec 2025: nothing solved</title></use><use href="#day-0" x="112" y="136" class="is-idle"><title>5 Dec 2025: nothing solved</title></use><use href="#day-0" x="112" y="164" class="is-idle"><title>6 Dec 2025: nothing solved</title></use><use href="#day-0" x="112" y="192" class="is-idle"><title>7 Dec 2025: nothing solved</title></use><use href="#day-0" x="140" y="24" class="is-idle"><title>8 Dec 2025: nothing solved</title></use><use href="#day-0" x="140" y="52" class="is-idle"><title>9 Dec 2025: nothing solved</title></use><use href="#day-0" x="140" y="80" class="is-idle"><title>10 Dec 2025: nothing solved</title></use><use href="#day-0" x="140" y="108" class="is-idle"><title>11 Dec 2025: nothing solved</title></use><use href="#day-0" x="140" y="136" class="is-idle"><title>12 Dec 2025: nothing solved</title></use><use href="#day-0" x="140" y="164" class="is-idle"><title>13 Dec 2025: nothing solved</title></use><use href="#day-0" x="140" y="192" class="is-idle"><title>14 Dec 2025: nothing solved</title></use><use href="#day-0" x="168" y="24" class="is-idle"><title>15 Dec 2025: nothing solved</title></use><use href="#day-0" x="168" y="52" class="is-idle"><title>16 Dec 2025: nothing solved</title></use><use href="#day-0" x="168" y="80" class="is-idle"><title>17 Dec 2025: nothing solved</title></use><use href="#day-0" x="168" y="108" class="is-idle"><title>18 Dec 2025: nothing solved</title></use><use href="#day-0" x="168" y="136" class="is-idle"><title>19 Dec 2025: nothing solved</title></use><use href="#day-0" x="168" y="164" class="is-idle"><title>20 Dec 2025: nothing solved</title></use><use href="#day-0" x="168" y="192" class="is-idle"><title>21 Dec 2025: nothing solved</title></use><use href="#day-0" x="196" y="24" class="is-idle"><title>22 Dec 2025: nothing solved</title></use><use href="#day-0" x="196" y="52" class="is-idle"><title>23 Dec 2025: nothing solved</title></use><use href="#day-0" x="196" y="80" class="is-idle"><title>24 Dec 2025: nothing solved</title></use><use href="#day-0" x="196" y="108" class="is-idle"><title>25 Dec 2025: nothing solved</title></use><use href="#day-0" x="196" y="136" class="is-idle"><title>26 Dec 2025: nothing solved</title></use><use href="#day-0" x="196" y="164" class="is-idle"><title>27 Dec 2025: nothing solved</title></use><use href="#day-0" x="196" y="192" class="is-idle"><title>28 Dec 2025: nothing solved</title></use><use href="#day-0" x="224" y="24" class="is-idle"><title>29 Dec 2025: nothing solved</title></use><use href="#day-0" x="224" y="52" class="is-idle"><title>30 Dec 2025: nothing solved</title></use><use href="#day-0" x="224" y="80" class="is-idle"><title>31 Dec 2025: nothing solved</title></use><use href="#day-0" x="224" y="108" class="is-idle"><title>1 Jan 2026: nothing solved</title></use><use href="#day-0" x="224" y="136" class="is-idle"><title>2 Jan 2026: nothing solved</title></use><use href="#day-0" x="224" y="164" class="is-idle"><title>3 Jan 2026: nothing solved</title></use><use href="#day-0" x="224" y="192" class="is-idle"><title>4 Jan 2026: nothing solved</title></use><use href="#day-0" x="252" y="24" class="is-idle"><title>5 Jan 2026: nothing solved</title></use><use href="#day-0" x="252" y="52" class="is-idle"><title>6 Jan 2026: nothing solved</title></use><use href="#day-0" x="252" y="80" class="is-idle"><title>7 Jan 2026: nothing solved</title></use><use href="#day-0" x="252" y="108" class="is-idle"><title>8 Jan 2026: nothing solved</title></use><use href="#day-0" x="252" y="136" class="is-idle"><title>9 Jan 2026: nothing solved</title></use><use href="#day-0" x="252" y="164" class="is-idle"><title>10 Jan 2026: nothing solved</title></use><use href="#day-0" x="252" y="192" class="is-idle"><title>11 Jan 2026: nothing solved</title></use><use href="#day-0" x="280" y="24" class="is-idle"><title>12 Jan 2026: nothing solved</title></use><use href="#day-0" x="280" y="52" class="is-idle"><title>13 Jan 2026: nothing solved</title></use><use href="#day-0" x="280" y="80" class="is-idle"><title>14 Jan 2026: nothing solved</title></use><use href="#day-0" x="280" y="108" class="is-idle"><title>15 Jan 2026: nothing solved</title></use><use href="#day-0" x="280" y="136" class="is-idle"><title>16 Jan 2026: nothing solved</title></use><use href="#day-0" x="280" y="164" class="is-idle"><title>17 Jan 2026: nothing solved</title></use><use href="#day-0" x="280" y="192" class="is-idle"><title>18 Jan 2026: nothing solved</title></use><use href="#day-0" x="308" y="24" class="is-idle"><title>19 Jan 2026: nothing solved</title></use><use href="#day-0" x="308" y="52" class="is-idle"><title>20 Jan 2026: nothing solved</title></use><use href="#day-0" x="308" y="80" class="is-idle"><title>21 Jan 2026: nothing solved</title></use><use href="#day-0" x="308" y="108" class="is-idle"><title>22 Jan 2026: nothing solved</title></use><use href="#day-0" x="308" y="136" class="is-idle"><title>23 Jan 2026: nothing solved</title></use><use href="#day-0" x="308" y="164" class="is-idle"><title>24 Jan 2026: nothing solved</title></use><use href="#day-0" x="308" y="192" class="is-idle"><title>25 Jan 2026: nothing solved</title></use><use href="#day-0" x="336" y="24" class="is-idle"><title>26 Jan 2026: nothing solved</title></use><use href="#day-0" x="336" y="52" class="is-idle"><title>27 Jan 2026: nothing solved</title></use><use href="#day-0" x="336" y="80" class="is-idle"><title>28 Jan 2026: nothing solved</title></use><use href="#day-0" x="336" y="108" class="is-idle"><title>29 Jan 2026: nothing solved</title></use><use href="#day-0" x="336" y="136" class="is-idle"><title>30 Jan 2026: nothing solved</title></use><use href="#day-0" x="336" y="164" class="is-idle"><title>31 Jan 2026: nothing solved</title></use><use href="#day-0" x="336" y="192" class="is-idle"><title>1 Feb 2026: nothing solved</title></use><use href="#day-0" x="364" y="24" class="is-idle"><title>2 Feb 2026: nothing solved</title></use><use href="#day-0" x="364" y="52" class="is-idle"><title>3 Feb 2026: nothing solved</title></use><use href="#day-0" x="364" y="80" class="is-idle"><title>4 Feb 2026: nothing solved</title></use><use href="#day-0" x="364" y="108" class="is-idle"><title>5 Feb 2026: nothing solved</title></use><use href="#day-0" x="364" y="136" class="is-idle"><title>6 Feb 2026: nothing solved</title></use><use href="#day-0" x="364" y="164" class="is-idle"><title>7 Feb 2026: nothing solved</title></use><use href="#day-0" x="364" y="192" class="is-idle"><title>8 Feb 2026: nothing solved</title></use><use href="#day-0" x="392" y="24" class="is-idle"><title>9 Feb 2026: nothing solved</title></use><use href="#day-0" x="392" y="52" class="is-idle"><title>10 Feb 2026: nothing solved</title></use><use href="#day-0" x="392" y="80" class="is-idle"><title>11 Feb 2026: nothing solved</title></use><use href="#day-0" x="392" y="108" class="is-idle"><title>12 Feb 2026: nothing solved</title></use><use href="#day-0" x="392" y="136" class="is-idle"><title>13 Feb 2026: nothing solved</title></use><use href="#day-0" x="392" y="164" class="is-idle"><title>14 Feb 2026: nothing solved</title></use><use href="#day-0" x="392" y="192" class="is-idle"><title>15 Feb 2026: nothing solved</title></use><use href="#day-0" x="420" y="24" class="is-idle"><title>16 Feb 2026: nothing solved</title></use><use href="#day-0" x="420" y="52" class="is-idle"><title>17 Feb 2026: nothing solved</title></use><use href="#day-0" x="420" y="80" class="is-idle"><title>18 Feb 2026: nothing solved</title></use><use href="#day-0" x="420" y="108" class="is-idle"><title>19 Feb 2026: nothing solved</title></use><use href="#day-0" x="420" y="136" class="is-idle"><title>20 Feb 2026: nothing solved</title></use><use href="#day-0" x="420" y="164" class="is-idle"><title>21 Feb 2026: nothing solved</title></use><use href="#day-0" x="420" y="192" class="is-idle"><title>22 Feb 2026: nothing solved</title></use><use href="#day-0" x="448" y="24" class="is-idle"><title>23 Feb 2026: nothing solved</title></use><use href="#day-0" x="448" y="52" class="is-idle"><title>24 Feb 2026: nothing solved</title></use><use href="#day-0" x="448" y="80" class="is-idle"><title>25 Feb 2026: nothing solved</title></use><use href="#day-0" x="448" y="108" class="is-idle"><title>26 Feb 2026: nothing solved</title></use><use href="#day-0" x="448" y="136" class="is-idle"><title>27 Feb 2026: nothing solved</title></use><use href="#day-0" x="448" y="164" class="is-idle"><title>28 Feb 2026: nothing solved</title></use><use href="#day-0" x="448" y="192" class="is-idle"><title>1 Mar 2026: nothing solved</title></use><use href="#day-0" x="476" y="24" class="is-idle"><title>2 Mar 2026: nothing solved</title></use><use href="#day-0" x="476" y="52" class="is-idle"><title>3 Mar 2026: nothing solved</title></use><use href="#day-0" x="476" y="80" class="is-idle"><title>4 Mar 2026: nothing solved</title></use><use href="#day-0" x="476" y="108" class="is-idle"><title>5 Mar 2026: nothing solved</title></use><use href="#day-0" x="476" y="136" class="is-idle"><title>6 Mar 2026: nothing solved</title></use><use href="#day-0" x="476" y="164" class="is-idle"><title>7 Mar 2026: nothing solved</title></use><use href="#day-0" x="476" y="192" class="is-idle"><title>8 Mar 2026: nothing solved</title></use><use href="#day-0" x="504" y="24" class="is-idle"><title>9 Mar 2026: nothing solved</title></use><use href="#day-0" x="504" y="52" class="is-idle"><title>10 Mar 2026: nothing solved</title></use><use href="#day-0" x="504" y="80" class="is-idle"><title>11 Mar 2026: nothing solved</title></use><use href="#day-0" x="504" y="108" class="is-idle"><title>12 Mar 2026: nothing solved</title></use><use href="#day-0" x="504" y="136" class="is-idle"><title>13 Mar 2026: nothing solved</title></use><use href="#day-0" x="504" y="164" class="is-idle"><title>14 Mar 2026: nothing solved</title></use><use href="#day-0" x="504" y="192" class="is-idle"><title>15 Mar 2026: nothing solved</title></use><use href="#day-0" x="532" y="24" class="is-idle"><title>16 Mar 2026: nothing solved</title></use><use href="#day-0" x="532" y="52" class="is-idle"><title>17 Mar 2026: nothing solved</title></use><use href="#day-0" x="532" y="80" class="is-idle"><title>18 Mar 2026: nothing solved</title></use><use href="#day-0" x="532" y="108" class="is-idle"><title>19 Mar 2026: nothing solved</title></use><use href="#day-0" x="532" y="136" class="is-idle"><title>20 Mar 2026: nothing solved</title></use><use href="#day-0" x="532" y="164" class="is-idle"><title>21 Mar 2026: nothing solved</title></use><use href="#day-0" x="532" y="192" class="is-idle"><title>22 Mar 2026: nothing solved</title></use><use href="#day-0" x="560" y="24" class="is-idle"><title>23 Mar 2026: nothing solved</title></use><use href="#day-0" x="560" y="52" class="is-idle"><title>24 Mar 2026: nothing solved</title></use><use href="#day-0" x="560" y="80" class="is-idle"><title>25 Mar 2026: nothing solved</title></use><use href="#day-0" x="560" y="108" class="is-idle"><title>26 Mar 2026: nothing solved</title></use><use href="#day-0" x="560" y="136" class="is-idle"><title>27 Mar 2026: nothing solved</title></use><use href="#day-0" x="560" y="164" class="is-idle"><title>28 Mar 2026: nothing solved</title></use><use href="#day-0" x="560" y="192" class="is-idle"><title>29 Mar 2026: nothing solved</title></use><use href="#day-0" x="588" y="24" class="is-idle"><title>30 Mar 2026: nothing solved</title></use><use href="#day-0" x="588" y="52" class="is-idle"><title>31 Mar 2026: nothing solved</title></use><use href="#day-0" x="588" y="80" class="is-idle"><title>1 Apr 2026: nothing solved</title></use><use href="#day-0" x="588" y="108" class="is-idle"><title>2 Apr 2026: nothing solved</title></use><use href="#day-0" x="588" y="136" class="is-idle"><title>3 Apr 2026: nothing solved</title></use><use href="#day-0" x="588" y="164" class="is-idle"><title>4 Apr 2026: nothing solved</title></use><use href="#day-0" x="588" y="192" class="is-idle"><title>5 Apr 2026: nothing solved</title></use><use href="#day-0" x="616" y="24" class="is-idle"><title>6 Apr 2026: nothing solved</title></use><use href="#day-0" x="616" y="52" class="is-idle"><title>7 Apr 2026: nothing solved</title></use><use href="#day-0" x="616" y="80" class="is-idle"><title>8 Apr 2026: nothing solved</title></use><use href="#day-0" x="616" y="108" class="is-idle"><title>9 Apr 2026: nothing solved</title></use><use href="#day-0" x="616" y="136" class="is-idle"><title>10 Apr 2026: nothing solved</title></use><use href="#day-0" x="616" y="164" class="is-idle"><title>11 Apr 2026: nothing solved</title></use><use href="#day-0" x="616" y="192" class="is-idle"><title>12 Apr 2026: nothing solved</title></use><use href="#day-0" x="644" y="24" class="is-idle"><title>13 Apr 2026: nothing solved</title></use><use href="#day-0" x="644" y="52" class="is-idle"><title>14 Apr 2026: nothing solved</title></use><use href="#day-0" x="644" y="80" class="is-idle"><title>15 Apr 2026: nothing solved</title></use><use href="#day-0" x="644" y="108" class="is-idle"><title>16 Apr 2026: nothing solved</title></use><use href="#day-0" x="644" y="136" class="is-idle"><title>17 Apr 2026: nothing solved</title></use><use href="#day-0" x="644" y="164" class="is-idle"><title>18 Apr 2026: nothing solved</title></use><use href="#day-0" x="644" y="192" class="is-idle"><title>19 Apr 2026: nothing solved</title></use><use href="#day-0" x="672" y="24" class="is-idle"><title>20 Apr 2026: nothing solved</title></use><use href="#day-0" x="672" y="52" class="is-idle"><title>21 Apr 2026: nothing solved</title></use><use href="#day-0" x="672" y="80" class="is-idle"><title>22 Apr 2026: nothing solved</title></use><use href="#day-0" x="672" y="108" class="is-idle"><title>23 Apr 2026: nothing solved</title></use><use href="#day-0" x="672" y="136" class="is-idle"><title>24 Apr 2026: nothing solved</title></use><use href="#day-0" x="672" y="164" class="is-idle"><title>25 Apr 2026: nothing solved</title></use><use href="#day-0" x="672" y="192" class="is-idle"><title>26 Apr 2026: nothing solved</title></use><use href="#day-0" x="700" y="24" class="is-idle"><title>27 Apr 2026: nothing solved</title></use><use href="#day-0" x="700" y="52" class="is-idle"><title>28 Apr 2026: nothing solved</title></use><use href="#day-0" x="700" y="80" class="is-idle"><title>29 Apr 2026: nothing solved</title></use><use href="#day-0" x="700" y="108" class="is-idle"><title>30 Apr 2026: nothing solved</title></use><use href="#day-0" x="700" y="136" class="is-idle"><title>1 May 2026: nothing solved</title></use><use href="#day-0" x="700" y="164" class="is-idle"><title>2 May 2026: nothing solved</title></use><use href="#day-0" x="700" y="192" class="is-idle"><title>3 May 2026: nothing solved</title></use><use href="#day-0" x="728" y="24" class="is-idle"><title>4 May 2026: nothing solved</title></use><use href="#day-0" x="728" y="52" class="is-idle"><title>5 May 2026: nothing solved</title></use><use href="#day-0" x="728" y="80" class="is-idle"><title>6 May 2026: nothing solved</title></use><use href="#day-0" x="728" y="108" class="is-idle"><title>7 May 2026: nothing solved</title></use><use href="#day-0" x="728" y="136" class="is-idle"><title>8 May 2026: nothing solved</title></use><use href="#day-0" x="728" y="164" class="is-idle"><title>9 May 2026: nothing solved</title></use><use href="#day-0" x="728" y="192" class="is-idle"><title>10 May 2026: nothing solved</title></use><use href="#day-0" x="756" y="24" class="is-idle"><title>11 May 2026: nothing solved</title></use><use href="#day-0" x="756" y="52" class="is-idle"><title>12 May 2026: nothing solved</title></use><use href="#day-0" x="756" y="80" class="is-idle"><title>13 May 2026: nothing solved</title></use><use href="#day-0" x="756" y="108" class="is-idle"><title>14 May 2026: nothing solved</title></use><use href="#day-0" x="756" y="136" class="is-idle"><title>15 May 2026: nothing solved</title></use><use href="#day-0" x="756" y="164" class="is-idle"><title>16 May 2026: nothing solved</title></use><use href="#day-0" x="756" y="192" class="is-idle"><title>17 May 2026: nothing solved</title></use><use href="#day-0" x="784" y="24" class="is-idle"><title>18 May 2026: nothing solved</title></use><use href="#day-0" x="784" y="52" class="is-idle"><title>19 May 2026: nothing solved</title></use><use href="#day-0" x="784" y="80" class="is-idle"><title>20 May 2026: nothing solved</title></use><use href="#day-0" x="784" y="108" class="is-idle"><title>21 May 2026: nothing solved</title></use><use href="#day-0" x="784" y="136" class="is-idle"><title>22 May 2026: nothing solved</title></use><use href="#day-0" x="784" y="164" class="is-idle"><title>23 May 2026: nothing solved</title></use><use href="#day-0" x="784" y="192" class="is-idle"><title>24 May 2026: nothing solved</title></use><use href="#day-0" x="812" y="24" class="is-idle"><title>25 May 2026: nothing solved</title></use><use href="#day-0" x="812" y="52" class="is-idle"><title>26 May 2026: nothing solved</title></use><use href="#day-0" x="812" y="80" class="is-idle"><title>27 May 2026: nothing solved</title></use><use href="#day-0" x="812" y="108" class="is-idle"><title>28 May 2026: nothing solved</title></use><use href="#day-0" x="812" y="136" class="is-idle"><title>29 May 2026: nothing solved</title></use><use href="#day-0" x="812" y="164" class="is-idle"><title>30 May 2026: nothing solved</title></use><use href="#day-0" x="812" y="192" class="is-idle"><title>31 May 2026: nothing solved</title></use><use href="#day-0" x="840" y="24" class="is-idle"><title>1 Jun 2026: nothing solved</title></use><use href="#day-0" x="840" y="52" class="is-idle"><title>2 Jun 2026: nothing solved</title></use><use href="#day-0" x="840" y="80" class="is-idle"><title>3 Jun 2026: nothing solved</title></use><use href="#day-0" x="840" y="108" class="is-idle"><title>4 Jun 2026: nothing solved</title></use><use href="#day-0" x="840" y="136" class="is-idle"><title>5 Jun 2026: nothing solved</title></use><use href="#day-0" x="840" y="164" class="is-idle"><title>6 Jun 2026: nothing solved</title></use><use href="#day-0" x="840" y="192" class="is-idle"><title>7 Jun 2026: nothing solved</title></use><use href="#day-0" x="868" y="24" class="is-idle"><title>8 Jun 2026: nothing solved</title></use><use href="#day-0" x="868" y="52" class="is-idle"><title>9 Jun 2026: nothing solved</title></use><use href="#day-0" x="868" y="80" class="is-idle"><title>10 Jun 2026: nothing solved</title></use><use href="#day-0" x="868" y="108" class="is-idle"><title>11 Jun 2026: nothing solved</title></use><use href="#day-0" x="868" y="136" class="is-idle"><title>12 Jun 2026: nothing solved</title></use><use href="#day-0" x="868" y="164" class="is-idle"><title>13 Jun 2026: nothing solved</title></use><use href="#day-0" x="868" y="192" class="is-idle"><title>14 Jun 2026: nothing solved</title></use><use href="#day-0" x="896" y="24" class="is-idle"><title>15 Jun 2026: nothing solved</title></use><use href="#day-0" x="896" y="52" class="is-idle"><title>16 Jun 2026: nothing solved</title></use><use href="#day-0" x="896" y="80" class="is-idle"><title>17 Jun 2026: nothing solved</title></use><use href="#day-0" x="896" y="108" class="is-idle"><title>18 Jun 2026: nothing solved</title></use><use href="#day-0" x="896" y="136" class="is-idle"><title>19 Jun 2026: nothing solved</title></use><use href="#day-0" x="896" y="164" class="is-idle"><title>20 Jun 2026: nothing solved</title></use><use href="#day-0" x="896" y="192" class="is-idle"><title>21 Jun 2026: nothing solved</title></use><use href="#day-0" x="924" y="24" class="is-idle"><title>22 Jun 2026: nothing solved</title></use><use href="#day-0" x="924" y="52" class="is-idle"><title>23 Jun 2026: nothing solved</title></use><use href="#day-0" x="924" y="80" class="is-idle"><title>24 Jun 2026: nothing solved</title></use><use href="#day-0" x="924" y="108" class="is-idle"><title>25 Jun 2026: nothing solved</title></use><use href="#day-0" x="924" y="136" class="is-idle"><title>26 Jun 2026: nothing solved</title></use><use href="#day-0" x="924" y="164" class="is-idle"><title>27 Jun 2026: nothing solved</title></use><use href="#day-0" x="924" y="192" class="is-idle"><title>28 Jun 2026: nothing solved</title></use><use href="#day-0" x="952" y="24" class="is-idle"><title>29 Jun 2026: nothing solved</title></use><use href="#day-0" x="952" y="52" class="is-idle"><title>30 Jun 2026: nothing solved</title></use><use href="#day-0" x="952" y="80" class="is-idle"><title>1 Jul 2026: nothing solved</title></use><use href="#day-0" x="952" y="108" class="is-idle"><title>2 Jul 2026: nothing solved</title></use><use href="#day-0" x="952" y="136" class="is-idle"><title>3 Jul 2026: nothing solved</title></use><use href="#day-0" x="952" y="164" class="is-idle"><title>4 Jul 2026: nothing solved</title></use><use href="#day-0" x="952" y="192" class="is-idle"><title>5 Jul 2026: nothing solved</title></use><use href="#day-0" x="980" y="24" class="is-idle"><title>6 Jul 2026: nothing solved</title></use><use href="#day-0" x="980" y="52" class="is-idle"><title>7 Jul 2026: nothing solved</title></use><use href="#day-0" x="980" y="80" class="is-idle"><title>8 Jul 2026: nothing solved</title></use><use href="#day-0" x="980" y="108" class="is-idle"><title>9 Jul 2026: nothing solved</title></use><use href="#day-0" x="980" y="136" class="is-idle"><title>10 Jul 2026: nothing solved</title></use><use href="#day-0" x="980" y="164" class="is-idle"><title>11 Jul 2026: nothing solved</title></use><use href="#day-0" x="980" y="192" class="is-idle"><title>12 Jul 2026: nothing solved</title></use><use href="#day-0" x="1008" y="24" class="is-idle"><title>13 Jul 2026: nothing solved</title></use><use href="#day-0" x="1008" y="52" class="is-idle"><title>14 Jul 2026: nothing solved</title></use><use href="#day-0" x="1008" y="80" class="is-idle"><title>15 Jul 2026: nothing solved</title></use><use href="#day-0" x="1008" y="108" class="is-idle"><title>16 Jul 2026: nothing solved</title></use><use href="#day-0" x="1008" y="136" class="is-idle"><title>17 Jul 2026: nothing solved</title></use><use href="#day-0" x="1008" y="164" class="is-idle"><title>18 Jul 2026: nothing solved</title></use><use href="#day-0" x="1008" y="192" class="is-idle"><title>19 Jul 2026: nothing solved</title></use><use href="#day-0" x="1036" y="24" class="is-idle"><title>20 Jul 2026: nothing solved</title></use><use href="#day-0" x="1036" y="52" class="is-idle"><title>21 Jul 2026: nothing solved</title></use><use href="#day-0" x="1036" y="80" class="is-idle"><title>22 Jul 2026: nothing solved</title></use><use href="#day-0" x="1036" y="108" class="is-idle"><title>23 Jul 2026: nothing solved</title></use><use href="#day-0" x="1036" y="136" class="is-idle"><title>24 Jul 2026: nothing solved</title></use><use href="#day-0" x="1036" y="164" class="is-idle"><title>25 Jul 2026: nothing solved</title></use><use href="#day-0" x="1036" y="192" class="is-idle"><title>26 Jul 2026: nothing solved</title></use><use href="#day-0" x="1064" y="24" class="is-idle"><title>27 Jul 2026: nothing solved</title></use><use href="#day-0" x="1064" y="52" class="is-idle"><title>28 Jul 2026: nothing solved</title></use><use href="#day-0" x="1064" y="80" class="is-idle"><title>29 Jul 2026: nothing solved</title></use><use href="#day-0" x="1064" y="108" class="is-idle"><title>30 Jul 2026: nothing solved</title></use><use href="#day-0" x="1064" y="136" class="is-idle"><title>31 Jul 2026: nothing solved</title></use><use href="#day-0" x="1064" y="164" class="is-idle"><title>1 Aug 2026: nothing solved</title></use><use href="#day-0" x="1064" y="192" class="is-idle"><title>2 Aug 2026: nothing solved</title></use><use href="#day-0" x="1092" y="24" class="is-idle"><title>3 Aug 2026: nothing solved</title></use><use href="#day-0" x="1092" y="52" class="is-idle"><title>4 Aug 2026: nothing solved</title></use><use href="#day-0" x="1092" y="80" class="is-idle"><title>5 Aug 2026: nothing solved</title></use><use href="#day-0" x="1092" y="108" class="is-idle"><title>6 Aug 2026: nothing solved</title></use><use href="#day-0" x="1092" y="136" class="is-idle"><title>7 Aug 2026: nothing solved</title></use><use href="#day-0" x="1092" y="164" class="is-idle"><title>8 Aug 2026: nothing solved</title></use><use href="#day-0" x="1092" y="192" class="is-idle"><title>9 Aug 2026: nothing solved</title></use><use href="#day-0" x="1120" y="24" class="is-idle"><title>10 Aug 2026: nothing solved</title></use><use href="#day-0" x="1120" y="52" class="is-idle"><title>11 Aug 2026: nothing solved</title></use><use href="#day-0" x="1120" y="80" class="is-idle"><title>12 Aug 2026: nothing solved</title></use><use href="#day-0" x="1120" y="108" class="is-idle"><title>13 Aug 2026: nothing solved</title></use><use href="#day-0" x="1120" y="136" class="is-idle"><title>14 Aug 2026: nothing solved</title></use><use href="#day-0" x="1120" y="164" class="is-idle"><title>15 Aug 2026: nothing solved</title></use><use href="#day-0" x="1120" y="192" class="is-idle"><title>16 Aug 2026: nothing solved</title></use><use href="#day-0" x="1148" y="24" class="is-idle"><title>17 Aug 2026: nothing solved</title></use><use href="#day-0" x="1148" y="52" class="is-idle"><title>18 Aug 2026: nothing solved</title></use><use href="#day-0" x="1148" y="80" class="is-idle"><title>19 Aug 2026: nothing solved</title></use><use href="#day-0" x="1148" y="108" class="is-idle"><title>20 Aug 2026: nothing solved</title></use><use href="#day-0" x="1148" y="136" class="is-idle"><title>21 Aug 2026: nothing solved</title></use><use href="#day-0" x="1148" y="164" class="is-idle"><title>22 Aug 2026: nothing solved</title></use><use href="#day-0" x="1148" y="192" class="is-idle"><title>23 Aug 2026: nothing solved</title></use><use href="#day-0" x="1176" y="24" class="is-idle"><title>24 Aug 2026: nothing solved</title></use><use href="#day-0" x="1176" y="52" class="is-idle"><title>25 Aug 2026: nothing solved</title></use><use href="#day-0" x="1176" y="80" class="is-idle"><title>26 Aug 2026: nothing solved</title></use><use href="#day-0" x="1176" y="108" class="is-idle"><title>27 Aug 2026: nothing solved</title></use><use href="#day-0" x="1176" y="136" class="is-idle"><title>28 Aug 2026: nothing solved</title></use><use href="#day-0" x="1176" y="164" class="is-idle"><title>29 Aug 2026: nothing solved</title></use><use href="#day-0" x="1176" y="192" class="is-idle"><title>30 Aug 2026: nothing solved</title></use><use href="#day-0" x="1204" y="24" class="is-idle"><title>31 Aug 2026: nothing solved</title></use><use href="#day-0" x="1204" y="52" class="is-idle"><title>1 Sept 2026: nothing solved</title></use><use href="#day-0" x="1204" y="80" class="is-idle"><title>2 Sept 2026: nothing solved</title></use><use href="#day-0" x="1204" y="108" class="is-idle"><title>3 Sept 2026: nothing solved</title></use><use href="#day-0" x="1204" y="136" class="is-idle"><title>4 Sept 2026: nothing solved</title></use><use href="#day-0" x="1204" y="164" class="is-idle"><title>5 Sept 2026: nothing solved</title></use><use href="#day-0" x="1204" y="192" class="is-idle"><title>6 Sept 2026: nothing solved</title></use><use href="#day-0" x="1232" y="24" class="is-idle"><title>7 Sept 2026: nothing solved</title></use><use href="#day-0" x="1232" y="52" class="is-idle"><title>8 Sept 2026: nothing solved</title></use><use href="#day-0" x="1232" y="80" class="is-idle"><title>9 Sept 2026: nothing solved</title></use><use href="#day-0" x="1232" y="108" class="is-idle"><title>10 Sept 2026: nothing solved</title></use><use href="#day-0" x="1232" y="136" class="is-idle"><title>11 Sept 2026: nothing solved</title></use><use href="#day-0" x="1232" y="164" class="is-idle"><title>12 Sept 2026: nothing solved</title></use><use href="#day-0" x="1232" y="192" class="is-idle"><title>13 Sept 2026: nothing solved</title></use><use href="#day-0" x="1260" y="24" class="is-idle"><title>14 Sept 2026: nothing solved</title></use><use href="#day-0" x="1260" y="52" class="is-idle"><title>15 Sept 2026: nothing solved</title></use><use href="#day-0" x="1260" y="80" class="is-idle"><title>16 Sept 2026: nothing solved</title></use><use href="#day-0" x="1260" y="108" class="is-idle"><title>17 Sept 2026: nothing solved</title></use><use href="#day-0" x="1260" y="136" class="is-idle"><title>18 Sept 2026: nothing solved</title></use><use href="#day-0" x="1260" y="164" class="is-idle"><title>19 Sept 2026: nothing solved</title></use><use href="#day-0" x="1260" y="192" class="is-idle"><title>20 Sept 2026: nothing solved</title></use><use href="#day-0" x="1288" y="24" class="is-idle"><title>21 Sept 2026: nothing solved</title></use><use href="#day-0" x="1288" y="52" class="is-idle"><title>22 Sept 2026: nothing solved</title></use><use href="#day-0" x="1288" y="80" class="is-idle"><title>23 Sept 2026: nothing solved</title></use><use href="#day-0" x="1288" y="108" class="is-idle"><title>24 Sept 2026: nothing solved</title></use><use href="#day-0" x="1288" y="136" class="is-idle"><title>25 Sept 2026: nothing solved</title></use><use href="#day-0" x="1288" y="164" class="is-idle"><title>26 Sept 2026: nothing solved</title></use><use href="#day-0" x="1288" y="192" class="is-idle"><title>27 Sept 2026: nothing solved</title></use><use href="#day-0" x="1316" y="24" class="is-idle"><title>28 Sept 2026: nothing solved</title></use><use href="#day-0" x="1316" y="52" class="is-idle"><title>29 Sept 2026: nothing solved</title></use><use href="#day-0" x="1316" y="80" class="is-idle"><title>30 Sept 2026: nothing solved</title></use><use href="#day-0" x="1316" y="108" class="is-idle"><title>1 Oct 2026: nothing solved</title></use><use href="#day-0" x="1316" y="136" class="is-idle"><title>2 Oct 2026: nothing solved</title></use><use href="#day-0" x="1316" y="164" class="is-idle"><title>3 Oct 2026: nothing solved</title></use><use href="#day-0" x="1316" y="192" class="is-idle"><title>4 Oct 2026: nothing solved</title></use><use href="#day-0" x="1344" y="24" class="is-idle"><title>5 Oct 2026: nothing solved</title></use><use href="#day-0" x="1344" y="52" class="is-idle"><title>6 Oct 2026: nothing solved</title></use><use href="#day-0" x="1344" y="80" class="is-idle"><title>7 Oct 2026: nothing solved</title></use><use href="#day-0" x="1344" y="108" class="is-idle"><title>8 Oct 2026: nothing solved</title></use><use href="#day-0" x="1344" y="136" class="is-idle"><title>9 Oct 2026: nothing solved</title></use><use href="#day-0" x="1344" y="164" class="is-idle"><title>10 Oct 2026: nothing solved</title></use><use href="#day-0" x="1344" y="192" class="is-idle"><title>11 Oct 2026: nothing solved</title></use><use href="#day-0" x="1372" y="24" class="is-idle"><title>12 Oct 2026: nothing solved</title></use><use href="#day-0" x="1372" y="52" class="is-idle"><title>13 Oct 2026: nothing solved</title></use><use href="#day-0" x="1372" y="80" class="is-idle"><title>14 Oct 2026: nothing solved</title></use><use href="#day-0" x="1372" y="108" class="is-idle"><title>15 Oct 2026: nothing solved</title></use><use href="#day-0" x="1372" y="136" class="is-idle"><title>16 Oct 2026: nothing solved</title></use><use href="#day-0" x="1372" y="164" class="is-idle"><title>17 Oct 2026: nothing solved</title></use><use href="#day-0" x="1372" y="192" class="is-idle"><title>18 Oct 2026: nothing solved</title></use><use href="#day-0" x="1400" y="24" class="is-idle"><title>19 Oct 2026: nothing solved</title></use><use href="#day-0" x="1400" y="52" class="is-idle"><title>20 Oct 2026: nothing solved</title></use><use href="#day-0" x="1400" y="80" class="is-idle"><title>21 Oct 2026: nothing solved</title></use><use href="#day-0" x="1400" y="108" class="is-idle"><title>22 Oct 2026: nothing solved</title></use><use href="#day-0" x="1400" y="136" class="is-idle"><title>23 Oct 2026: nothing solved</title></use><use href="#day-0" x="1400" y="164" class="is-idle"><title>24 Oct 2026: nothing solved</title></use><use href="#day-0" x="1400" y="192" class="is-idle"><title>25 Oct 2026: nothing solved</title></use><use href="#day-0" x="1428" y="24" class="is-idle"><title>26 Oct 2026: nothing solved</title></use><use href="#day-0" x="1428" y="52" class="is-idle"><title>27 Oct 2026: nothing solved</title></use><use href="#day-0" x="1428" y="80" class="is-idle"><title>28 Oct 2026: nothing solved</title></use><use href="#day-0" x="1428" y="108" class="is-idle"><title>29 Oct 2026: nothing solved</title></use><use href="#day-0" x="1428" y="136" class="is-idle"><title>30 Oct 2026: nothing solved</title></use><use href="#day-0" x="1428" y="164" class="is-idle"><title>31 Oct 2026: nothing solved</title></use><use href="#day-0" x="1428" y="192" class="is-idle"><title>1 Nov 2026: nothing solved</title></use><use href="#day-0" x="1456" y="24" class="is-idle"><title>2 Nov 2026: nothing solved</title></use><use href="#day-0" x="1456" y="52" class="is-idle"><title>3 Nov 2026: nothing solved</title></use><use href="#day-0" x="1456" y="80" class="is-idle"><title>4 Nov 2026: nothing solved</title></use><use href="#day-0" x="1456" y="108" class="is-idle"><title>5 Nov 2026: nothing solved</title></use><use href="#day-0" x="1456" y="136" class="is-idle"><title>6 Nov 2026: nothing solved</title></use><use href="#day-0" x="1456" y="164" class="is-idle"><title>7 Nov 2026: nothing solved</title></use><use href="#day-0" x="1456" y="192" class="is-idle"><title>8 Nov 2026: nothing solved</title></use><use href="#day-0" x="1484" y="24" class="is-idle"><title>9 Nov 2026: nothing solved</title></use><use href="#day-0" x="1484" y="52" class="is-idle"><title>10 Nov 2026: nothing solved</title></use><use href="#day-0" x="1484" y="80" class="is-idle"><title>11 Nov 2026: nothing solved</title></use><use href="#day-0" x="1484" y="108" class="is-idle"><title>12 Nov 2026: nothing solved</title></use><use href="#day-0" x="1484" y="136" class="is-idle"><title>13 Nov 2026: nothing solved</title></use><use href="#day-0" x="1484" y="164" class="is-idle"><title>14 Nov 2026: nothing solved</title></use><use href="#day-0" x="1484" y="192" class="is-idle"><title>15 Nov 2026: nothing solved</title></use><use href="#day-0" x="1512" y="24" class="is-idle"><title>16 Nov 2026: nothing solved</title></use><use href="#day-0" x="1512" y="52" class="is-idle"><title>17 Nov 2026: nothing solved</title></use><use href="#day-0" x="1512" y="80" class="is-idle"><title>18 Nov 2026: nothing solved</title></use><use href="#day-0" x="1512" y="108" class="is-idle"><title>19 Nov 2026: nothing solved</title></use><use href="#day-0" x="1512" y="136" class="is-idle"><title>20 Nov 2026: nothing solved</title></use><use href="#day-0" x="1512" y="164" class="is-idle"><title>21 Nov 2026: nothing solved</title></use><use href="#day-0" x="1512" y="192" class="is-idle"><title>22 Nov 2026: nothing solved</title></use><use href="#day-0" x="1540" y="24" class="is-idle"><title>23 Nov 2026: nothing solved</title></use><use href="#day-0" x="1540" y="52" class="is-idle"><title>24 Nov 2026: nothing solved</title></use><use href="#day-0" x="1540" y="80" class="is-idle"><title>25 Nov 2026: nothing solved</title></use><use href="#day-0" x="1540" y="108" class="is-idle"><title>26 Nov 2026: nothing solved</title></use><use href="#day-0" x="1540" y="136" class="is-idle"><title>27 Nov 2026: nothing solved</title></use><use href="#day-0" x="1540" y="164" class="is-idle"><title>28 Nov 2026: nothing solved</title></use><use href="#day-0" x="1540" y="192" class="is-idle"><title>29 Nov 2026: nothing solved</title></use><use href="#day-0" x="1568" y="24" class="is-idle"><title>30 Nov 2026: nothing solved</title></use><use href="#day-0" x="1568" y="52" class="is-idle"><title>1 Dec 2026: nothing solved</title></use><use href="#day-0" x="1568" y="80" class="is-idle"><title>2 Dec 2026: nothing solved</title></use><use href="#day-0" x="1568" y="108" class="is-idle"><title>3 Dec 2026: nothing solved</title></use><use href="#day-0" x="1568" y="136" class="is-idle"><title>4 Dec 2026: nothing solved</title></use><use href="#day-0" x="1568" y="164" class="is-idle"><title>5 Dec 2026: nothing solved</title></use><use href="#day-0" x="1568" y="192" class="is-idle"><title>6 Dec 2026: nothing solved</title></use><use href="#day-0" x="1596" y="24" class="is-idle"><title>7 Dec 2026: nothing solved</title></use><use href="#day-0" x="1596" y="52" class="is-idle"><title>8 Dec 2026: nothing solved</title></use><use href="#day-0" x="1596" y="80" class="is-idle"><title>9 Dec 2026: nothing solved</title></use><use href="#day-0" x="1596" y="108" class="is-idle"><title>10 Dec 2026: nothing solved</title></use><use href="#day-0" x="1596" y="136" class="is-idle"><title>11 Dec 2026: nothing solved</title></use><use href="#day-0" x="1596" y="164" class="is-idle"><title>12 Dec 2026: nothing solved</title></use><use href="#day-0" x="1596" y="192" class="is-idle"><title>13 Dec 2026: nothing solved</title></use><use href="#day-0" x="1624" y="24" class="is-idle"><title>14 Dec 2026: nothing solved</title></use><use href="#day-0" x="1624" y="52" class="is-idle"><title>15 Dec 2026: nothing solved</title></use><use href="#day-0" x="1624" y="80" class="is-idle"><title>16 Dec 2026: nothing solved</title></use><use href="#day-0" x="1624" y="108" class="is-idle"><title>17 Dec 2026: nothing solved</title></use><use href="#day-0" x="1624" y="136" class="is-idle"><title>18 Dec 2026: nothing solved</title></use><use href="#day-0" x="1624" y="164" class="is-idle"><title>19 Dec 2026: nothing solved</title></use><use href="#day-4" x="1624" y="192" class="is-lit"><title>20 Dec 2026: 4 solved</title></use><use href="#day-1" x="1652" y="24" class="is-lit"><title>21 Dec 2026: 1 solved</title></use><use href="#day-1" x="1652" y="52" class="is-lit"><title>22 Dec 2026: 1 solved</title></use><use href="#day-3" x="1652" y="80" class="is-lit"><title>23 Dec 2026: 3 solved</title></use><path class="activity-today" d="M1648 76h4v4h-4zM1672 76h4v4h-4zM1648 100h4v4h-4zM1672 100h4v4h-4z"></path>
 </svg>
 </div>
-<ul class="cg-list">
-<li class="domain-ml">
-<a class="cg-list-page" href="ml/cs229/lecture02-linear-regression.html">Linear Regression and Gradient Descent</a><span class="cg-list-terms"><span class="cg-list-domain">Machine Learning · Classical ML</span></span>
-</li>
-<li class="domain-math">
-<a class="cg-list-page" href="math/calculus/lecture16-six-functions-six-rules-six.html">6 Functions, 6 Rules, 6 Theorems</a><span class="cg-list-terms"><span class="cg-list-domain">Math · Calculus</span></span>
-</li>
-</ul>
-<span id="concept-graph-end"></span>
-<script>
-// Node dragging (progressive enhancement; without it the graph is a fixed static figure).
-// No JS template literals here: Quarto renders this file with lodash, which treats
-// dollar-brace placeholders as its own interpolation.
-// Grab a node to move it: its label moves with it and its edges stay attached. A click
-// without a drag still follows the node's link. A reload restores the layout.
-(() => {
-  const fig = document.currentScript.closest('figure');
-  const svg = fig && fig.querySelector('.concept-graph-frame svg');
-  if (!svg) return;
-  const [, , W, H] = svg.getAttribute('viewBox').split(/[\s,]+/).map(Number);
-  const DRAG_PX = 4;
-  const nodes = new Map(); // id -> { els, cx, cy, dx, dy }; els = the node's dot group and label group
-  for (const g of svg.querySelectorAll('.cg-node[data-id]')) {
-    const dot = g.querySelector('.cg-dot');
-    const els = [...svg.querySelectorAll('[data-id="' + g.dataset.id + '"]')].filter((el) => !el.matches('line'));
-    nodes.set(g.dataset.id, { els, cx: +dot.getAttribute('cx'), cy: +dot.getAttribute('cy'), dx: 0, dy: 0 });
-  }
-  const lines = [...svg.querySelectorAll('.cg-edges line[data-a]')].map((l) => ({
-    l, a: l.dataset.a, b: l.dataset.b,
-    x1: +l.getAttribute('x1'), y1: +l.getAttribute('y1'), x2: +l.getAttribute('x2'), y2: +l.getAttribute('y2'),
-  }));
-  const place = (id) => {
-    const n = nodes.get(id);
-    const tf = n.dx || n.dy ? 'translate(' + n.dx.toFixed(1) + ' ' + n.dy.toFixed(1) + ')' : '';
-    for (const el of n.els) el.setAttribute('transform', tf);
-    for (const e of lines) {
-      if (e.a === id) { e.l.setAttribute('x1', (e.x1 + n.dx).toFixed(1)); e.l.setAttribute('y1', (e.y1 + n.dy).toFixed(1)); }
-      if (e.b === id) { e.l.setAttribute('x2', (e.x2 + n.dx).toFixed(1)); e.l.setAttribute('y2', (e.y2 + n.dy).toFixed(1)); }
-    }
-  };
-
-  // Drag a node; pointer capture starts only once the pointer has really moved
-  let drag = null;
-  svg.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    const g = e.target.closest('.cg-node[data-id]');
-    if (!g) return;
-    const n = nodes.get(g.dataset.id);
-    drag = { id: g.dataset.id, pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: n.dx, oy: n.dy, moving: false };
-  });
-  svg.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.pid) return;
-    if (!drag.moving) {
-      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < DRAG_PX) return;
-      drag.moving = true;
-      svg.setPointerCapture(e.pointerId);
-      svg.classList.add('is-dragging');
-    }
-    const r = svg.getBoundingClientRect();
-    const k = W / r.width; // screen px -> SVG units
-    const n = nodes.get(drag.id);
-    // Keep the dot inside the figure
-    n.dx = Math.min(Math.max(drag.ox + (e.clientX - drag.sx) * k, -n.cx), W - n.cx);
-    n.dy = Math.min(Math.max(drag.oy + (e.clientY - drag.sy) * k, -n.cy), H - n.cy);
-    place(drag.id);
-  });
-  const end = (e) => {
-    if (!drag || e.pointerId !== drag.pid) return;
-    if (drag.moving) {
-      svg.classList.remove('is-dragging');
-      // Swallow the click that may follow a drag so it does not open the link; disarm right
-      // after, so a drag that produced no click never eats the next real one
-      const swallow = (c) => { c.preventDefault(); c.stopPropagation(); };
-      svg.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => svg.removeEventListener('click', swallow, { capture: true }), 0);
-    }
-    drag = null;
-  };
-  svg.addEventListener('pointerup', end);
-  svg.addEventListener('pointercancel', end);
-  svg.addEventListener('dragstart', (e) => e.preventDefault());
-  svg.classList.add('is-draggable');
-
-  // Quarto's link-external-newwindow reads an SVG link's href as an object, so it marks every
-  // node as external (new tab). These links are internal: undo that once Quarto has run.
-  const unmark = () => svg.querySelectorAll('a[target]').forEach((a) => {
-    a.removeAttribute('target'); a.removeAttribute('rel'); a.removeAttribute('aria-describedby');
-  });
-  document.addEventListener('DOMContentLoaded', unmark);
-  window.addEventListener('load', unmark);
-})();
-</script>
+<figcaption>9 solved since 20 Dec 2026. Longest run: 4 days. Last solve: 23 Dec 2026.</figcaption>
 </figure>
 <div class="listing-no-matching d-none">No matching items</div>
 </div>
-</section>
-<section id="from-the-lab" class="level2 unnumbered unlisted">
-<h2 class="unnumbered unlisted anchored" data-anchor-id="from-the-lab">From the Lab</h2>
-<div id="listing-lab-featured" class="quarto-listing quarto-listing-container-custom">
-<div class="lab-plates">
-<figure class="lab-plate is-empty no-caption figure" aria-label="Lab results, none published yet">
-<table class="lab-skeleton" aria-hidden="true">
+<div id="listing-problem-set" class="quarto-listing quarto-listing-container-custom">
+<style>.problem-set:has(#level-0:checked) tbody tr:not(.level-0),.problem-set:has(#level-1:checked) tbody tr:not(.level-1),.problem-set:has(#set-0:checked) tbody tr:not(.set-0),.problem-set:has(#set-1:checked) tbody tr:not(.set-1),.problem-set:has(#topic-0:checked) tbody tr:not(.topic-0),.problem-set:has(#topic-1:checked) tbody tr:not(.topic-1),.problem-set:has(#topic-2:checked) tbody tr:not(.topic-2){display:none}.problem-set:has(#set-0:checked):has(#topic-1:checked) .problem-empty,.problem-set:has(#set-1:checked):has(#topic-2:checked) .problem-empty,.problem-set:has(#level-1:checked):has(#topic-1:checked) .problem-empty,.problem-set:has(#level-1:checked):has(#topic-2:checked) .problem-empty,.problem-set:has(#level-1:checked):has(#set-1:checked) .problem-empty{display:block}</style>
+<div class="problem-set">
+
+<div class="problem-filters">
+
+<fieldset class="chip-row"><legend>Type</legend>
+<label class="chip"><input type="radio" name="set" id="set-all" autocomplete="off" checked=""><span>All</span></label>
+<label class="chip"><input type="radio" name="set" id="set-0" autocomplete="off"><span>Coding</span></label><label class="chip"><input type="radio" name="set" id="set-1" autocomplete="off"><span>Intuition</span></label>
+</fieldset>
+
+<fieldset class="chip-row"><legend>Difficulty</legend>
+<label class="chip"><input type="radio" name="level" id="level-all" autocomplete="off" checked=""><span>All</span></label>
+<label class="chip chip-easy"><input type="radio" name="level" id="level-0" autocomplete="off"><span>easy</span></label><label class="chip chip-medium"><input type="radio" name="level" id="level-1" autocomplete="off"><span>medium</span></label>
+</fieldset>
+
+</div>
+
+<fieldset class="topic-list"><legend>Topics</legend>
+<label class="topic"><input type="radio" name="topic" id="topic-all" autocomplete="off" checked=""><span class="topic-name">All topics</span><span class="topic-count">9</span></label>
+<label class="topic"><input type="radio" name="topic" id="topic-0" autocomplete="off"><span class="topic-name">Linear Algebra</span><span class="topic-count">6</span><span class="topic-blocks" aria-hidden="true"><i class="block-easy"></i><i class="block-easy"></i><i class="block-medium"></i><i class="block-easy"></i><i class="block-easy"></i><i class="block-easy"></i></span></label>
+<label class="topic"><input type="radio" name="topic" id="topic-1" autocomplete="off"><span class="topic-name">Statistics</span><span class="topic-count">2</span><span class="topic-blocks" aria-hidden="true"><i class="block-easy"></i><i class="block-easy"></i></span></label>
+<label class="topic"><input type="radio" name="topic" id="topic-2" autocomplete="off"><span class="topic-name">Deep Learning</span><span class="topic-count">1</span><span class="topic-blocks" aria-hidden="true"><i class="block-easy"></i></span></label>
+
+</fieldset>
+
+<div class="problem-table">
+
+<table class="caption-top table" aria-label="Solved problems, newest first">
 <thead>
-<tr>
-<th>
-Metric
-</th>
-<th>
-Paper
-</th>
-<th>
-Mine
-</th>
+<tr class="header">
+<th class="col-number" data-quarto-table-cell-role="th" scope="col">#</th>
+<th data-quarto-table-cell-role="th" scope="col">Title</th>
+<th class="col-level" data-quarto-table-cell-role="th" scope="col">Difficulty</th>
+<th class="col-topic" data-quarto-table-cell-role="th" scope="col">Topic</th>
+<th class="col-topic col-subtopic" data-quarto-table-cell-role="th" scope="col">Subtopic</th>
+<th class="col-solved" data-quarto-table-cell-role="th" scope="col">Solved</th>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>
-</td>
-<td>
-</td>
-<td>
-</td>
+<tr class="level-0 set-1 topic-1 odd">
+<td class="col-number"></td>
+<td class="col-title"><a href="https://www.deep-ml.com/intuition/the-billionaire">The billionaire</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Statistics</td>
+<td class="col-topic col-subtopic">Typical</td>
+<td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
 </tr>
-<tr>
-<td>
-</td>
-<td>
-</td>
-<td>
-</td>
+<tr class="level-0 set-1 topic-1 even">
+<td class="col-number"></td>
+<td class="col-title"><a href="https://www.deep-ml.com/intuition/fair-share">Fair share</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Statistics</td>
+<td class="col-topic col-subtopic">Typical</td>
+<td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
 </tr>
-<tr>
-<td>
-</td>
-<td>
-</td>
-<td>
-</td>
+<tr class="level-0 set-0 topic-2 odd">
+<td class="col-number">100</td>
+<td class="col-title"><a href="https://www.deep-ml.com/problems/100">Implement the Softsign Activation Function</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Deep Learning</td>
+<td class="col-topic col-subtopic"></td>
+<td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
+</tr>
+<tr class="level-0 set-0 topic-0 even">
+<td class="col-number">195</td>
+<td class="col-title"><a href="https://www.deep-ml.com/problems/195">Matrix Determinant &amp; Trace</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Linear Algebra</td>
+<td class="col-topic col-subtopic"></td>
+<td class="col-solved"><time datetime="2026-12-22">22 Dec 2026</time></td>
+</tr>
+<tr class="level-0 set-1 topic-0 odd">
+<td class="col-number"></td>
+<td class="col-title"><a href="https://www.deep-ml.com/intuition/how-much-stretch">How much does it stretch?</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Linear Algebra</td>
+<td class="col-topic col-subtopic">Shapes in space</td>
+<td class="col-solved"><time datetime="2026-12-21">21 Dec 2026</time></td>
+</tr>
+<tr class="level-1 set-0 topic-0 even">
+<td class="col-number">9</td>
+<td class="col-title"><a href="https://www.deep-ml.com/problems/9">Matrix times Matrix</a></td>
+<td class="col-level"><span class="diff diff-medium">medium</span></td>
+<td class="col-topic">Linear Algebra</td>
+<td class="col-topic col-subtopic"></td>
+<td class="col-solved"><time datetime="2026-12-20">20 Dec 2026</time></td>
+</tr>
+<tr class="level-0 set-0 topic-0 odd">
+<td class="col-number">2</td>
+<td class="col-title"><a href="https://www.deep-ml.com/problems/2">Transpose of a Matrix</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Linear Algebra</td>
+<td class="col-topic col-subtopic"></td>
+<td class="col-solved"><time datetime="2026-12-20">20 Dec 2026</time></td>
+</tr>
+<tr class="level-0 set-0 topic-0 even">
+<td class="col-number">1</td>
+<td class="col-title"><a href="https://www.deep-ml.com/problems/1">Matrix-Vector Dot Product</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Linear Algebra</td>
+<td class="col-topic col-subtopic"></td>
+<td class="col-solved"><time datetime="2026-12-20">20 Dec 2026</time></td>
+</tr>
+<tr class="level-0 set-0 topic-0 odd">
+<td class="col-number">83</td>
+<td class="col-title"><a href="https://www.deep-ml.com/problems/83">Dot Product Calculator</a></td>
+<td class="col-level"><span class="diff diff-easy">easy</span></td>
+<td class="col-topic">Linear Algebra</td>
+<td class="col-topic col-subtopic"></td>
+<td class="col-solved"><time datetime="2026-12-20">20 Dec 2026</time></td>
 </tr>
 </tbody>
 </table>
-<p class="lab-open">
-<a href="lab/index.html">Open the Lab</a>
-</p>
-</figure>
+
+<p class="problem-empty">No solved problem matches these filters yet. Choose All to widen the search.</p>
+<p class="problem-count" data-total="9"></p>
+</div>
 </div>
 <div class="listing-no-matching d-none">No matching items</div>
 </div>
 
 
 
-</section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script src="./assets/title-sea.js" defer=""></script>
 <script>
 // Navbar tabs open menus rather than navigate, so announce them as buttons.
 document.querySelectorAll(".navbar .nav-link.dropdown-toggle").forEach(function (el) {
@@ -934,6 +780,7 @@ window.mjEnsureKatex = (function () {
   var RAW_FILE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
   var MARKED_SRC = "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js";
   var PREVIEW_DELAY_MS = 250;
+  var toggle = null; // the button that opens the panel
 
   if (!/\bdomain-/.test(document.body.className)) return;
 
@@ -1064,7 +911,6 @@ window.mjEnsureKatex = (function () {
 
   function openPanel() {
     var path = sourcePath();
-    var toggle = document.querySelector(".mj-edit-toggle");
     var panel = buildPanel(path);
     var el = {
       source: panel.querySelector(".mj-edit-source"),
@@ -1074,7 +920,7 @@ window.mjEnsureKatex = (function () {
       signin: panel.querySelector(".mj-edit-signin"),
       signout: panel.querySelector(".mj-edit-signout")
     };
-    var state = { sha: null, original: "", timer: null };
+    var state = { sha: null, original: "", timer: null, saving: false };
 
     document.body.appendChild(panel);
     document.body.classList.add("mj-editing");
@@ -1094,7 +940,7 @@ window.mjEnsureKatex = (function () {
       el.signout.hidden = !owner;
     }
     function refresh() {
-      el.save.disabled = !isDirty();
+      el.save.disabled = state.saving || !isDirty();
       if (!isOwner()) return;
       clearTimeout(state.timer);
       state.timer = setTimeout(function () {
@@ -1113,7 +959,8 @@ window.mjEnsureKatex = (function () {
 
     function loadAsOwner(token) {
       setStatus("Loading…");
-      return Promise.all([loadOwned(path, token), loadMarked()]).then(function (r) {
+      var katexReady = window.mjEnsureKatex ? window.mjEnsureKatex().catch(function () { /* preview shows raw LaTeX */ }) : null;
+      return Promise.all([loadOwned(path, token), loadMarked(), katexReady]).then(function (r) {
         show(r[0], true);
         el.source.focus();
       });
@@ -1142,7 +989,9 @@ window.mjEnsureKatex = (function () {
     }
 
     function save() {
-      if (!isDirty()) return;
+      if (state.saving || !isDirty()) return;
+      var sent = el.source.value; // typing can go on while this is on its way
+      state.saving = true;
       el.save.disabled = true;
       setStatus("Saving…");
       api(API_FILE + path, readToken(), {
@@ -1150,17 +999,19 @@ window.mjEnsureKatex = (function () {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: "docs: edit " + path,
-          content: encodeBase64(el.source.value),
-          sha: state.sha,
-          branch: BRANCH
+          content: encodeBase64(sent),
+          branch: BRANCH,
+          sha: state.sha
         })
       }).then(function (res) {
         state.sha = res.content.sha;
-        state.original = el.source.value;
+        state.original = sent;
         setStatus("Committed " + res.commit.sha.slice(0, 7) + ". The site rebuilds in about 2 minutes.");
       }).catch(function (err) {
-        var hint = err.status === 409 ? " The file changed on GitHub; close and reopen to load it." : "";
+        var hint = err.status === 409 || err.status === 422 ? " The file changed on GitHub; copy your text, then close and reopen." : "";
         setStatus("Save failed: " + err.message + hint, true);
+      }).then(function () {
+        state.saving = false;
         el.save.disabled = !isDirty();
       });
     }
@@ -1207,19 +1058,24 @@ window.mjEnsureKatex = (function () {
   }
 
   // ---- Button ------------------------------------------------------------
+  // On a tab's title it takes the round place at the right, elsewhere the line under the title.
   function addButton() {
+    var end = document.querySelector(".tab-end");
     var title = document.querySelector("#title-block-header h1.title") ||
                 document.querySelector("main h1");
-    if (!title || document.querySelector(".mj-edit-toggle")) return;
+    if (toggle || !(end || title)) return;
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "mj-edit-toggle";
+    btn.className = end ? "tab-source" : "mj-edit-toggle";
     btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", openPanel);
     btn.setAttribute("aria-label", "View page source");
     btn.title = "View source";
     btn.textContent = "</>";
-    btn.addEventListener("click", openPanel);
-    title.insertAdjacentElement("afterend", btn);
+    toggle = btn;
+    if (end) { end.insertBefore(btn, end.firstChild); return; }
+    var subtitle = document.querySelector("#title-block-header .subtitle");
+    (subtitle || title).insertAdjacentElement("afterend", btn);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton);
@@ -1231,14 +1087,14 @@ window.mjEnsureKatex = (function () {
      notes. Edit the rows below; each first cell is TeX, rendered with KaTeX
      (loaded on demand by _includes/katex-loader.html) the first time it opens. -->
 <button type="button" class="mj-notation-tab" aria-expanded="false" aria-controls="mj-notation" hidden="">
-  <svg class="mj-notation-chevron" viewbox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"></path></svg>
+  <span class="pixel-icon" aria-hidden="true"></span>
   <span class="mj-notation-label">Notation</span>
 </button>
 <aside id="mj-notation" class="mj-notation" aria-label="Notation reference" hidden="">
   <div class="mj-notation-head">
     <h2>Notation</h2>
     <button type="button" class="mj-notation-close" aria-label="Close notation">
-      <svg viewbox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"></path></svg>
+      <span class="pixel-icon" aria-hidden="true"></span>
     </button>
   </div>
   <p class="mj-notation-status" role="status" hidden=""></p>
@@ -2094,7 +1950,7 @@ window.mjEnsureKatex = (function () {
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<p>© 2026 mdrat</p>
+<p>© 2026 Mspace · Digital notebook for learning and researches</p>
 </div>   
     <div class="nav-footer-center">
       &nbsp;

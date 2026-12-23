@@ -1,0 +1,189 @@
+/* Mspace pixel system: shared pieces.
+   Tokens (--mj-*, --ink-*, --level-*) live in theme/dark.scss and theme/light.scss, fonts in
+   theme/base.scss, icons in styles/icon-shapes.css.
+   Everything sits on a grid of whole pixels: type at sizes where the face draws in whole pixels,
+   frames, rules and icons as square blocks. No blur, no smooth gradients, no radius.
+   Colour: pink = interactive; green, amber, red = difficulty only; a tab keeps its own ink. */
+
+:root {
+  --px: 4px;                 /* one pixel of a frame, rule or button */
+  --quarto-focus-ring-shadow: none;
+  /* Jersey 10 draws on a grid of 3/56 em: these sizes give pixels of 1, 1.5, 2, 3, 4 and 6px */
+  --type-1: 18.667px;
+  --type-1h: 28px;
+  --type-2: 37.333px;
+  --type-3: 56px;
+  --type-4: 74.667px;
+  --type-6: 112px;
+  --shore: 28px;             /* water below the last line of a title section (assets/title-sea.js) */
+  /* A row of square dots, used wherever a thin line would separate rows */
+  --dots: repeating-linear-gradient(90deg, var(--mj-rule) 0 2px, transparent 2px 6px) left bottom / 100% 2px no-repeat;
+}
+
+.domain-ml { --domain: var(--ink-ml); }
+.domain-math { --domain: var(--ink-math); }
+.domain-lab { --domain: var(--ink-lab); }
+
+/* ---------- Type ----------
+   The pixel face sets everything a visitor scans or clicks. Reading text inside lectures and notes
+   keeps the grotesk, formulas KaTeX, and code the mono. */
+.navbar, .sidebar, .quarto-secondary-nav, .breadcrumb, .page-navigation, .nav-footer, #quarto-back-to-top,
+.chip, .diff, .activity figcaption, .problem-set, .tab-head, .tab-source,
+.tab-intro, .subtitle, .description, .quarto-title-meta, .quarto-category, .notes-none, .ledger,
+.lab-plate figcaption, .listing-actions-group, .quarto-listing-table, main table thead th, main figcaption, .callout-header,
+.code-with-filename-file pre, .mj-edit-toggle, .mj-edit-bar, .mj-notation-tab, .mj-notation, .aa-DetachedContainer,
+.aa-DetachedContainer :is(input, button), .listing-actions-group :is(input, select, .input-group-text) {
+  font-family: var(--font-pixel);
+  font-size: var(--type-1);
+  font-weight: 400;
+  font-synthesis: none; /* one weight: never let the browser fake a bold */
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+/* Pages without a page list are signposts, not reading: all pixel type */
+body.fullcontent main.content :is(p, li) { font-family: var(--font-pixel); font-size: var(--type-1); line-height: 1.3; }
+/* Quarto shrinks these by a few percent, which takes the face off its grid */
+.breadcrumb-item, .breadcrumb-item a, .page-navigation .nav-page-text, .nav-footer :is(p, a), .quarto-category a,
+.quarto-title-meta .quarto-title-meta-heading, .quarto-title-meta .date { font-size: var(--type-1) !important; line-height: 1.3; }
+h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
+  font-family: var(--font-pixel);
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  line-height: 1;
+}
+h1, h1.title { font-size: var(--type-3); }
+h2, .h2 { font-size: var(--type-2); margin-top: 3rem; margin-bottom: 1rem; padding-bottom: 0; border-bottom: 0; }
+h3, .h3 { font-size: var(--type-1h); margin-top: 2.2rem; }
+h4, .h4 { font-size: var(--type-1); line-height: 1.2; }
+@media (max-width: 575.98px) { h1, h1.title { font-size: var(--type-2); } }
+
+/* ---------- The pixel frame ----------
+   Four bars, each one pixel short of the corner at both ends, plus one pixel inside every corner:
+   together a corner cut in two steps. `--edge` colours it. */
+.chip span,
+.diff,
+.tab-badge,
+.problem-table,
+.topic-list,
+.lab-plate-frame,
+.quarto-video,
+div.sourceCode,
+div.callout,
+.navbar .dropdown-menu,
+.aa-DetachedContainer--modal,
+.mj-edit-toggle,
+.mj-edit-bar button,
+.mj-notation-tab,
+.mj-notation-close {
+  --edge: var(--mj-rule);
+  --bar: calc(var(--px) * 2);
+  --cut: calc(var(--px) * -1);
+  --dot: linear-gradient(var(--edge) 0 0);
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-image: var(--dot), var(--dot), var(--dot), var(--dot) !important;
+  background-position: 0 0, 100% 0, 0 100%, 100% 100% !important;
+  background-size: var(--px) var(--px) !important;
+  background-repeat: no-repeat !important;
+  box-shadow:
+    0 calc(var(--bar) * -1) 0 var(--cut) var(--edge),
+    0 var(--bar) 0 var(--cut) var(--edge),
+    calc(var(--bar) * -1) 0 0 var(--cut) var(--edge),
+    var(--bar) 0 0 var(--cut) var(--edge) !important;
+}
+
+/* Windows high contrast drops shadows and backgrounds: give every frame a plain line */
+@media (forced-colors: active) {
+  .chip span, .diff, .tab-badge, .problem-table, .topic-list, .lab-plate-frame, .quarto-video, div.sourceCode, div.callout,
+  .navbar .dropdown-menu, .aa-DetachedContainer--modal, .mj-edit-toggle, .mj-edit-bar button, .mj-notation-tab, .mj-notation-close {
+    border: 1px solid ButtonBorder !important;
+    background-image: none !important;
+  }
+}
+
+/* What fills a frame to its edges gives up the corner pixels */
+.quarto-video iframe, .lab-plate-frame img {
+  --far: calc(100% - var(--px));
+  clip-path: polygon(var(--px) 0, var(--far) 0, var(--far) var(--px), 100% var(--px), 100% var(--far), var(--far) var(--far),
+    var(--far) 100%, var(--px) 100%, var(--px) var(--far), 0 var(--far), 0 var(--px), var(--px) var(--px));
+}
+
+/* ---------- Icons ----------
+   Drawn in scripts/draw_icons.py. `--icon` picks the drawing; an icon not listed here stays as Quarto drew it. */
+:is(.pixel-icon, .aa-DetachedSearchButtonIcon, .aa-SubmitButton, .aa-ClearButton, .callout .callout-icon)::before,
+:is(.bi-github, .bi-search, .bi-sort-down, .bi-chevron-right, .bi-layout-text-sidebar-reverse, .bi-arrow-up,
+  .bi-arrow-left-short, .bi-arrow-right-short, .bi-file-richtext, .quarto-color-scheme-toggle .bi, .code-copy-button .bi)::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: var(--icon-size, 14px) !important;
+  height: var(--icon-size, 14px) !important;
+  background: currentColor !important;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+  vertical-align: -1px;
+}
+@media (forced-colors: active) {
+  :is(.pixel-icon, .aa-DetachedSearchButtonIcon, .aa-SubmitButton, .aa-ClearButton, .callout .callout-icon)::before,
+  :is(.bi-github, .bi-search, .bi-sort-down, .bi-chevron-right, .bi-layout-text-sidebar-reverse, .bi-arrow-up,
+    .bi-arrow-left-short, .bi-arrow-right-short, .bi-file-richtext, .quarto-color-scheme-toggle .bi, .code-copy-button .bi)::before {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+}
+
+/* ---------- Browser surfaces ---------- */
+::selection { background: var(--mj-accent); color: var(--mj-ground); }
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--mj-ground); }
+::-webkit-scrollbar-thumb { background: var(--mj-speck); border: 4px solid var(--mj-ground); }
+::-webkit-scrollbar-thumb:hover { background: var(--mj-muted); }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color: var(--mj-speck) transparent; } }
+code, pre { font-variant-ligatures: none; } /* show != and -> as typed */
+a { text-underline-offset: 0.2em; text-decoration-thickness: 2px; text-decoration-color: var(--mj-speck); }
+a:hover { color: var(--mj-accent); text-decoration-color: currentColor; }
+:where(a, button, summary, input, [tabindex]):focus-visible {
+  outline: var(--px) solid var(--mj-accent);
+  outline-offset: var(--px);
+}
+/* Bootstrap replaces the outline on these with its own soft ring */
+.nav-link:focus-visible, .btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible,
+.aa-Form:has(.aa-Input:focus-visible) {
+  outline: var(--px) solid var(--mj-accent) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- The title sea (assets/title-sea.js) ----------
+   A sheet of pixels behind the title section only. While the water moves, the script draws the title,
+   text and buttons on the waves, and the real ones go transparent in place: still there to click,
+   select and read out. */
+body[class*="domain-"] { --sea-foam: color-mix(in srgb, var(--domain) 65%, var(--mj-ground)); }
+#title-sea { position: absolute; z-index: -1; pointer-events: none; }
+#title-sea[hidden] { display: none; }
+[data-sea-lifted] .sea-float { opacity: 0 !important; }
+@media print, (forced-colors: active) {
+  #title-sea { display: none; }
+  [data-sea-lifted] .sea-float { opacity: 1 !important; }
+}
+
+/* ---------- Difficulty ---------- */
+.diff {
+  --px: 2px;
+  --edge: color-mix(in srgb, var(--level) 45%, var(--mj-panel));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: var(--px);
+  padding: 0 0.5rem;
+  color: var(--level);
+  text-transform: capitalize;
+}
+.diff::before { content: ""; width: 6px; height: 6px; background: currentColor; }
+.diff-easy, .chip-easy, .block-easy { --level: var(--level-easy); }
+.diff-medium, .chip-medium, .block-medium { --level: var(--level-medium); }
+.diff-hard, .chip-hard, .block-hard { --level: var(--level-hard); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+}
