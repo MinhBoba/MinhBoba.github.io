@@ -158,7 +158,8 @@ a:hover { color: var(--mj-accent); text-decoration-color: currentColor; }
    A sheet of pixels behind the title section only. While the water moves, the script draws the title,
    text and buttons on the waves, and the real ones go transparent in place: still there to click,
    select and read out. */
-body[class*="domain-"] { --sea-foam: color-mix(in srgb, var(--domain) 65%, var(--mj-ground)); }
+body[class*="domain-"] { --sea-foam: color-mix(in srgb, var(--domain) var(--foam-ink, 65%), var(--mj-ground)); }
+body.domain-lab { --foam-ink: 40%; } /* Lab's ink is the colour of text, which waves pass behind */
 #title-sea { position: absolute; z-index: -1; pointer-events: none; }
 #title-sea[hidden] { display: none; }
 [data-sea-lifted] .sea-float { opacity: 0 !important; }
@@ -166,6 +167,16 @@ body[class*="domain-"] { --sea-foam: color-mix(in srgb, var(--domain) 65%, var(-
   #title-sea { display: none; }
   [data-sea-lifted] .sea-float { opacity: 1 !important; }
 }
+
+/* ---------- A change of page ----------
+   The new page comes up over the old one in blocks of 24px. The browser does it (cross-document view
+   transitions); one without them, or a visitor who asks for reduced motion, gets a plain change.
+   The frames are drawn in scripts/draw_dissolve.py. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { mask-size: 240px; animation: page-dissolve 360ms step-end; }
 
 /* ---------- Difficulty ---------- */
 .diff {

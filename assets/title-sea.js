@@ -14,7 +14,7 @@
   // ---- What belongs to the title section ----------------------------------
   var ZONES = ".tab-head, #title-block-header, main.content > p > .tab-intro";
   var FLOATS = "h1, .subtitle, .quarto-category, .description, .quarto-title-meta, .mj-edit-toggle, .tab-intro, .tab-logo, .tab-badge, .tab-text, .tab-line, .tab-facts, .tab-source, .tab-sparks";
-  var KEPT = ".breadcrumb";              // stays put; the sheet leaves room for it
+  var KEPT = ".breadcrumb-item";         // stays put
   var UNDRAWABLE = "img, svg:not(.pixel-art), canvas, video, .katex"; // a float holding one of these stays put too
 
   // ---- Water --------------------------------------------------------------
@@ -49,6 +49,11 @@
     { from: -0.12, size: 1, colour: "rest" },
     { from: -Infinity, size: 1, colour: "trough" }
   ];
+  // What stands on a cell at rest. Still water leaves room for both; a wave runs on behind them, or it
+  // would leave a blank patch where the letters were. Behind what stays put it never reaches the foam,
+  // which has the colour of the links there.
+  var FLOATING = 1, STANDING = 2;
+  var CREST = LOOKS[2];
 
   var content = document.getElementById("quarto-content");
   var canvas = document.createElement("canvas");
@@ -66,7 +71,7 @@
   var box = { left: 0, top: 0, width: 0, height: 0 }; // the title section, in page px
   var ratio = 1, cols = 0, rows = 0, line = 1;
   var height = new Float32Array(0), speed = new Float32Array(0);
-  var taken = new Uint8Array(0);   // cells covered by text or a button at rest
+  var taken = new Uint8Array(0);   // FLOATING or STANDING where text or a button covers the cell at rest
   var floats = [], pieces = [];
   var origin = { x: 0, y: 0 };     // from the window's px, when the copy was made, to the section's
   var lifted = false, dirty = true;
@@ -270,17 +275,22 @@
     var s = small.getContext("2d", { willReadFrequently: true });
     s.imageSmoothingQuality = "high";
     s.drawImage(ink, 0, 0, wide * PITCH * ratio, tall * PITCH * ratio, 0, 0, small.width, small.height);
-    all(KEPT).concat(all(FLOATS).filter(function (el) { return el.querySelector(UNDRAWABLE); })).forEach(function (el) {
-      var r = el.getBoundingClientRect(), k = SCALE / PITCH;
-      s.fillRect((r.left + origin.x) * k, (r.top + origin.y) * k, r.width * k, r.height * k);
-    });
     var data = s.getImageData(0, 0, small.width, small.height).data;
     taken = new Uint8Array(cols * rows);
     for (var i = 3; i < data.length; i += 4) {
       if (data[i] < 24) continue;
       var n = (i - 3) / 4, x = Math.floor((n % small.width) / SCALE), y = Math.floor(n / small.width / SCALE);
-      taken[(y + PAD) * cols + x + PAD] = 1;
+      taken[(y + PAD) * cols + x + PAD] = FLOATING;
     }
+    all(KEPT).concat(all(FLOATS).filter(function (el) { return el.querySelector(UNDRAWABLE); })).forEach(markStanding);
+  }
+
+  function markStanding(el) {
+    var r = el.getBoundingClientRect();
+    var cell = function (v, most) { return Math.max(0, Math.min(most, v / PITCH + PAD)); };
+    var left = Math.floor(cell(r.left + origin.x, cols)), right = Math.ceil(cell(r.right + origin.x, cols));
+    var top = Math.floor(cell(r.top + origin.y, rows)), bottom = Math.ceil(cell(r.bottom + origin.y, rows));
+    for (var y = top; y < bottom; y++) taken.fill(STANDING, y * cols + left, y * cols + right);
   }
 
   // ---- Drawing ----------------------------------------------------------------
@@ -307,8 +317,10 @@
     for (var y = PAD; y < rows - PAD; y++) {
       for (var x = PAD; x < cols - PAD; x++) {
         var i = y * cols + x;
-        if (taken[i]) continue;
-        var look = lookOf(height[i]), size = look.size * unit;
+        var look = lookOf(height[i]);
+        if (taken[i] && look.colour === "rest") continue;
+        if (taken[i] === STANDING && look.colour === "foam") look = CREST;
+        var size = look.size * unit;
         if (look.colour !== current) { current = look.colour; ctx.fillStyle = colours[current]; }
         ctx.fillRect(
           Math.round((x - PAD + 0.5) * PITCH * ratio - size / 2),
