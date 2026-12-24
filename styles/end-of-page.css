@@ -1,0 +1,97 @@
+/* The easter egg at the end of a page (_includes/end-of-page.html, assets/end-of-page.js).
+   Pulled past its bottom, the page stretches, then shuts to a line and a dot like an old screen,
+   and the owner's details fly out of the dot. */
+
+.end { font-family: var(--font-pixel); font-size: var(--type-1); font-synthesis: none; line-height: 1.3; color: var(--mj-ink); }
+#quarto-content .end { display: none; } /* until the script has moved it out of the page */
+.end-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  gap: 3rem 5rem;
+  align-items: center;
+  width: min(66rem, 100% - 2.5rem);
+  margin: auto;
+}
+.end-logo { width: 152px; height: 104px; margin: 0 0 1.5rem -8px; }
+.end-logo img { display: block; width: 100%; height: 100%; }
+.end-logo img.light-content, body.quarto-light .end-logo img.dark-content { display: none; }
+body.quarto-light .end-logo img.light-content { display: block; }
+.end .end-name { margin: 0; font-size: var(--type-6); line-height: 1; }
+.end-name:focus { outline: 0; } /* takes the focus when the panel opens, but does nothing */
+.end .end-role { margin: 0.6rem 0 0; font-size: var(--type-1h); line-height: 1.1; }
+.end .end-line { margin: 0.75rem 0 0; color: var(--mj-muted); }
+.end-contacts { display: grid; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+.end-contact {
+  --edge: var(--mj-speck) !important;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 1rem;
+  margin: var(--line);
+  padding: 0.85rem 1.1rem;
+  background-color: var(--mj-panel);
+  color: var(--mj-ink);
+  text-decoration: none;
+}
+.end-contact:hover { --edge: var(--mj-accent) !important; }
+.end-contact:focus-visible { outline-width: 4px; outline-offset: 6px; } /* the frame is thin, the focus is not */
+.end-contact .pixel-icon { --icon-size: 24px; display: grid; }
+.end-github { --icon: var(--icon-github); }
+.end-mail { --icon: var(--icon-mail); }
+.end-handle { color: var(--mj-muted); }
+.end-contact:hover .end-handle { color: inherit; }
+
+/* ---------- Once the script has it: a stage over the whole window ---------- */
+.end.is-set { position: fixed; inset: 0; z-index: 2200; overflow: clip; padding: 0; border: 0; visibility: hidden; pointer-events: none; }
+.end.is-live { visibility: visible; }
+.end.is-shut { pointer-events: auto; touch-action: pinch-zoom; }
+.end.is-shut.is-tall { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
+.end.is-set .end-info { position: relative; min-height: 100%; padding-block: 2rem; align-content: center; visibility: hidden; }
+.end.is-open .end-info { visibility: visible; }
+
+/* What the page uncovers as it lifts and shuts: a lid above it and a lid below */
+.end-lid { position: fixed; left: 0; right: 0; height: 0; overflow: clip; contain: strict; background: var(--end-ground); }
+.end-lid.is-top { top: 0; }
+.end-lid.is-bottom { bottom: 0; }
+.end-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--mj-ink); transform: scaleX(0); } /* how far the pull has come */
+.end-beam { position: fixed; left: 50%; top: 50%; background: var(--mj-ink); opacity: 0; }
+.end-bits { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* The logo and the name land pixel by pixel on the canvas, then the real ones take over */
+.is-set :is(.end-logo, .end-name) { opacity: 0; }
+.is-landed :is(.end-logo, .end-name) { opacity: 1; }
+/* The rest flies out of the dot whole: --from is the way to the dot, --turn its place in the queue */
+.is-set .end-fly { transform: translate(var(--from, 0, 0)); opacity: 0; transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0.2s; }
+.is-open.is-out .end-fly { transform: none; opacity: 1; transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.12s; transition-delay: calc(0.4s + var(--turn, 0) * 0.09s); }
+.is-measured .end-fly { transform: none !important; transition: none !important; }
+
+/* A way back for a keyboard or a switch, seen only while it has the focus */
+.end-back { position: fixed; left: 1.5rem; top: 1.5rem; padding: 0.4rem 0.9rem; border: 0; background: var(--mj-ink); color: var(--mj-ground); font: inherit; }
+.end-back:not(:focus) { opacity: 0; pointer-events: none; }
+
+/* Fixed inside the page, so it would jump as the page lifts. It waits above the window at the end of a page anyway */
+.end-live #quarto-toc-toggle { display: none !important; }
+/* The navbar has a transition of its own, which would trail behind the page */
+.end-live #quarto-header { transition: none !important; }
+/* The strip beside the panel, with or without a scroll bar in it */
+.end-shut { background: var(--end-ground); }
+.end-shut body::-webkit-scrollbar-track, .end-shut body::-webkit-scrollbar-corner { background: var(--end-ground); }
+.end-shut body::-webkit-scrollbar-thumb { border-color: var(--end-ground); }
+
+/* The window stops at the bottom of a page: no glow or bounce of the browser's own on top of ours */
+.at-end { overscroll-behavior-y: none; }
+
+@media (max-width: 767.98px) {
+  .end-info { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .end-logo { width: 114px; height: 78px; margin-bottom: 0.75rem; }
+  .end .end-name { font-size: var(--type-4); }
+}
+@media (max-width: 479.98px) { /* an email address needs a line of its own */
+  .end-contact { grid-template-columns: 24px minmax(0, 1fr); gap: 0 0.75rem; padding-inline: 0.8rem; }
+  .end-contact .pixel-icon { grid-row: span 2; }
+  .end-handle { grid-column: 2; overflow-wrap: anywhere; }
+}
+@media print {
+  .end.is-set { display: none; }
+  body > * { translate: none !important; scale: none !important; }
+}

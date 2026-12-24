@@ -80,7 +80,8 @@ div.callout,
 .mj-edit-toggle,
 .mj-edit-bar button,
 .mj-notation-tab,
-.mj-notation-close {
+.mj-notation-close,
+.end-contact {
   --edge: var(--mj-rule);
   --bar: calc(var(--px) * 2);
   --cut: calc(var(--px) * -1);
@@ -99,13 +100,13 @@ div.callout,
 }
 
 /* Cards have a thinner frame than buttons. Focus inside them keeps the full pixel */
-.problem-table, .topic-list, .lab-plate-frame { --px: var(--line); }
+.problem-table, .topic-list, .lab-plate-frame, .end-contact { --px: var(--line); }
 .problem-table tbody, .topic { --px: 4px; }
 
 /* Windows high contrast drops shadows and backgrounds: give every frame a plain line */
 @media (forced-colors: active) {
   .chip span, .diff, .tab-badge, .problem-table, .topic-list, .lab-plate-frame, .quarto-video, div.sourceCode, div.callout,
-  .navbar .dropdown-menu, .aa-DetachedContainer--modal, .mj-edit-toggle, .mj-edit-bar button, .mj-notation-tab, .mj-notation-close {
+  .navbar .dropdown-menu, .aa-DetachedContainer--modal, .mj-edit-toggle, .mj-edit-bar button, .mj-notation-tab, .mj-notation-close, .end-contact {
     border: 1px solid ButtonBorder !important;
     background-image: none !important;
   }

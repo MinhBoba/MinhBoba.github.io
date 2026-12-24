@@ -35,10 +35,10 @@ Learning in the open, one problem at a time: Home shows what was solved and on w
 ## Capabilities and Constraints
 
 - Four tabs: Problems (Home), Lab, Machine Learning, Math. Data and System were removed on 2026-12-23.
-- Static only: no backend, no runnable code in the browser. Home filters are plain form controls and CSS. Formulas via KaTeX; code is static, highlighted.
+- Static only: no backend, no runnable code in the browser. Home filters are plain form controls and CSS; a small script adds sorting and opens a day of the calendar in the list. Formulas via KaTeX; code is static, highlighted.
 - Problem statements belong to Deep-ML: link to them, never copy them.
 - YouTube embeds only where the owner allows embedding (many university channels, e.g. Stanford CS229, do not).
-- No scroll effects or decorative motion; animation is limited to animated figures and algorithm step players inside notes. Three exceptions: a change of page dissolves in pixel blocks (owner, 2026-12-24); on Home, slow weather drifts over the activity field, where solved days are small suns (owner, 2026-12-24); and the pixel sea behind each page's title section, whose waves carry the title and buttons and which moves only with the pointer (owner, 2026-12-23).
+- No scroll effects or decorative motion; animation is limited to animated figures and algorithm step players inside notes. Four exceptions: a change of page dissolves in pixel blocks (owner, 2026-12-24); on Home, slow weather drifts over the activity field, where solved days are small suns (owner, 2026-12-24); at the end of every page, an easter egg: a hard pull past the bottom shuts the page and the owner's details fly in, and only a bar that fills with the pull hints at it (owner, 2026-12-24); and the pixel sea behind each page's title section, whose waves carry the title and buttons and which moves only with the pointer (owner, 2026-12-23).
 - Power BI embeds show public or synthetic data only.
 - English only for now; Vietnamese may be added later (undecided).
 - Open decisions (from the build plan): custom domain, Manim vs matplotlib only, Power BI account, own vs curated lecture videos.

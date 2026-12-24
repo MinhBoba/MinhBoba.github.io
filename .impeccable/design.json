@@ -816,7 +816,7 @@
       "refersTo": "problem-table",
       "description": "One grey block per day; a solved day is a small pink sun that grows with the number solved, up to four.",
       "html": "<svg class=\"ds-days\" width=\"116\" height=\"28\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"Four days: none, one, two and four solved\"><rect class=\"idle\" x=\"4\" y=\"4\" width=\"20\" height=\"20\"/><path class=\"body\" d=\"M38 12h8v4h-8zM40 10h4v2h-4zM40 16h4v2h-4z\"/><path class=\"core\" d=\"M40 12h4v4h-4z\"/><path class=\"body\" d=\"M64 10h12v8h-12zM66 8h8v2h-8zM66 18h8v2h-8z\"/><path class=\"edge\" d=\"M66 18h8v2h-8zM74 10h2v8h-2z\"/><path class=\"core\" d=\"M66 10h8v8h-8z\"/><path class=\"body\" d=\"M88 8h20v12h-20zM92 4h12v2h-12zM92 22h12v2h-12zM90 6h16v2h-16zM90 20h16v2h-16z\"/><path class=\"edge\" d=\"M92 22h12v2h-12zM106 8h2v12h-2z\"/><path class=\"core\" d=\"M94 10h8v8h-8z\"/></svg>",
-      "css": ".ds-days { background: var(--mj-ground, #0c0d12); } .ds-days .idle { fill: var(--cloud-0, #6a6d77); } .ds-days .body { fill: var(--mj-accent, #ff9db5); } .ds-days .edge { fill: var(--sun-edge, #cf647f); } .ds-days .core { fill: var(--sun-core, #ffd3dd); }"
+      "css": ".ds-days { background: var(--mj-ground, #0c0d12); } .ds-days .idle { fill: var(--cloud-0, #5d606a); } .ds-days .body { fill: var(--mj-accent, #ff9db5); } .ds-days .edge { fill: var(--sun-edge, #cf647f); } .ds-days .core { fill: var(--sun-core, #ffd3dd); }"
     },
     {
       "name": "Callout",
@@ -835,7 +835,7 @@
       "One shape: the pixel frame, a flat box with corners cut in two steps.",
       "Icons drawn pixel by pixel, never smooth.",
       "One interaction colour (pink), three difficulty colours, two tab inks.",
-      "No radius, blur or decorative gradient, and no motion beyond the title sea, the change of page and the weather on Home.",
+      "No radius, blur or decorative gradient, and no motion beyond the title sea, the change of page, the weather on Home and the end of a page.",
       "Only work that exists is shown."
     ],
     "rules": [
@@ -888,7 +888,7 @@
       "**Don't** use a smooth icon or font icon beside the pixel ones; draw it in `scripts/draw_icons.py`.",
       "**Don't** use green, amber or red for anything but difficulty.",
       "**Don't** show catalogue totals, planned slots, legends or \"Figure 1\" captions (owner, 2026-11-22).",
-      "**Don't** add scroll effects, scanlines, static, flicker or other decorative motion. The exceptions are the title sea, inside the title section, the change of page, which only dissolves, and the slow weather on Home (owner, 2026-12-24).",
+      "**Don't** add scroll effects, scanlines, static, flicker or other decorative motion. The exceptions are the title sea, inside the title section, the change of page, which only dissolves, the slow weather on Home, and the end of a page, which stretches and shuts when it is pulled (owner, 2026-12-24).",
       "**Don't** copy Deep-ML's logo, artwork or problem statements.",
       "**Don't** edit `problems.yml` (the next sync overwrites it) or give a problem a page here (owner, 2026-12-23)."
     ]

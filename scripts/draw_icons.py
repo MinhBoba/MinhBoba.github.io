@@ -26,6 +26,20 @@ ICONS = {
         .xxxxxxxx...
         ...xx..xx...
     """,
+    "mail": """
+        ............
+        xxxxxxxxxxxx
+        x..........x
+        xxx......xxx
+        x.xxx..xxx.x
+        x...xxxx...x
+        x....xx....x
+        x..........x
+        x..........x
+        xxxxxxxxxxxx
+        ............
+        ............
+    """,
     "sun": """
         .....xx.....
         .x........x.
