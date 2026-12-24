@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-24">
+<meta name="description" content="Send the error backward through a network to find out how each weight should change.">
+
+<title>Backpropagation – Mspace</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../ml/deep-learning-book/lecture08-05-optimizers.html" rel="next">
+<link href="../../ml/deep-learning-book/lecture06-03-neurons-activations.html" rel="prev">
+<link href="../../assets/favicon.svg" rel="icon" type="image/svg+xml">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-4799a653dafc224ccc3ea4441dbd701d.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3335fbbc708f2c3b34756c7dc7314496.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-7fba0189048668c170045551fc582c9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-554984d59f5734ee58e0c2334cb389ae.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<!-- Draw nothing until the text is read, or a change of page (styles/base.css) could start with half a page -->
+<link rel="expect" href="#quarto-document-content" blocking="render">
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles/icon-shapes.css">
+<link rel="stylesheet" href="../../styles/dissolve-frames.css">
+<link rel="stylesheet" href="../../styles/base.css">
+<link rel="stylesheet" href="../../styles/chrome.css">
+<link rel="stylesheet" href="../../styles/tab-head.css">
+<link rel="stylesheet" href="../../styles/problems.css">
+<link rel="stylesheet" href="../../styles/pages.css">
+<link rel="stylesheet" href="../../styles/panels.css">
+<link rel="stylesheet" href="../../styles/end-of-page.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed domain-ml quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../assets/logo-light.svg" alt="Mspace" class="navbar-logo light-content">
+    <img src="../../assets/logo-dark.svg" alt="Mspace" class="navbar-logo dark-content">
+    </a>
+  </div>
+          <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Problems</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-lab" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Lab</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-lab">    
+        <li>
+    <a class="dropdown-item" href="../../lab/index.html">
+ <span class="dropdown-text">Overview</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li>
+    <a class="dropdown-item" href="../../lab/index.html#paper-reproductions">
+ <span class="dropdown-text">Paper reproductions</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../lab/index.html#projects">
+ <span class="dropdown-text">Projects</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-machine-learning" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Machine Learning</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-machine-learning">    
+        <li>
+    <a class="dropdown-item" href="../../ml/index.html">
+ <span class="dropdown-text">Overview</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Topics</li>
+        <li>
+    <a class="dropdown-item" href="../../ml/cs229/index.html">
+ <span class="dropdown-text">Classical Machine Learning</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/deep-learning-book/index.html">
+ <span class="dropdown-text">Deep Learning Theory</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/dlsys/index.html">
+ <span class="dropdown-text">Deep Learning Systems</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/nlp/index.html">
+ <span class="dropdown-text">Natural Language Processing</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/rl/index.html">
+ <span class="dropdown-text">Reinforcement Learning</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/cs336/index.html">
+ <span class="dropdown-text">Large Language Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/efficient-ml/index.html">
+ <span class="dropdown-text">Efficient ML</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/jax/index.html">
+ <span class="dropdown-text">JAX</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../ml/llm-agents/index.html">
+ <span class="dropdown-text">LLM Agents</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-math" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Math</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-math">    
+        <li>
+    <a class="dropdown-item" href="../../math/index.html">
+ <span class="dropdown-text">Overview</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Topics</li>
+        <li>
+    <a class="dropdown-item" href="../../math/calculus/index.html">
+ <span class="dropdown-text">Calculus</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../math/mit1806/index.html">
+ <span class="dropdown-text">Linear Algebra</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../math/mit6041/index.html">
+ <span class="dropdown-text">Probability</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../math/mit18065/index.html">
+ <span class="dropdown-text">Matrix Methods for Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../math/ee364a/index.html">
+ <span class="dropdown-text">Convex Optimization</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../math/information-theory/index.html">
+ <span class="dropdown-text">Information Theory</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+          <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/MinhBoba"> <i class="bi bi-github" role="img" aria-label="GitHub profile">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../ml/index.html">Machine Learning</a></li><li class="breadcrumb-item"><a href="../../ml/deep-learning-book/index.html">Deep Learning Theory</a></li><li class="breadcrumb-item"><a href="../../ml/deep-learning-book/lecture06-05-backpropagation.html">Backpropagation</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Machine Learning</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true" aria-label="Toggle section: Machine Learning">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/cs229/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Classical Machine Learning</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="false" aria-label="Toggle section: Classical Machine Learning">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture02-linear-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Linear Regression and Gradient Descent</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture03-logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Logistic Regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture05-generative-classifiers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Naive Bayes and Gaussian Classifiers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture06-support-vector-machines.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Support Vector Machines</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture08-overfitting-regularization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Overfitting: Splits, Cross-Validation and Ridge</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture09-trees-forests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Decision Trees and Random Forests</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture12-classification-metrics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Is the Classifier Any Good? Precision, Recall and AUC</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture13-kmeans-em.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">K-Means and EM Clustering</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/cs336/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Large Language Models</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="false" aria-label="Toggle section: Large Language Models">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs336/lecture01-tokenization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tokenization with Byte Pair Encoding</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs336/lecture03-gpt-architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Inside a GPT: Positions, Blocks and Residuals</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs336/lecture10-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Generating Text: Sampling and the KV Cache</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs336/lecture15-sft-preference-alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Teaching a Model to Help: SFT, Rewards and DPO</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs336/lecture16-ppo-grpo.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Reinforcement Learning for LLMs: PPO and GRPO</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/deep-learning-book/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Deep Learning Theory</span></a>
+            <button type="button" class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true" aria-label="Toggle section: Deep Learning Theory">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth2 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/deep-learning-book/lecture06-02-softmax-cross-entropy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Softmax and Cross-Entropy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/deep-learning-book/lecture06-03-neurons-activations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Neurons and Activation Functions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/deep-learning-book/lecture06-05-backpropagation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Backpropagation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/deep-learning-book/lecture08-05-optimizers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Momentum, RMSProp and Adam</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/deep-learning-book/lecture09-01-convolution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Convolution: The Same Rule Everywhere</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/deep-learning-book/lecture10-02-recurrent-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Recurrent Networks: Reading One Step at a Time</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/dlsys/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Deep Learning Systems</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="false" aria-label="Toggle section: Deep Learning Systems">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/dlsys/lecture05-autograd.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Build a Tiny Autograd Engine</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/dlsys/lecture06-initialization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Initialization: Keep the Signal Alive</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/dlsys/lecture09-normalization-dropout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Normalization and Dropout</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/efficient-ml/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Efficient ML</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="false" aria-label="Toggle section: Efficient ML">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/efficient-ml/lecture03-pruning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pruning: Remove the Weights That Do Little</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/efficient-ml/lecture05-quantization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Quantization: Big Models in Small Numbers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/efficient-ml/lecture09-distillation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Knowledge Distillation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/jax/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">JAX</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="false" aria-label="Toggle section: JAX">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/jax/lecture01-grad-jit-vmap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">JAX: grad, jit and vmap</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/llm-agents/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-8-label">LLM Agents</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="false" aria-label="Toggle section: LLM Agents">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/llm-agents/lecture01-inference-time-techniques.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Think First, Then Vote: Reasoning at Inference Time</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/nlp/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-9-label">Natural Language Processing</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-controls="quarto-sidebar-section-9" aria-expanded="false" aria-label="Toggle section: Natural Language Processing">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-9" aria-labelledby="quarto-sidebar-section-9-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/nlp/lecture02-word-vectors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Turning Words into Numbers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/nlp/lecture03-language-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Your First Language Model: Bigrams and Perplexity</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/nlp/lecture04-attention.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Attention: Who Should This Word Listen To?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/nlp/lecture10-retrieval-rag.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Retrieval and RAG</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../ml/rl/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-10-label">Reinforcement Learning</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" aria-controls="quarto-sidebar-section-10" aria-expanded="false" aria-label="Toggle section: Reinforcement Learning">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-10" aria-labelledby="quarto-sidebar-section-10-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/rl/lecture02-markov-decision-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Markov Decision Processes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/rl/lecture03-value-iteration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Value Iteration: Planning When You Know the Rules</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/rl/lecture04-monte-carlo-td.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Learning Values from Experience: Monte Carlo and TD</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/rl/lecture05-q-learning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sarsa and Q-Learning</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/rl/lecture07-policy-gradient.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Policy Gradients: REINFORCE</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/rl/lecture09-bandits.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bandits: Explore or Exploit?</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#the-idea" id="toc-the-idea" class="nav-link active" data-scroll-target="#the-idea">The idea</a></li>
+  <li><a href="#the-formulas" id="toc-the-formulas" class="nav-link" data-scroll-target="#the-formulas">The formulas</a></li>
+  <li><a href="#worked-example" id="toc-worked-example" class="nav-link" data-scroll-target="#worked-example">Worked example</a></li>
+  <li><a href="#write-the-code" id="toc-write-the-code" class="nav-link" data-scroll-target="#write-the-code">Write the code</a>
+  <ul class="collapse">
+  <li><a href="#forward-and-backward" id="toc-forward-and-backward" class="nav-link" data-scroll-target="#forward-and-backward">Forward and backward</a></li>
+  <li><a href="#test-it-with-nudges" id="toc-test-it-with-nudges" class="nav-link" data-scroll-target="#test-it-with-nudges">Test it with nudges</a></li>
+  <li><a href="#train-the-lamp-with-two-switches" id="toc-train-the-lamp-with-two-switches" class="nav-link" data-scroll-target="#train-the-lamp-with-two-switches">Train the lamp with two switches</a></li>
+  </ul></li>
+  <li><a href="#common-mistakes" id="toc-common-mistakes" class="nav-link" data-scroll-target="#common-mistakes">Common mistakes</a></li>
+  <li><a href="#practice-on-deep-ml" id="toc-practice-on-deep-ml" class="nav-link" data-scroll-target="#practice-on-deep-ml">Practice on Deep-ML</a></li>
+  <li><a href="#sources" id="toc-sources" class="nav-link" data-scroll-target="#sources">Sources</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../ml/index.html">Machine Learning</a></li><li class="breadcrumb-item"><a href="../../ml/deep-learning-book/index.html">Deep Learning Theory</a></li><li class="breadcrumb-item"><a href="../../ml/deep-learning-book/lecture06-05-backpropagation.html">Backpropagation</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Backpropagation</h1>
+<p class="subtitle lead">Deep Learning Theory · Section 6.5</p>
+  <div class="quarto-categories">
+    <div class="quarto-category">Deep Learning Theory</div>
+    <div class="quarto-category">Neural networks</div>
+    <div class="quarto-category">Optimization</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Send the error backward through a network to find out how each weight should change.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 24, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/Ilg3gGewQ5U" title="3Blue1Brown: Backpropagation, intuitively" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+<p>These notes follow section 6.5 of the Deep Learning book. The book has no lecture of its own, so the video is a companion from 3Blue1Brown.</p>
+<p><strong>After this page you can</strong> compute every slope of a small network by hand, write the backward pass in NumPy, test it, and train a network with it.</p>
+<p><strong>Read first:</strong> <a href="../../math/calculus/lecture08-chain-rule.html">The chain rule</a> and <a href="../../ml/deep-learning-book/lecture06-03-neurons-activations.html">Neurons and activation functions</a>.</p>
+<section id="the-idea" class="level2">
+<h2 class="anchored" data-anchor-id="the-idea">The idea</h2>
+<p>A pizza arrives late. The work went through a chain: cook, oven, driver. To improve, you must know how much each person’s delay changed the arrival.</p>
+<ul>
+<li>Every minute the driver loses makes the pizza 1 minute late.</li>
+<li>Every minute the cook loses costs 3 minutes at the oven, because the next batch goes in first. So the cook’s minute makes the pizza <span class="math inline">3 \cdot 1 = 3</span> minutes late.</li>
+</ul>
+<p>You start at the end and walk back. At each step you multiply the blame you have so far by the effect of that step.</p>
+<p>A neural network is such a chain. You want one number for every weight: “if this weight grows a little, how much does the loss change?” You could nudge each weight and run the network again, but a network with a million weights would need a million extra runs for one single step.</p>
+<p>From here on, the <strong>blame</strong> of a value means its slope: how much the loss changes when this value grows a little.</p>
+<p><strong>Backpropagation</strong> gets all the numbers with one run forward and one run backward:</p>
+<ol type="1">
+<li><strong>Forward:</strong> compute the output and <strong>keep</strong> the values in between.</li>
+<li><strong>Backward:</strong> start with the error at the output. Go back layer by layer, and multiply by the slope of each step.</li>
+</ol>
+</section>
+<section id="the-formulas" class="level2">
+<h2 class="anchored" data-anchor-id="the-formulas">The formulas</h2>
+<p>A network with one hidden layer: <span class="math inline">\mathbf{Z} = \mathbf{X}\mathbf{W}_1 + \mathbf{b}_1</span>, then <span class="math inline">\mathbf{H} = g(\mathbf{Z})</span>, then <span class="math inline">\hat{\mathbf{Y}} = \mathbf{H}\mathbf{W}_2 + \mathbf{b}_2</span>.</p>
+<div class="formula-grid">
+<section id="start-blame-at-the-output" class="level3 formula-part">
+<h3 class="anchored" data-anchor-id="start-blame-at-the-output">Start: blame at the output</h3>
+<p><span class="math display">\mathcal{L} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}^{(i)} - y^{(i)} \right)^2, \qquad \boldsymbol{\Delta}_2 = \frac{1}{n} (\hat{\mathbf{Y}} - \mathbf{Y})</span></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 70%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Part</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\hat{y}^{(i)},\ y^{(i)}</span></td>
+<td style="text-align: left;">Guess and real answer of example <span class="math inline">i</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\boldsymbol{\Delta}_2</span></td>
+<td style="text-align: left;">Slope of the loss for the output score: guess minus real answer, divided by <span class="math inline">n</span></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="go-back-through-one-layer" class="level3 formula-part">
+<h3 class="anchored" data-anchor-id="go-back-through-one-layer">Go back through one layer</h3>
+<p><span class="math display">\boldsymbol{\Delta}_1 = \left( \boldsymbol{\Delta}_2 \mathbf{W}_2^\top \right) \odot g'(\mathbf{Z})</span></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 70%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Part</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\boldsymbol{\Delta}_2 \mathbf{W}_2^\top</span></td>
+<td style="text-align: left;">Blame goes back along the same weights that carried the values forward</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\odot</span></td>
+<td style="text-align: left;">Multiply number by number</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">g'(\mathbf{Z})</span></td>
+<td style="text-align: left;">Slope of the bend. For ReLU: 1 where <span class="math inline">z &gt; 0</span>, else 0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\boldsymbol{\Delta}_1</span></td>
+<td style="text-align: left;">Blame of each hidden score</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="slopes-of-the-weights" class="level3 formula-part">
+<h3 class="anchored" data-anchor-id="slopes-of-the-weights">Slopes of the weights</h3>
+<p><span class="math display">\frac{\partial \mathcal{L}}{\partial \mathbf{W}_2} = \mathbf{H}^\top \boldsymbol{\Delta}_2, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{W}_1} = \mathbf{X}^\top \boldsymbol{\Delta}_1</span></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 70%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Part</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\mathbf{H},\ \mathbf{X}</span></td>
+<td style="text-align: left;">What went <strong>into</strong> the layer</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\boldsymbol{\Delta}</span></td>
+<td style="text-align: left;">Blame of what came <strong>out</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Rule</td>
+<td style="text-align: left;">Slope of a weight = its input × the blame at its output, added up over the examples</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="slopes-of-the-biases" class="level3 formula-part">
+<h3 class="anchored" data-anchor-id="slopes-of-the-biases">Slopes of the biases</h3>
+<p><span class="math display">\frac{\partial \mathcal{L}}{\partial \mathbf{b}_l} = \sum_{i=1}^{n} \left( \boldsymbol{\Delta}_l \right)_{i,:}</span></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 70%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Part</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\mathbf{b}_l</span></td>
+<td style="text-align: left;">Biases of layer <span class="math inline">l</span>, here 1 or 2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">(\boldsymbol{\Delta}_l)_{i,:}</span></td>
+<td style="text-align: left;">Row <span class="math inline">i</span>: the blame of example <span class="math inline">i</span>. A bias has input 1, so its slope is the blame itself</td>
+</tr>
+</tbody>
+</table>
+</section>
+</div>
+</section>
+<section id="worked-example" class="level2">
+<h2 class="anchored" data-anchor-id="worked-example">Worked example</h2>
+<p>One input, two hidden ReLU neurons, one output. All biases are 0.</p>
+<ul>
+<li>Input <span class="math inline">x = 2</span>, real answer <span class="math inline">y = 1</span></li>
+<li>Weights into the hidden neurons: <span class="math inline">0.5</span> and <span class="math inline">-1</span>. Weights out of them: <span class="math inline">3</span> and <span class="math inline">2</span></li>
+</ul>
+<p><strong>Forward, and keep everything:</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Step</th>
+<th style="text-align: left;">Neuron 1</th>
+<th style="text-align: left;">Neuron 2</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Score <span class="math inline">z</span></td>
+<td style="text-align: left;"><span class="math inline">2 \cdot 0.5 = 1</span></td>
+<td style="text-align: left;"><span class="math inline">2 \cdot (-1) = -2</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">After ReLU, <span class="math inline">h</span></td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Share of the output</td>
+<td style="text-align: left;"><span class="math inline">1 \cdot 3 = 3</span></td>
+<td style="text-align: left;"><span class="math inline">0 \cdot 2 = 0</span></td>
+</tr>
+</tbody>
+</table>
+<p>Output <span class="math inline">\hat{y} = 3 + 0 = \mathbf{3}</span>. Loss <span class="math inline">= \frac{1}{2}(3 - 1)^2 = \mathbf{2}</span>.</p>
+<p><strong>Backward, from right to left:</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Step</th>
+<th style="text-align: left;">Neuron 1</th>
+<th style="text-align: left;">Neuron 2</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Blame at the output</td>
+<td style="text-align: left;"><span class="math inline">3 - 1 = 2</span></td>
+<td style="text-align: left;">the same 2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Slope of the outgoing weight: <span class="math inline">h \cdot 2</span></td>
+<td style="text-align: left;"><span class="math inline">1 \cdot 2 = \mathbf{2}</span></td>
+<td style="text-align: left;"><span class="math inline">0 \cdot 2 = \mathbf{0}</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Blame of <span class="math inline">h</span>: <span class="math inline">2 \cdot</span> outgoing weight</td>
+<td style="text-align: left;"><span class="math inline">2 \cdot 3 = 6</span></td>
+<td style="text-align: left;"><span class="math inline">2 \cdot 2 = 4</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Blame of <span class="math inline">z</span>: times the ReLU slope</td>
+<td style="text-align: left;"><span class="math inline">6 \cdot 1 = 6</span></td>
+<td style="text-align: left;"><span class="math inline">4 \cdot 0 = 0</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Slope of the incoming weight: <span class="math inline">x \cdot</span> blame of <span class="math inline">z</span></td>
+<td style="text-align: left;"><span class="math inline">2 \cdot 6 = \mathbf{12}</span></td>
+<td style="text-align: left;"><span class="math inline">2 \cdot 0 = \mathbf{0}</span></td>
+</tr>
+</tbody>
+</table>
+<p>Neuron 2 was switched off, so it did not change the answer and gets no blame.</p>
+<p><strong>Check one number.</strong> Raise the first weight from 0.5 to 0.501. Then <span class="math inline">z = 1.002</span>, <span class="math inline">\hat{y} = 3.006</span> and the loss is <span class="math inline">\frac{1}{2} \cdot 2.006^2 = 2.012</span>. The loss rose by 0.012 for a nudge of 0.001, which is a slope of about <strong>12</strong>.</p>
+</section>
+<section id="write-the-code" class="level2">
+<h2 class="anchored" data-anchor-id="write-the-code">Write the code</h2>
+<section id="forward-and-backward" class="level3">
+<h3 class="anchored" data-anchor-id="forward-and-backward">Forward and backward</h3>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>backprop.py</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-filename="backprop.py"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> forward(X, params):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Returns the output and the values that the backward pass needs."""</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    W1, b1, W2, b2 <span class="op">=</span> params</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    Z <span class="op">=</span> X <span class="op">@</span> W1 <span class="op">+</span> b1                  <span class="co"># (n, m)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    H <span class="op">=</span> np.maximum(<span class="dv">0</span>, Z)             <span class="co"># (n, m), ReLU</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> H <span class="op">@</span> W2 <span class="op">+</span> b2, Z, H         <span class="co"># output: (n, 1)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> loss(X, Y, params):</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Half the mean squared error."""</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fl">0.5</span> <span class="op">*</span> np.mean((forward(X, params)[<span class="dv">0</span>] <span class="op">-</span> Y) <span class="op">**</span> <span class="dv">2</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> backward(X, Y, params):</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Slope of the loss for every weight and bias, in the order of params."""</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    W1, b1, W2, b2 <span class="op">=</span> params</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    out, Z, H <span class="op">=</span> forward(X, params)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    delta2 <span class="op">=</span> (out <span class="op">-</span> Y) <span class="op">/</span> <span class="bu">len</span>(X)               <span class="co"># (n, 1): blame at the output</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    delta1 <span class="op">=</span> (delta2 <span class="op">@</span> W2.T) <span class="op">*</span> (Z <span class="op">&gt;</span> <span class="dv">0</span>)        <span class="co"># (n, m): back through W2 and ReLU</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [X.T <span class="op">@</span> delta1, delta1.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>),</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>            H.T <span class="op">@</span> delta2, delta2.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)]</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>X, Y <span class="op">=</span> np.array([[<span class="fl">2.0</span>]]), np.array([[<span class="fl">1.0</span>]])</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> [np.array([[<span class="fl">0.5</span>, <span class="op">-</span><span class="fl">1.0</span>]]), np.zeros(<span class="dv">2</span>),       <span class="co"># W1 (1, 2), b1</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>          np.array([[<span class="fl">3.0</span>], [<span class="fl">2.0</span>]]), np.zeros(<span class="dv">1</span>)]      <span class="co"># W2 (2, 1), b2</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"output:"</span>, forward(X, params)[<span class="dv">0</span>], <span class="st">" loss:"</span>, loss(X, Y, params))</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, slope <span class="kw">in</span> <span class="bu">zip</span>([<span class="st">"W1"</span>, <span class="st">"b1"</span>, <span class="st">"W2"</span>, <span class="st">"b2"</span>], backward(X, Y, params)):</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(name, slope.ravel())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>Output</strong></pre>
+</div>
+<pre class="text" data-filename="Output"><code>output: [[3.]]  loss: 2.0
+W1 [12.  0.]
+b1 [6. 0.]
+W2 [2. 0.]
+b2 [2.]</code></pre>
+</div>
+<p>The slopes 12, 0 and 2, 0 match the table.</p>
+</section>
+<section id="test-it-with-nudges" class="level3">
+<h3 class="anchored" data-anchor-id="test-it-with-nudges">Test it with nudges</h3>
+<p>Backpropagation code is easy to get wrong, and it may still seem to learn. Always compare it with the slow way, nudging one number at a time:</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>gradient_check.py</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-filename="gradient_check.py"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> nudge_slopes(X, Y, params, h<span class="op">=</span><span class="fl">1e-5</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Slow but simple: change one number, look at the loss."""</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    slopes <span class="op">=</span> []</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k, p <span class="kw">in</span> <span class="bu">enumerate</span>(params):</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        g <span class="op">=</span> np.zeros(p.size)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(p.size):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>            step <span class="op">=</span> np.zeros(p.size)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>            step[i] <span class="op">=</span> h</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            step <span class="op">=</span> step.reshape(p.shape)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>            up <span class="op">=</span> loss(X, Y, params[:k] <span class="op">+</span> [p <span class="op">+</span> step] <span class="op">+</span> params[k <span class="op">+</span> <span class="dv">1</span>:])</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>            down <span class="op">=</span> loss(X, Y, params[:k] <span class="op">+</span> [p <span class="op">-</span> step] <span class="op">+</span> params[k <span class="op">+</span> <span class="dv">1</span>:])</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>            g[i] <span class="op">=</span> (up <span class="op">-</span> down) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> h)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        slopes.append(g.reshape(p.shape))</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> slopes</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> random_params(d, m, rng):</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""d inputs, m hidden neurons, 1 output."""</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [rng.normal(size<span class="op">=</span>(d, m)), np.zeros(m), rng.normal(size<span class="op">=</span>(m, <span class="dv">1</span>)), np.zeros(<span class="dv">1</span>)]</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>X, Y <span class="op">=</span> rng.normal(size<span class="op">=</span>(<span class="dv">6</span>, <span class="dv">3</span>)), rng.normal(size<span class="op">=</span>(<span class="dv">6</span>, <span class="dv">1</span>))</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> random_params(<span class="dv">3</span>, <span class="dv">4</span>, rng)</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>pairs <span class="op">=</span> <span class="bu">zip</span>(backward(X, Y, params), nudge_slopes(X, Y, params))</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"largest difference below 1e-8:"</span>, <span class="bu">max</span>(np.<span class="bu">abs</span>(a <span class="op">-</span> b).<span class="bu">max</span>() <span class="cf">for</span> a, b <span class="kw">in</span> pairs) <span class="op">&lt;</span> <span class="fl">1e-8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>Output</strong></pre>
+</div>
+<pre class="text" data-filename="Output"><code>largest difference below 1e-8: True</code></pre>
+</div>
+</section>
+<section id="train-the-lamp-with-two-switches" class="level3">
+<h3 class="anchored" data-anchor-id="train-the-lamp-with-two-switches">Train the lamp with two switches</h3>
+<p>One straight line cannot solve this task (<a href="../../ml/deep-learning-book/lecture06-03-neurons-activations.html">XOR</a>). Now the network finds the weights itself:</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>train_xor.py</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" data-filename="train_xor.py"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.array([[<span class="fl">0.0</span>, <span class="fl">0.0</span>], [<span class="dv">0</span>, <span class="dv">1</span>], [<span class="dv">1</span>, <span class="dv">0</span>], [<span class="dv">1</span>, <span class="dv">1</span>]])</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>Y <span class="op">=</span> np.array([[<span class="fl">0.0</span>], [<span class="dv">1</span>], [<span class="dv">1</span>], [<span class="dv">0</span>]])</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> random_params(<span class="dv">2</span>, <span class="dv">8</span>, np.random.default_rng(<span class="dv">0</span>))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">501</span>):</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="kw">in</span> (<span class="dv">0</span>, <span class="dv">20</span>, <span class="dv">100</span>, <span class="dv">500</span>):</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"step </span><span class="sc">{</span>step<span class="sc">:3d}</span><span class="ss">  loss </span><span class="sc">{</span>loss(X, Y, params)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    slopes <span class="op">=</span> backward(X, Y, params)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> [p <span class="op">-</span> <span class="fl">0.1</span> <span class="op">*</span> g <span class="cf">for</span> p, g <span class="kw">in</span> <span class="bu">zip</span>(params, slopes)]     <span class="co"># one step downhill</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> forward(X, params)[<span class="dv">0</span>].ravel()</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.where(out <span class="op">&gt;</span> <span class="fl">0.5</span>, <span class="st">"on"</span>, <span class="st">"off"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>Output</strong></pre>
+</div>
+<pre class="text" data-filename="Output"><code>step   0  loss 0.2013
+step  20  loss 0.0624
+step 100  loss 0.0060
+step 500  loss 0.0000
+['off' 'on' 'on' 'off']</code></pre>
+</div>
+<p>The network learned the lamp: on when exactly one switch is up.</p>
+</section>
+</section>
+<section id="common-mistakes" class="level2">
+<h2 class="anchored" data-anchor-id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>Computing the slopes with already changed weights.</strong> Get all slopes first, then update all weights.</li>
+<li><strong>Forgetting the slope of the bend.</strong> Without <code>* (Z &gt; 0)</code>, neurons that are switched off get blame they do not deserve.</li>
+<li><strong>Shapes that do not fit.</strong> Every slope has the same shape as its weight. If it does not, a transpose is missing.</li>
+<li><strong>Starting with all weights equal to 0.</strong> Then every hidden neuron gets the same slope, or none, and they never become different. Start with small random numbers.</li>
+</ul>
+</section>
+<section id="practice-on-deep-ml" class="level2">
+<h2 class="anchored" data-anchor-id="practice-on-deep-ml">Practice on Deep-ML</h2>
+<p>Easiest first:</p>
+<ul>
+<li><a href="https://www.deep-ml.com/intuition/whos-to-blame">Who’s to blame</a>: the idea without code</li>
+<li><a href="https://www.deep-ml.com/intuition/every-input-meets-every-error">Every input meets every error</a>: why the slope is input times blame</li>
+<li><a href="https://www.deep-ml.com/math-problems/4">Backpropagation and the Chain Rule</a></li>
+<li><a href="https://www.deep-ml.com/problems/25">Single Neuron with Backpropagation</a></li>
+<li><a href="https://www.deep-ml.com/problems/1076">Backpropagation Gradients for a Dense Layer</a></li>
+</ul>
+</section>
+<section id="sources" class="level2">
+<h2 class="anchored" data-anchor-id="sources">Sources</h2>
+<ul>
+<li><a href="https://www.deeplearningbook.org/contents/mlp.html">Deep Learning, chapter 6</a>, Goodfellow, Bengio and Courville, section 6.5</li>
+<li><a href="https://www.youtube.com/watch?v=Ilg3gGewQ5U">Backpropagation, intuitively</a>, 3Blue1Brown</li>
+</ul>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script src="../../assets/title-sea.js" defer=""></script>
+<script>
+// Navbar tabs open menus rather than navigate, so announce them as buttons.
+document.querySelectorAll(".navbar .nav-link.dropdown-toggle").forEach(function (el) {
+  el.setAttribute("role", "button");
+  el.removeAttribute("href");
+  el.setAttribute("tabindex", "0");
+  el.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); el.click(); }
+  });
+});
+</script>
+<script>
+// Shared on-demand KaTeX loader. Quarto only loads KaTeX on pages that contain maths,
+// but the notation panel and the source preview need it on every study page.
+// Same pinned version as `html-math-method.url` in _quarto.yml.
+window.mjEnsureKatex = (function () {
+  "use strict";
+  var BASE = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/";
+  var pending = null;
+
+  function addStylesheet() {
+    if (document.querySelector('link[href*="katex"]')) return;
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = BASE + "katex.min.css";
+    document.head.appendChild(link);
+  }
+
+  return function ensureKatex() {
+    if (window.katex) return Promise.resolve(window.katex);
+    if (pending) return pending;
+    pending = new Promise(function (resolve, reject) {
+      addStylesheet();
+      // Like Quarto, hide an AMD loader so KaTeX attaches to window instead of registering a module.
+      var savedDefine = window.define;
+      window.define = undefined;
+      var script = document.createElement("script");
+      script.src = BASE + "katex.min.js";
+      script.onload = function () {
+        window.define = savedDefine;
+        if (window.katex) resolve(window.katex);
+        else { pending = null; reject(new Error("KaTeX loaded but did not initialise")); }
+      };
+      script.onerror = function () {
+        window.define = savedDefine;
+        pending = null;
+        reject(new Error("could not load the maths renderer"));
+      };
+      document.head.appendChild(script);
+    });
+    return pending;
+  };
+})();
+</script>
+<script>
+// Source panel for study pages.
+// Everyone gets a </> button that shows the page's Markdown/LaTeX source
+// read-only. The owner signs in once with a GitHub token that has push access
+// to this repo; then the panel becomes an editor and Save commits the .qmd to
+// main, after which CI re-renders the site. GitHub enforces who can write.
+(function () {
+  "use strict";
+
+  var REPO = "MinhBoba/MinhBoba.github.io";
+  var BRANCH = "main";
+  var TOKEN_KEY = "mj-owner-token";
+  var API_REPO = "https://api.github.com/repos/" + REPO;
+  var API_FILE = API_REPO + "/contents/";
+  var RAW_FILE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
+  var MARKED_SRC = "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js";
+  var PREVIEW_DELAY_MS = 250;
+  var toggle = null; // the button that opens the panel
+
+  if (!/\bdomain-/.test(document.body.className)) return;
+
+  // ---- Storage and paths -------------------------------------------------
+  function readToken() {
+    try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; }
+  }
+  function writeToken(value) {
+    try {
+      if (value) localStorage.setItem(TOKEN_KEY, value);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (e) { /* storage blocked: sign-in lasts this page view only */ }
+  }
+
+  function sourcePath() {
+    var path = decodeURIComponent(location.pathname).replace(/^\/+/, "");
+    if (path === "" || path.endsWith("/")) path += "index.html";
+    return path.replace(/\.html$/, ".qmd");
+  }
+
+  // ---- GitHub ------------------------------------------------------------
+  function api(url, token, options) {
+    var opts = Object.assign({}, options);
+    opts.headers = Object.assign({
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token
+    }, opts.headers);
+    return fetch(url, opts).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (!res.ok) {
+          var err = new Error(body.message || ("GitHub returned " + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function decodeBase64(b64) {
+    var bin = atob(b64.replace(/\n/g, ""));
+    return new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); }));
+  }
+  function encodeBase64(text) {
+    var bin = "";
+    new TextEncoder().encode(text).forEach(function (b) { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+
+  // Public read for visitors: no token, no API rate limit.
+  function loadPublic(path) {
+    return fetch(RAW_FILE + path, { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("source not found (" + res.status + ")");
+      return res.text().then(function (text) { return { text: text, sha: null }; });
+    });
+  }
+  // Owner read: also returns the blob sha needed to save.
+  function loadOwned(path, token) {
+    return api(API_FILE + path + "?ref=" + BRANCH, token).then(function (file) {
+      return { text: decodeBase64(file.content), sha: file.sha };
+    });
+  }
+
+  // ---- Preview -----------------------------------------------------------
+  var markedReady = null;
+  function loadMarked() {
+    if (window.marked) return Promise.resolve();
+    if (!markedReady) {
+      markedReady = new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = MARKED_SRC;
+        s.onload = resolve;
+        s.onerror = function () { markedReady = null; reject(new Error("could not load the previewer")); };
+        document.head.appendChild(s);
+      });
+    }
+    return markedReady;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function renderMath(tex, display) {
+    if (!window.katex) return escapeHtml(tex);
+    return window.katex.renderToString(tex, { displayMode: display, throwOnError: false });
+  }
+  function renderPreview(source) {
+    var stash = [];
+    function hold(html) { stash.push(html); return "@@MJMATH" + (stash.length - 1) + "@@"; }
+    var text = source
+      .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "")
+      .replace(/\{\{<\s*(\w+)[^>]*>\}\}/g, function (_, name) {
+        return hold('<div class="mj-edit-shortcode">' + escapeHtml(name) + " shortcode</div>");
+      })
+      .replace(/^:::.*$/gm, "")
+      .replace(/\$\$([\s\S]+?)\$\$/g, function (_, tex) { return "\n\n" + hold(renderMath(tex, true)) + "\n\n"; })
+      .replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*[^\s$])?)\$/g, function (_, pre, tex) {
+        return pre + hold(renderMath(tex, false));
+      });
+    return window.marked.parse(text).replace(/@@MJMATH(\d+)@@/g, function (_, i) { return stash[Number(i)]; });
+  }
+
+  // ---- Panel -------------------------------------------------------------
+  function buildPanel(path) {
+    var panel = document.createElement("div");
+    panel.className = "mj-edit-panel";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", "Source of " + path);
+    panel.innerHTML =
+      '<div class="mj-edit-bar">' +
+        '<span class="mj-edit-path"></span>' +
+        '<span class="mj-edit-status" role="status"></span>' +
+        '<button type="button" class="mj-edit-signin">Sign in to edit</button>' +
+        '<button type="button" class="mj-edit-save" disabled>Save</button>' +
+        '<button type="button" class="mj-edit-close">Close</button>' +
+        '<button type="button" class="mj-edit-signout">Sign out</button>' +
+      "</div>" +
+      '<div class="mj-edit-body">' +
+        '<textarea class="mj-edit-source" spellcheck="false" readonly aria-label="Markdown and LaTeX source">Loading…</textarea>' +
+        '<div class="mj-edit-preview" aria-label="Preview"></div>' +
+      "</div>";
+    panel.querySelector(".mj-edit-path").textContent = path;
+    return panel;
+  }
+
+  function openPanel() {
+    var path = sourcePath();
+    var panel = buildPanel(path);
+    var el = {
+      source: panel.querySelector(".mj-edit-source"),
+      preview: panel.querySelector(".mj-edit-preview"),
+      status: panel.querySelector(".mj-edit-status"),
+      save: panel.querySelector(".mj-edit-save"),
+      signin: panel.querySelector(".mj-edit-signin"),
+      signout: panel.querySelector(".mj-edit-signout")
+    };
+    var state = { sha: null, original: "", timer: null, saving: false };
+
+    document.body.appendChild(panel);
+    document.body.classList.add("mj-editing");
+    if (toggle) toggle.setAttribute("aria-pressed", "true");
+
+    function setStatus(msg, isError) {
+      el.status.textContent = msg;
+      el.status.classList.toggle("is-error", !!isError);
+    }
+    function isOwner() { return state.sha !== null; }
+    function isDirty() { return isOwner() && el.source.value !== state.original; }
+    function setMode(owner) {
+      panel.classList.toggle("is-owner", owner);
+      el.source.readOnly = !owner;
+      el.signin.hidden = owner;
+      el.save.hidden = !owner;
+      el.signout.hidden = !owner;
+    }
+    function refresh() {
+      el.save.disabled = state.saving || !isDirty();
+      if (!isOwner()) return;
+      clearTimeout(state.timer);
+      state.timer = setTimeout(function () {
+        try { el.preview.innerHTML = renderPreview(el.source.value); }
+        catch (e) { setStatus("Preview error: " + e.message, true); }
+      }, PREVIEW_DELAY_MS);
+    }
+    function show(file, owner) {
+      state.sha = owner ? file.sha : null;
+      state.original = file.text;
+      el.source.value = file.text;
+      setMode(owner);
+      setStatus(owner ? "Editing" : "Read-only");
+      refresh();
+    }
+
+    function loadAsOwner(token) {
+      setStatus("Loading…");
+      var katexReady = window.mjEnsureKatex ? window.mjEnsureKatex().catch(function () { /* preview shows raw LaTeX */ }) : null;
+      return Promise.all([loadOwned(path, token), loadMarked(), katexReady]).then(function (r) {
+        show(r[0], true);
+        el.source.focus();
+      });
+    }
+    function loadAsVisitor() {
+      return loadPublic(path).then(function (file) { show(file, false); });
+    }
+
+    function signIn() {
+      var token = window.prompt(
+        "Paste a fine-grained GitHub token with Contents: Read and write on " + REPO +
+        ".\nIt is stored only in this browser."
+      );
+      if (!token) return;
+      token = token.trim();
+      setStatus("Checking token…");
+      api(API_REPO, token).then(function (repo) {
+        if (repo.permissions && repo.permissions.push === false) {
+          throw new Error("this token cannot write to " + REPO);
+        }
+        writeToken(token);
+        return loadAsOwner(token);
+      }).catch(function (err) {
+        setStatus("Sign-in failed: " + err.message, true);
+      });
+    }
+
+    function save() {
+      if (state.saving || !isDirty()) return;
+      var sent = el.source.value; // typing can go on while this is on its way
+      state.saving = true;
+      el.save.disabled = true;
+      setStatus("Saving…");
+      api(API_FILE + path, readToken(), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: "docs: edit " + path,
+          content: encodeBase64(sent),
+          branch: BRANCH,
+          sha: state.sha
+        })
+      }).then(function (res) {
+        state.sha = res.content.sha;
+        state.original = sent;
+        setStatus("Committed " + res.commit.sha.slice(0, 7) + ". The site rebuilds in about 2 minutes.");
+      }).catch(function (err) {
+        var hint = err.status === 409 || err.status === 422 ? " The file changed on GitHub; copy your text, then close and reopen." : "";
+        setStatus("Save failed: " + err.message + hint, true);
+      }).then(function () {
+        state.saving = false;
+        el.save.disabled = !isDirty();
+      });
+    }
+
+    function close() {
+      if (isDirty() && !window.confirm("Discard unsaved changes?")) return;
+      document.removeEventListener("keydown", onKey);
+      panel.remove();
+      document.body.classList.remove("mj-editing");
+      if (toggle) { toggle.setAttribute("aria-pressed", "false"); toggle.focus(); }
+    }
+
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && isOwner()) { e.preventDefault(); save(); }
+    }
+
+    document.addEventListener("keydown", onKey);
+    el.source.addEventListener("input", refresh);
+    el.save.addEventListener("click", save);
+    el.signin.addEventListener("click", signIn);
+    panel.querySelector(".mj-edit-close").addEventListener("click", close);
+    el.signout.addEventListener("click", function () {
+      if (isDirty() && !window.confirm("Discard unsaved changes and sign out?")) return;
+      writeToken(null);
+      setStatus("Signed out");
+      loadAsVisitor().catch(function (err) { setStatus("Could not load source: " + err.message, true); });
+    });
+
+    setMode(false);
+    var token = readToken();
+    var first = token
+      ? loadAsOwner(token).catch(function (err) {
+          if (err.status === 401) writeToken(null);
+          return loadAsVisitor().then(function () {
+            setStatus("Signed out (" + err.message + "). Read-only", true);
+          });
+        })
+      : loadAsVisitor();
+    first.catch(function (err) {
+      el.source.value = "";
+      setStatus("Could not load " + path + ": " + err.message, true);
+    });
+  }
+
+  // ---- Button ------------------------------------------------------------
+  // On a tab's title it takes the round place at the right, elsewhere the line under the title.
+  function addButton() {
+    var end = document.querySelector(".tab-end");
+    var title = document.querySelector("#title-block-header h1.title") ||
+                document.querySelector("main h1");
+    if (toggle || !(end || title)) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = end ? "tab-source" : "mj-edit-toggle";
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", openPanel);
+    btn.setAttribute("aria-label", "View page source");
+    btn.title = "View source";
+    btn.textContent = "</>";
+    toggle = btn;
+    if (end) { end.insertBefore(btn, end.firstChild); return; }
+    var subtitle = document.querySelector("#title-block-header .subtitle");
+    (subtitle || title).insertAdjacentElement("afterend", btn);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton);
+  else addButton();
+})();
+</script>
+<!-- Notation reference: on Math and Machine Learning pages, a tab on the right
+     edge (bottom corner on phones) opens a panel of the notation used across the
+     notes. Edit the rows below; each first cell is TeX, rendered with KaTeX
+     (loaded on demand by _includes/katex-loader.html) the first time it opens. -->
+<button type="button" class="mj-notation-tab" aria-expanded="false" aria-controls="mj-notation" hidden="">
+  <span class="pixel-icon" aria-hidden="true"></span>
+  <span class="mj-notation-label">Notation</span>
+</button>
+<aside id="mj-notation" class="mj-notation" aria-label="Notation reference" hidden="">
+  <div class="mj-notation-head">
+    <h2>Notation</h2>
+    <button type="button" class="mj-notation-close" aria-label="Close notation">
+      <span class="pixel-icon" aria-hidden="true"></span>
+    </button>
+  </div>
+  <p class="mj-notation-status" role="status" hidden=""></p>
+  <div class="mj-notation-body">
+    <h3>Numbers and arrays</h3>
+    
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td class="mj-tex">a</td>
+<td>Scalar (italic lowercase)</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbf{x}</td>
+<td>Vector (bold lowercase), a column by default</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\mathbf{A}</td>
+<td>Matrix (bold uppercase)</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathsf{A}</td>
+<td>Tensor (sans-serif)</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">x_i</td>
+<td>Element <em>i</em> of vector <em>x</em></td>
+</tr>
+<tr class="even">
+<td class="mj-tex">A_{ij}</td>
+<td>Element in row <em>i</em>, column <em>j</em></td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\mathbf{A}_{i,:}\;\; \mathbf{A}_{:,j}</td>
+<td>Row <em>i</em>; column <em>j</em></td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbf{I}_n</td>
+<td>Identity matrix, <em>n</em> by <em>n</em></td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\mathbf{0}\;\; \mathbf{1}</td>
+<td>All-zeros, all-ones vector</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbf{e}_i</td>
+<td>Standard basis vector (1 at position <em>i</em>)</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\operatorname{diag}(\mathbf{a})</td>
+<td>Diagonal matrix with <em>a</em> on the diagonal</td>
+</tr>
+</tbody>
+</table>
+
+
+    <h3>Linear algebra</h3>
+    
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td class="mj-tex">\mathbf{A}^\top</td>
+<td>Transpose</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbf{A}^{-1}\;\; \mathbf{A}^{+}</td>
+<td>Inverse; Moore–Penrose pseudo-inverse</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\mathbf{x}^\top \mathbf{y} = \langle \mathbf{x}, \mathbf{y} \rangle</td>
+<td>Dot (inner) product</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbf{x} \mathbf{y}^\top</td>
+<td>Outer product</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\mathbf{A} \odot \mathbf{B}</td>
+<td>Element-wise (Hadamard) product</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\det(\mathbf{A})\;\; \operatorname{tr}(\mathbf{A})</td>
+<td>Determinant; trace</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\operatorname{rank}(\mathbf{A})</td>
+<td>Rank</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\|\mathbf{x}\|_2\;\; \|\mathbf{x}\|_1</td>
+<td>Euclidean norm; L1 norm</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\|\mathbf{A}\|_F</td>
+<td>Frobenius norm</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\lambda_i\;\; \mathbf{v}_i</td>
+<td>Eigenvalue; eigenvector</td>
+</tr>
+</tbody>
+</table>
+
+
+    <h3>Sets</h3>
+    
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td class="mj-tex">\mathbb{R}\;\; \mathbb{R}^n</td>
+<td>Real numbers; real <em>n</em>-vectors</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbb{R}^{m \times n}</td>
+<td>Real matrices with <em>m</em> rows, <em>n</em> columns</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\{0, 1\}\;\; \{1, \dots, n\}</td>
+<td>Discrete sets</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">[a, b]\;\; (a, b)</td>
+<td>Closed; open interval</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\mathbb{S}^n_{+}</td>
+<td>Positive semidefinite <em>n</em> by <em>n</em> matrices</td>
+</tr>
+</tbody>
+</table>
+
+
+    <h3>Calculus</h3>
+    
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td class="mj-tex">\frac{dy}{dx}\;\; \frac{\partial y}{\partial x}</td>
+<td>Derivative; partial derivative</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\nabla_{\mathbf{x}} f</td>
+<td>Gradient of <em>f</em> with respect to <em>x</em></td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\mathbf{J} = \frac{\partial \mathbf{f}}{\partial \mathbf{x}}</td>
+<td>Jacobian matrix</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\nabla^2 f = \mathbf{H}</td>
+<td>Hessian matrix</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\int f(x)\, dx</td>
+<td>Integral</td>
+</tr>
+</tbody>
+</table>
+
+
+    <h3>Probability</h3>
+    
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td class="mj-tex">P(a)\;\; p(x)</td>
+<td>Probability; density</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">x \sim P</td>
+<td><em>x</em> is drawn from <em>P</em></td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">P(a \mid b)</td>
+<td>Conditional probability</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbb{E}_{x \sim P}[f(x)]</td>
+<td>Expectation</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\operatorname{Var}(x)\;\; \operatorname{Cov}(x, y)</td>
+<td>Variance; covariance</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})</td>
+<td>Gaussian with mean μ, covariance Σ</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">D_{\mathrm{KL}}(P \,\|\, Q)</td>
+<td>KL divergence</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">H(x)</td>
+<td>Entropy</td>
+</tr>
+</tbody>
+</table>
+
+
+    <h3>Data and models</h3>
+    
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td class="mj-tex">\mathbf{x}^{(i)}\;\; y^{(i)}</td>
+<td>Input and target of example <em>i</em></td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbf{X} \in \mathbb{R}^{n \times d}</td>
+<td>Design matrix: <em>n</em> examples (rows), <em>d</em> features</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\theta\;\; \boldsymbol{\theta}</td>
+<td>Model parameters</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">h_\theta(\mathbf{x})</td>
+<td>Hypothesis (model prediction)</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">J(\theta)\;\; \mathcal{L}</td>
+<td>Cost; loss</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\alpha</td>
+<td>Learning rate</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\sigma(z) = \frac{1}{1 + e^{-z}}</td>
+<td>Logistic sigmoid</td>
+</tr>
+<tr class="even">
+<td class="mj-tex">\mathbb{1}\{\cdot\}</td>
+<td>Indicator: 1 if true, else 0</td>
+</tr>
+<tr class="odd">
+<td class="mj-tex">\log x</td>
+<td>Natural logarithm</td>
+</tr>
+</tbody>
+</table>
+
+  </div>
+</aside>
+<script>
+(function () {
+  "use strict";
+  var tab = document.querySelector(".mj-notation-tab");
+  var panel = document.getElementById("mj-notation");
+  if (!tab || !panel) return;
+  // Notation belongs with the maths: only Math and Machine Learning pages get it.
+  if (!/\bdomain-(math|ml)\b/.test(document.body.className)) { tab.remove(); panel.remove(); return; }
+  // Quarto places includes inside #quarto-content, whose stacking context
+  // sits under the fixed navbar; lift both to <body> so they layer on top.
+  document.body.appendChild(tab);
+  document.body.appendChild(panel);
+  document.body.classList.add("has-mj-notation");
+  tab.hidden = false;
+
+  var status = panel.querySelector(".mj-notation-status");
+  var rendered = false;
+
+  function showStatus(message) {
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function renderTex() {
+    if (rendered) return;
+    var ensure = window.mjEnsureKatex || function () { return Promise.reject(new Error("no loader")); };
+    ensure().then(function (katex) {
+      panel.querySelectorAll(".mj-tex").forEach(function (cell) {
+        katex.render(cell.textContent, cell, { throwOnError: false });
+      });
+      rendered = true;
+      showStatus("");
+    }).catch(function () {
+      panel.classList.add("is-raw");
+      showStatus("The maths renderer could not load, so symbols are shown as TeX source. Reload the page to try again.");
+    });
+  }
+
+  // Open state is deliberately not remembered: the panel covers the page,
+  // so each page starts closed.
+  function setOpen(open, focus) {
+    panel.hidden = !open;
+    tab.hidden = open;
+    tab.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("mj-notation-open", open);
+    if (open) renderTex();
+    if (focus) (open ? panel.querySelector(".mj-notation-close") : tab).focus();
+  }
+
+  tab.addEventListener("click", function () { setOpen(true, true); });
+  panel.querySelector(".mj-notation-close").addEventListener("click", function () { setOpen(false, true); });
+  document.addEventListener("keydown", function (e) {
+    // The source editor handles its own Escape while it is open.
+    if (e.key !== "Escape" || panel.hidden || document.body.classList.contains("mj-editing")) return;
+    setOpen(false, panel.contains(document.activeElement));
+  });
+})();
+</script>
+<!-- An easter egg at the end of every page: who made the site and how to reach them. Pulling past the
+     bottom of a page shuts it and opens this (assets/end-of-page.js). No note or link on the page may point to it.
+     To add a way to reach the owner, copy the <li> below and give it an icon in styles/end-of-page.css. -->
+<section class="end" id="about-minh" aria-labelledby="end-name">
+  <div class="end-info">
+    <div class="end-who">
+      <div class="end-logo" aria-hidden="true">
+        <img class="dark-content" src="../../assets/logo-dark.svg" alt=""><img class="light-content" src="../../assets/logo-light.svg" alt="">
+      </div>
+      <h2 class="end-name no-anchor" id="end-name" tabindex="-1">Minh</h2>
+      <p class="end-role end-fly">ML and OR researcher</p>
+      <p class="end-line end-fly">Digital notebook for learning and researches</p>
+    </div>
+    <ul class="end-contacts">
+      <li class="end-fly"><a class="end-contact" href="mailto:trankhaiminh2706@gmail.com"><span class="pixel-icon end-mail" aria-hidden="true"></span>Email <span class="end-handle">trankhaiminh2706@gmail.com</span></a></li>
+      <li class="end-fly"><a class="end-contact" href="https://github.com/MinhBoba"><span class="pixel-icon end-github" aria-hidden="true"></span>GitHub <span class="end-handle">MinhBoba</span></a></li>
+    </ul>
+  </div>
+</section>
+<script src="../../assets/end-of-page.js" defer=""></script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/minhboba\.github\.io");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="../../ml/deep-learning-book/lecture06-03-neurons-activations.html" class="pagination-link" aria-label="Neurons and Activation Functions">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Neurons and Activation Functions</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../ml/deep-learning-book/lecture08-05-optimizers.html" class="pagination-link" aria-label="Momentum, RMSProp and Adam">
+        <span class="nav-page-text">Momentum, RMSProp and Adam</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Mspace · Digital notebook for learning and researches</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

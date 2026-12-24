@@ -36,7 +36,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../math/ee364a/index.html" rel="next">
+<link href="../math/calculus/index.html" rel="next">
 <link href="../assets/favicon.svg" rel="icon" type="image/svg+xml">
 <script src="../site_libs/quarto-listing/list.min.js"></script>
 <script src="../site_libs/quarto-listing/quarto-listing.js"></script>
@@ -51,8 +51,8 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-3335fbbc708f2c3b34756c7dc7314496.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-b424c436b76f46793cee84d0097b1826.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-80663cd62d257461dbca3ab856b19fd1.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-7fba0189048668c170045551fc582c9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-554984d59f5734ee58e0c2334cb389ae.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -89,9 +89,10 @@ ul.task-list li input[type="checkbox"] {
     }
 
     const options = {
-      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-body-classes','listing-title','listing-subtitle','listing-lecture','listing-date','listing-description','listing-categories','listing-path','listing-outputHref','listing-date-modified','listing-author','listing-filename','listing-file-modified','listing-reading-time','listing-word-count','listing-problem-id','listing-set','listing-difficulty','listing-topic','listing-subtopic','listing-tab','listing-solved','listing-solved-at',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
-      
-      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-body-classes","listing-title","listing-subtitle","listing-lecture","listing-date","listing-description","listing-categories","listing-path","listing-outputHref","listing-date-modified","listing-author","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-problem-id","listing-set","listing-difficulty","listing-topic","listing-subtopic","listing-tab","listing-solved","listing-solved-at"],
+      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-body-classes','listing-title','listing-subtitle','listing-lecture','listing-route','listing-date','listing-description','listing-categories','listing-path','listing-outputHref','listing-date-modified','listing-author','listing-filename','listing-file-modified','listing-reading-time','listing-word-count','listing-problem-id','listing-set','listing-difficulty','listing-topic','listing-subtopic','listing-tab','listing-solved','listing-solved-at',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
+      page: 25,
+    pagination: { item: "<li class='page-item'><a class='page page-link' href='#'></a></li>" },
+      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-body-classes","listing-title","listing-subtitle","listing-lecture","listing-route","listing-date","listing-description","listing-categories","listing-path","listing-outputHref","listing-date-modified","listing-author","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-problem-id","listing-set","listing-difficulty","listing-topic","listing-subtopic","listing-tab","listing-solved","listing-solved-at"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
@@ -111,9 +112,9 @@ ul.task-list li input[type="checkbox"] {
     }
 
     const options = {
-      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-body-classes','listing-title','listing-subtitle','listing-lecture','listing-date','listing-description','listing-categories','listing-path','listing-outputHref','listing-date-modified','listing-author','listing-filename','listing-file-modified','listing-reading-time','listing-word-count',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
+      valueNames: ['listing-project','listing-website','listing-format','listing-execute','listing-engines','listing-language','listing-body-classes','listing-title','listing-subtitle','listing-lecture','listing-route','listing-date','listing-description','listing-categories','listing-path','listing-outputHref','listing-date-modified','listing-author','listing-filename','listing-file-modified','listing-reading-time','listing-word-count',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
       
-      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-body-classes","listing-title","listing-subtitle","listing-lecture","listing-date","listing-description","listing-categories","listing-path","listing-outputHref","listing-date-modified","listing-author","listing-filename","listing-file-modified","listing-reading-time","listing-word-count"],
+      searchColumns: ["listing-project","listing-website","listing-format","listing-execute","listing-engines","listing-language","listing-body-classes","listing-title","listing-subtitle","listing-lecture","listing-route","listing-date","listing-description","listing-categories","listing-path","listing-outputHref","listing-date-modified","listing-author","listing-filename","listing-file-modified","listing-reading-time","listing-word-count"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
@@ -535,36 +536,6 @@ window.Quarto = {
             </button> 
       </div>
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../math/ee364a/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Convex Optimization</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../math/information-theory/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Information Theory</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../math/mit1806/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Linear Algebra</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../math/mit18065/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Matrix Methods for Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../math/mit6041/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Probability</span></a>
-  </div>
-</li>
           <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../math/calculus/index.html" class="sidebar-item-text sidebar-link">
@@ -576,8 +547,195 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth2 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../math/calculus/lecture02-derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives and the Downhill Step</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/calculus/lecture08-chain-rule.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Chain Rule</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../math/calculus/lecture16-six-functions-six-rules-six.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">6 Functions, 6 Rules, 6 Theorems</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../math/ee364a/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Convex Optimization</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="false" aria-label="Toggle section: Convex Optimization">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/ee364a/lecture03-convex-functions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Convex Functions: One Valley, No Traps</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/ee364a/lecture08-duality.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lagrange Multipliers and Duality</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../math/information-theory/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Information Theory</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="false" aria-label="Toggle section: Information Theory">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/information-theory/lecture01-entropy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Entropy: The Average Surprise</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/information-theory/lecture02-kl-mutual-information.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cross-Entropy, KL Divergence and Mutual Information</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../math/mit1806/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Linear Algebra</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="false" aria-label="Toggle section: Linear Algebra">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit1806/lecture02-elimination.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Solving Linear Systems by Elimination</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit1806/lecture03-matrix-multiplication.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Dot Products and Matrix Multiplication</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit1806/lecture09-independence-rank.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Independence, Basis and Rank</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit1806/lecture16-projections-least-squares.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Projections and Least Squares</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit1806/lecture18-determinants.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Determinants: How Much a Matrix Stretches</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit1806/lecture21-eigenvalues.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Eigenvalues and Eigenvectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit1806/lecture29-svd.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The SVD: Rotate, Stretch, Rotate</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../math/mit18065/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Matrix Methods for Data</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="false" aria-label="Toggle section: Matrix Methods for Data">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit18065/lecture07-low-rank-pca.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PCA: The Best Low-Rank Picture of Data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit18065/lecture08-norms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Norms: Measuring Size and Distance</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../math/mit6041/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">Probability</span></a>
+            <button type="button" class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="false" aria-label="Toggle section: Probability">
+              <i class="bi bi-chevron-right ms-2" aria-hidden="true"></i>
+            </button> 
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit6041/lecture02-conditioning-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Conditional Probability and Bayes’ Rule</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit6041/lecture05-random-variables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Random Variables, Averages and Spread</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit6041/lecture08-normal-distribution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Continuous Variables and the Normal Curve</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit6041/lecture11-covariance-correlation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Covariance and Correlation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit6041/lecture20-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Central Limit Theorem</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit6041/lecture23-maximum-likelihood.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Maximum Likelihood</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../math/mit6041/lecture25-hypothesis-testing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hypothesis Tests: Is It Luck?</span></a>
   </div>
 </li>
       </ul>
@@ -624,14 +782,17 @@ window.Quarto = {
 </div>
 <span class="tab-line" aria-hidden="true"></span>
 <ul class="tab-facts">
-<li><svg class="pixel-art" width="24" height="20" viewbox="0 0 12 10" aria-hidden="true"><path class="art-icon" d="M0 0h5v1h-5zM7 0h5v1h-5zM0 1h1v1h-1zM4 1h4v1h-4zM11 1h1v1h-1zM0 2h1v1h-1zM5 2h2v1h-2zM11 2h1v1h-1zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM5 4h2v1h-2zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM11 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM11 6h1v1h-1zM0 7h4v1h-4zM5 7h2v1h-2zM8 7h4v1h-4zM3 8h6v1h-6zM5 9h2v1h-2z"></path></svg><span>1 lecture</span></li><li><svg class="pixel-art" width="24" height="22" viewbox="0 0 12 11" aria-hidden="true"><path class="art-icon" d="M0 0h8v1h-8zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM10 2h2v1h-2zM0 3h1v1h-1zM9 3h2v1h-2zM0 4h1v1h-1zM2 4h1v1h-1zM8 4h2v1h-2zM0 5h1v1h-1zM2 5h2v1h-2zM7 5h2v1h-2zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h2v1h-2zM6 6h2v1h-2zM10 6h1v1h-1zM0 7h1v1h-1zM4 7h3v1h-3zM10 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM10 9h1v1h-1zM0 10h11v1h-11z"></path></svg><span>11 problems solved</span></li>
-<li><svg class="pixel-art" width="24" height="20" viewbox="0 0 12 10" aria-hidden="true"><path class="art-icon" d="M2 0h1v1h-1zM9 0h1v1h-1zM0 1h12v1h-12zM0 2h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM0 3h12v1h-12zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h12v1h-12z"></path></svg><span>Latest: <a href="https://www.deep-ml.com/intuition/average-speed">Average speed</a></span></li>
+<li><svg class="pixel-art" width="24" height="20" viewbox="0 0 12 10" aria-hidden="true"><path class="art-icon" d="M0 0h5v1h-5zM7 0h5v1h-5zM0 1h1v1h-1zM4 1h4v1h-4zM11 1h1v1h-1zM0 2h1v1h-1zM5 2h2v1h-2zM11 2h1v1h-1zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM5 4h2v1h-2zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM11 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM11 6h1v1h-1zM0 7h4v1h-4zM5 7h2v1h-2zM8 7h4v1h-4zM3 8h6v1h-6zM5 9h2v1h-2z"></path></svg><span>23 lectures</span></li><li><svg class="pixel-art" width="24" height="22" viewbox="0 0 12 11" aria-hidden="true"><path class="art-icon" d="M0 0h8v1h-8zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM10 2h2v1h-2zM0 3h1v1h-1zM9 3h2v1h-2zM0 4h1v1h-1zM2 4h1v1h-1zM8 4h2v1h-2zM0 5h1v1h-1zM2 5h2v1h-2zM7 5h2v1h-2zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h2v1h-2zM6 6h2v1h-2zM10 6h1v1h-1zM0 7h1v1h-1zM4 7h3v1h-3zM10 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM10 9h1v1h-1zM0 10h11v1h-11z"></path></svg><span>12 problems solved</span></li>
+<li><svg class="pixel-art" width="24" height="20" viewbox="0 0 12 10" aria-hidden="true"><path class="art-icon" d="M2 0h1v1h-1zM9 0h1v1h-1zM0 1h12v1h-12zM0 2h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM0 3h12v1h-12zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h12v1h-12z"></path></svg><span>Latest: <a href="https://www.deep-ml.com/math-problems/12">Inverse and Rank</a></span></li>
 </ul>
 <div class="tab-end">
 
 </div>
 </header>
 <div class="listing-no-matching d-none">No matching items</div>
+<nav id="tab-head-pagination" class="listing-pagination" aria-label="Page Navigation">
+  <ul class="pagination"></ul>
+</nav>
 </div>
 <section id="lectures" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="lectures">Lectures</h2>
@@ -650,6 +811,182 @@ Page
 <tbody>
 <tr>
 <td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit1806/lecture03-matrix-multiplication.html">Dot Products and Matrix Multiplication</a> <span class="ledger-sub">Linear Algebra · Lecture 3</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit1806/lecture02-elimination.html">Solving Linear Systems by Elimination</a> <span class="ledger-sub">Linear Algebra · Lecture 2</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit1806/lecture09-independence-rank.html">Independence, Basis and Rank</a> <span class="ledger-sub">Linear Algebra · Lecture 9</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit1806/lecture18-determinants.html">Determinants: How Much a Matrix Stretches</a> <span class="ledger-sub">Linear Algebra · Lecture 18</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit18065/lecture08-norms.html">Norms: Measuring Size and Distance</a> <span class="ledger-sub">Matrix Methods · Lecture 8</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit1806/lecture16-projections-least-squares.html">Projections and Least Squares</a> <span class="ledger-sub">Linear Algebra · Lecture 16</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/calculus/lecture02-derivatives.html">Derivatives and the Downhill Step</a> <span class="ledger-sub">Calculus · Lecture 2</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/ee364a/lecture03-convex-functions.html">Convex Functions: One Valley, No Traps</a> <span class="ledger-sub">Convex Optimization · Lecture 3</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit6041/lecture05-random-variables.html">Random Variables, Averages and Spread</a> <span class="ledger-sub">Probability · Lecture 5</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit6041/lecture08-normal-distribution.html">Continuous Variables and the Normal Curve</a> <span class="ledger-sub">Probability · Lecture 8</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit6041/lecture11-covariance-correlation.html">Covariance and Correlation</a> <span class="ledger-sub">Probability · Lecture 11</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit6041/lecture20-central-limit-theorem.html">The Central Limit Theorem</a> <span class="ledger-sub">Probability · Lecture 20</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit6041/lecture23-maximum-likelihood.html">Maximum Likelihood</a> <span class="ledger-sub">Probability · Lecture 23</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit6041/lecture25-hypothesis-testing.html">Hypothesis Tests: Is It Luck?</a> <span class="ledger-sub">Probability · Lecture 25</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit6041/lecture02-conditioning-bayes.html">Conditional Probability and Bayes’ Rule</a> <span class="ledger-sub">Probability · Lecture 2</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/information-theory/lecture01-entropy.html">Entropy: The Average Surprise</a> <span class="ledger-sub">Information Theory · Lecture 1</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/information-theory/lecture02-kl-mutual-information.html">Cross-Entropy, KL Divergence and Mutual Information</a> <span class="ledger-sub">Information Theory · Lecture 2</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/ee364a/lecture08-duality.html">Lagrange Multipliers and Duality</a> <span class="ledger-sub">Convex Optimization · Lecture 8</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit1806/lecture21-eigenvalues.html">Eigenvalues and Eigenvectors</a> <span class="ledger-sub">Linear Algebra · Lecture 21</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit1806/lecture29-svd.html">The SVD: Rotate, Stretch, Rotate</a> <span class="ledger-sub">Linear Algebra · Lecture 29</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/mit18065/lecture07-low-rank-pca.html">PCA: The Best Low-Rank Picture of Data</a> <span class="ledger-sub">Matrix Methods · Lecture 7</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
+24 Dec 2026
+</td>
+<td class="ledger-page">
+<a href="../math/calculus/lecture08-chain-rule.html">The Chain Rule</a> <span class="ledger-sub">Calculus · Lecture 8</span>
+</td>
+</tr>
+<tr>
+<td class="ledger-date">
 22 Nov 2026
 </td>
 <td class="ledger-page">
@@ -664,14 +1001,14 @@ Page
 <section id="problems" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="problems">Problems</h2>
 <div id="listing-problem-set" class="quarto-listing quarto-listing-container-custom">
-<style>.problem-set:has(#level-0:checked) tbody tr:not(.level-0),.problem-set:has(#level-1:checked) tbody tr:not(.level-1),.problem-set:has(#set-0:checked) tbody tr:not(.set-0),.problem-set:has(#set-1:checked) tbody tr:not(.set-1),.problem-set:has(#topic-0:checked) tbody tr:not(.topic-0),.problem-set:has(#topic-1:checked) tbody tr:not(.topic-1){display:none}.problem-set:has(#set-0:checked):has(#topic-1:checked) .problem-empty,.problem-set:has(#level-1:checked):has(#topic-1:checked) .problem-empty,.problem-set:has(#level-1:checked):has(#set-1:checked) .problem-empty{display:block}</style>
+<style>.problem-set:has(#level-0:checked) tbody tr:not(.level-0),.problem-set:has(#level-1:checked) tbody tr:not(.level-1),.problem-set:has(#set-0:checked) tbody tr:not(.set-0),.problem-set:has(#set-1:checked) tbody tr:not(.set-1),.problem-set:has(#set-2:checked) tbody tr:not(.set-2),.problem-set:has(#topic-0:checked) tbody tr:not(.topic-0),.problem-set:has(#topic-1:checked) tbody tr:not(.topic-1){display:none}.problem-set:has(#set-0:checked):has(#topic-1:checked) .problem-empty,.problem-set:has(#set-1:checked):has(#topic-1:checked) .problem-empty,.problem-set:has(#level-0:checked):has(#set-1:checked) .problem-empty,.problem-set:has(#level-1:checked):has(#topic-1:checked) .problem-empty,.problem-set:has(#level-1:checked):has(#set-2:checked) .problem-empty{display:block}</style>
 <form class="problem-set">
 
 <div class="problem-filters">
 
 <fieldset class="chip-row"><legend>Type</legend>
 <label class="chip"><input type="radio" name="set" id="set-all" autocomplete="off" checked=""><span>All</span></label>
-<label class="chip"><input type="radio" name="set" id="set-0" autocomplete="off"><span>Coding</span></label><label class="chip"><input type="radio" name="set" id="set-1" autocomplete="off"><span>Intuition</span></label>
+<label class="chip"><input type="radio" name="set" id="set-0" autocomplete="off"><span>Coding</span></label><label class="chip"><input type="radio" name="set" id="set-1" autocomplete="off"><span>Math</span></label><label class="chip"><input type="radio" name="set" id="set-2" autocomplete="off"><span>Intuition</span></label>
 </fieldset>
 
 <fieldset class="chip-row"><legend>Difficulty</legend>
@@ -685,8 +1022,8 @@ Page
 </div>
 
 <fieldset class="topic-list"><legend>Topics</legend>
-<label class="topic"><input type="radio" name="topic" id="topic-all" autocomplete="off" checked=""><span class="topic-name">All topics</span><span class="topic-count">11</span></label>
-<label class="topic"><input type="radio" name="topic" id="topic-0" autocomplete="off"><span class="topic-name">Linear Algebra</span><span class="topic-count">6</span><span class="topic-blocks" aria-hidden="true"><i class="block-easy"></i><i class="block-easy"></i><i class="block-medium"></i><i class="block-easy"></i><i class="block-easy"></i><i class="block-easy"></i></span></label>
+<label class="topic"><input type="radio" name="topic" id="topic-all" autocomplete="off" checked=""><span class="topic-name">All topics</span><span class="topic-count">12</span></label>
+<label class="topic"><input type="radio" name="topic" id="topic-0" autocomplete="off"><span class="topic-name">Linear Algebra</span><span class="topic-count">7</span><span class="topic-blocks" aria-hidden="true"><i class="block-medium"></i><i class="block-easy"></i><i class="block-easy"></i><i class="block-medium"></i><i class="block-easy"></i><i class="block-easy"></i><i class="block-easy"></i></span></label>
 <label class="topic"><input type="radio" name="topic" id="topic-1" autocomplete="off"><span class="topic-name">Statistics</span><span class="topic-count">5</span><span class="topic-blocks" aria-hidden="true"><i class="block-easy"></i><i class="block-easy"></i><i class="block-easy"></i><i class="block-easy"></i><i class="block-easy"></i></span></label>
 
 </fieldset>
@@ -705,7 +1042,15 @@ Page
 </tr>
 </thead>
 <tbody>
-<tr class="level-0 set-1 topic-1 odd">
+<tr class="level-1 set-1 topic-0 odd">
+<td class="col-number">12</td>
+<td class="col-title"><a href="https://www.deep-ml.com/math-problems/12">Inverse and Rank</a></td>
+<td class="col-level"><span class="diff diff-medium">medium</span></td>
+<td class="col-topic">Linear Algebra</td>
+<td class="col-topic col-subtopic"></td>
+<td class="col-solved"><time datetime="2026-12-24">24 Dec 2026</time></td>
+</tr>
+<tr class="level-0 set-2 topic-1 even">
 <td class="col-number"></td>
 <td class="col-title"><a href="https://www.deep-ml.com/intuition/average-speed">Average speed</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -713,7 +1058,7 @@ Page
 <td class="col-topic col-subtopic">Typical</td>
 <td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-1 topic-1 even">
+<tr class="level-0 set-2 topic-1 odd">
 <td class="col-number"></td>
 <td class="col-title"><a href="https://www.deep-ml.com/intuition/average-growth">Average growth</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -721,7 +1066,7 @@ Page
 <td class="col-topic col-subtopic">Typical</td>
 <td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-1 topic-1 odd">
+<tr class="level-0 set-2 topic-1 even">
 <td class="col-number"></td>
 <td class="col-title"><a href="https://www.deep-ml.com/intuition/grade-calculator">Grade calculator</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -729,7 +1074,7 @@ Page
 <td class="col-topic col-subtopic">Typical</td>
 <td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-1 topic-1 even">
+<tr class="level-0 set-2 topic-1 odd">
 <td class="col-number"></td>
 <td class="col-title"><a href="https://www.deep-ml.com/intuition/the-billionaire">The billionaire</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -737,7 +1082,7 @@ Page
 <td class="col-topic col-subtopic">Typical</td>
 <td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-1 topic-1 odd">
+<tr class="level-0 set-2 topic-1 even">
 <td class="col-number"></td>
 <td class="col-title"><a href="https://www.deep-ml.com/intuition/fair-share">Fair share</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -745,7 +1090,7 @@ Page
 <td class="col-topic col-subtopic">Typical</td>
 <td class="col-solved"><time datetime="2026-12-23">23 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-0 topic-0 even">
+<tr class="level-0 set-0 topic-0 odd">
 <td class="col-number">195</td>
 <td class="col-title"><a href="https://www.deep-ml.com/problems/195">Matrix Determinant &amp; Trace</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -753,7 +1098,7 @@ Page
 <td class="col-topic col-subtopic"></td>
 <td class="col-solved"><time datetime="2026-12-22">22 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-1 topic-0 odd">
+<tr class="level-0 set-2 topic-0 even">
 <td class="col-number"></td>
 <td class="col-title"><a href="https://www.deep-ml.com/intuition/how-much-stretch">How much does it stretch?</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -761,7 +1106,7 @@ Page
 <td class="col-topic col-subtopic">Shapes in space</td>
 <td class="col-solved"><time datetime="2026-12-21">21 Dec 2026</time></td>
 </tr>
-<tr class="level-1 set-0 topic-0 even">
+<tr class="level-1 set-0 topic-0 odd">
 <td class="col-number">9</td>
 <td class="col-title"><a href="https://www.deep-ml.com/problems/9">Matrix times Matrix</a></td>
 <td class="col-level"><span class="diff diff-medium">medium</span></td>
@@ -769,7 +1114,7 @@ Page
 <td class="col-topic col-subtopic"></td>
 <td class="col-solved"><time datetime="2026-12-20">20 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-0 topic-0 odd">
+<tr class="level-0 set-0 topic-0 even">
 <td class="col-number">2</td>
 <td class="col-title"><a href="https://www.deep-ml.com/problems/2">Transpose of a Matrix</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -777,7 +1122,7 @@ Page
 <td class="col-topic col-subtopic"></td>
 <td class="col-solved"><time datetime="2026-12-20">20 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-0 topic-0 even">
+<tr class="level-0 set-0 topic-0 odd">
 <td class="col-number">1</td>
 <td class="col-title"><a href="https://www.deep-ml.com/problems/1">Matrix-Vector Dot Product</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -785,7 +1130,7 @@ Page
 <td class="col-topic col-subtopic"></td>
 <td class="col-solved"><time datetime="2026-12-20">20 Dec 2026</time></td>
 </tr>
-<tr class="level-0 set-0 topic-0 odd">
+<tr class="level-0 set-0 topic-0 even">
 <td class="col-number">83</td>
 <td class="col-title"><a href="https://www.deep-ml.com/problems/83">Dot Product Calculator</a></td>
 <td class="col-level"><span class="diff diff-easy">easy</span></td>
@@ -796,8 +1141,8 @@ Page
 </tbody>
 </table>
 
-<p class="problem-empty">Nothing solved matches these choices yet. Show all 11 to start again.</p>
-<div class="problem-foot"><p class="problem-count" role="status" data-total="11"></p><button type="reset" class="chip problem-reset"><span>Show all 11</span></button></div>
+<p class="problem-empty">Nothing solved matches these choices yet. Show all 12 to start again.</p>
+<div class="problem-foot"><p class="problem-count" role="status" data-total="12"></p><button type="reset" class="chip problem-reset"><span>Show all 12</span></button></div>
 </div>
 </form>
 <script src="../assets/problem-list.js" defer=""></script>
@@ -2071,8 +2416,8 @@ window.mjEnsureKatex = (function () {
   <div class="nav-page nav-page-previous">
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../math/ee364a/index.html" class="pagination-link" aria-label="Convex Optimization">
-        <span class="nav-page-text">Convex Optimization</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../math/calculus/index.html" class="pagination-link" aria-label="Calculus">
+        <span class="nav-page-text">Calculus</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
