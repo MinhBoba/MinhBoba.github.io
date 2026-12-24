@@ -1,0 +1,217 @@
+---
+title: "Norms: Measuring Size and Distance"
+subtitle: "Matrix Methods · Lecture 8"
+lecture: 8
+route: 14
+date: "2026-12-24"
+description: "Different ways to say how big a vector is, how far apart two are, and why one of them creates zeros."
+categories: ["Matrix Methods", Norms, Regularization]
+---
+
+{{< video https://www.youtube.com/watch?v=NcPUI7aPFhA title="Lecture 8: Norms of Vectors and Matrices (MIT 18.065)" >}}
+
+**After this page you can** compute the L1, L2, L-infinity and Frobenius norms, choose between distance and cosine similarity, and explain why L1 gives weights that are exactly zero.
+
+**Read first:** [Dot products and matrix multiplication](../mit1806/lecture03-matrix-multiplication.qmd).
+
+## The idea
+
+You go 3 blocks east and 4 blocks north. How far is that?
+
+- You walk along the streets: $3 + 4 = 7$ blocks. This is the **L1 norm**.
+- A bird flies straight: $\sqrt{3^2 + 4^2} = 5$ blocks. This is the **L2 norm**.
+- You only care about the longest part: $4$ blocks. This is the **L-infinity norm**.
+
+All three answers are right. A **norm** turns a list of numbers into one number, its size, and each norm has its own idea of "big".
+
+Why not add the numbers up? Because then 4 blocks east and 4 blocks west, $(4, -4)$, would have size 0. A size must never be cancelled by signs, so every norm removes the signs first.
+
+With a size, you also get a **distance**: subtract two vectors and measure the size of the difference. This is how a program finds "the most similar customer" or says how wrong a prediction is.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The Lp norm
+
+$$\lVert \mathbf{x} \rVert_p = \left( \sum_{i=1}^{n} \lvert x_i \rvert^p \right)^{1/p}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\lvert x_i \rvert$ | Size of number $i$ without its sign |
+| $p = 1$ | L1: add the sizes |
+| $p = 2$ | L2: square, add, take the root |
+| $p \to \infty$ | L-infinity: only the biggest $\lvert x_i \rvert$ is left |
+
+:::
+
+::: {.formula-part}
+
+### Distance
+
+$$d(\mathbf{x}, \mathbf{y}) = \lVert \mathbf{x} - \mathbf{y} \rVert_2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x} - \mathbf{y}$ | Difference, number by number |
+| $\lVert \cdot \rVert_2$ | Its length; other norms give other distances |
+
+:::
+
+::: {.formula-part}
+
+### Cosine similarity
+
+$$\cos(\mathbf{x}, \mathbf{y}) = \frac{\mathbf{x}^\top \mathbf{y}}{\lVert \mathbf{x} \rVert_2 \, \lVert \mathbf{y} \rVert_2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}^\top \mathbf{y}$ | Dot product |
+| $\lVert \mathbf{x} \rVert_2 \lVert \mathbf{y} \rVert_2$ | Removes both lengths, so only the direction counts |
+| result | 1: same direction, 0: right angle, -1: opposite |
+
+:::
+
+::: {.formula-part}
+
+### Frobenius norm of a matrix
+
+$$\lVert \mathbf{A} \rVert_F = \sqrt{\sum_{i=1}^{m} \sum_{j=1}^{n} A_{ij}^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $A_{ij}$ | Every number in the table |
+| whole formula | The L2 norm, as if the table were one long list |
+
+:::
+
+:::
+
+## Worked example
+
+**Sizes.** For $\mathbf{x} = (3, -4)$:
+
+- L1: $3 + 4 = \mathbf{7}$
+- L2: $\sqrt{9 + 16} = \mathbf{5}$
+- L-infinity: $\max(3, 4) = \mathbf{4}$
+
+**Frobenius.** For $\begin{bmatrix} 1 & 2 \\ 2 & 4 \end{bmatrix}$: $\sqrt{1 + 4 + 4 + 16} = \mathbf{5}$.
+
+**Distance or cosine?** Three customers buy coffee and tea:
+
+| Customer | Coffee | Tea |
+|:------|------:|------:|
+| Ana | 3 | 4 |
+| Ben | 6 | 8 |
+| Cam | 4 | 3 |
+
+Who is most like Ana?
+
+| Compare | Distance | Cosine |
+|:------|:-------------------|:-------------------|
+| Ana and Ben | $\sqrt{3^2 + 4^2} = \mathbf{5}$ | $\frac{18 + 32}{5 \cdot 10} = \mathbf{1}$ |
+| Ana and Cam | $\sqrt{1^2 + 1^2} = \mathbf{1.41}$ | $\frac{12 + 12}{5 \cdot 5} = \mathbf{0.96}$ |
+
+By distance it is Cam, because Cam buys about the same **amount**. By cosine it is Ben, because Ben has exactly the same **taste** and buys twice as much. Choose the one that fits your question.
+
+## Write the code
+
+### Three norms and Frobenius
+
+```{.python filename="norms.py"}
+import numpy as np
+
+def norm(x, p):
+    """Lp norm of a vector; p can be np.inf."""
+    sizes = np.abs(x)
+    if p == np.inf:
+        return sizes.max()
+    return (sizes ** p).sum() ** (1 / p)
+
+def frobenius(A):
+    """L2 norm of all numbers in the table."""
+    return np.sqrt((A ** 2).sum())
+
+x = np.array([3, -4])
+print(norm(x, 1), norm(x, 2), norm(x, np.inf))
+print(frobenius(np.array([[1, 2], [2, 4]])))
+print(np.linalg.norm(x, 1), np.linalg.norm(x), np.linalg.norm(x, np.inf))   # NumPy agrees
+```
+
+```{.text filename="Output"}
+7.0 5.0 4
+5.0
+7.0 5.0 4.0
+```
+
+### Who is most like Ana?
+
+```{.python filename="similar.py"}
+def distance(x, y):
+    return norm(x - y, 2)
+
+def cosine(x, y):
+    """Compare directions only."""
+    return x @ y / (norm(x, 2) * norm(y, 2))
+
+ana = np.array([3, 4])
+for name, other in {"Ben": np.array([6, 8]), "Cam": np.array([4, 3])}.items():
+    print(name, round(float(distance(ana, other)), 2), round(float(cosine(ana, other)), 2))
+```
+
+```{.text filename="Output"}
+Ben 5.0 1.0
+Cam 1.41 0.96
+```
+
+### Why L1 gives zeros
+
+You need 4 units of a vitamin. Pill 1 has 1 unit and pill 2 has 2 units. So the amounts must satisfy $w_1 + 2w_2 = 4$. Many mixes work. Which one is the "smallest"?
+
+```{.python filename="l1_zeros.py"}
+w1 = np.linspace(-2, 4, 61)          # try many amounts of pill 1
+w2 = (4 - w1) / 2                    # pill 2 fills the rest
+W = np.column_stack([w1, w2])        # (61, 2), every row reaches 4 units
+
+for p in (1, 2):
+    sizes = [norm(w, p) for w in W]
+    best = W[np.argmin(sizes)]
+    print(f"smallest L{p}:", best.round(2))
+```
+
+```{.text filename="Output"}
+smallest L1: [0. 2.]
+smallest L2: [0.8 1.6]
+```
+
+L1 counts pills, so it takes only the strong pill: the other weight is **exactly 0**. L2 punishes one big number more than two medium ones, so it uses a bit of both.
+
+You can see it in a drawing. All vectors with the same L1 size form a **diamond**, and its corners lie on the axes, where one weight is 0. All vectors with the same L2 size form a **circle**, which has no corners. Blow up each shape until it touches the line $w_1 + 2w_2 = 4$. The diamond touches with a corner. The circle touches at an ordinary point, where both weights are above 0.
+
+This is why models use these norms as a penalty on the weights:
+
+- **L1 penalty (lasso)** sets weak features to 0, so it also selects features.
+- **Squared L2 penalty (ridge)** makes all weights smaller, but rarely exactly 0.
+
+## Common mistakes
+
+- **Forgetting the absolute value.** The L1 norm of $(3, -4)$ is 7, not $-1$.
+- **Mixing up L2 and squared L2.** Ridge regression uses $\lVert\mathbf{w}\rVert_2^2$, without the root. For $(3, -4)$ that is 25, not 5.
+- **Measuring distance with mixed units.** If one column is income and one is age, income decides everything. Scale the columns first.
+- **Cosine with a zero vector.** Its length is 0, so you divide by 0. Handle that case first.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [As the crow flies](https://www.deep-ml.com/intuition/as-the-crow-flies): find the straight distance
+- [Shared interests](https://www.deep-ml.com/intuition/shared-interests): compare tastes, not amounts
+- [Calculate Cosine Similarity Between Vectors](https://www.deep-ml.com/problems/76)
+- [Implement Ridge Regression Loss Function](https://www.deep-ml.com/problems/43): a squared L2 penalty at work
+
+## Sources
+
+- [Lecture 8: Norms of Vectors and Matrices](https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/resources/lecture-8-norms-of-vectors-and-matrices/), Gilbert Strang, MIT 18.065
+- [Deep Learning, chapter 2](https://www.deeplearningbook.org/contents/linear_algebra.html), Goodfellow, Bengio and Courville, section 2.5

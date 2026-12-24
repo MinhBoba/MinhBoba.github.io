@@ -1,0 +1,206 @@
+---
+title: "Knowledge Distillation"
+subtitle: "Efficient ML · Lecture 9"
+lecture: 9
+route: 370
+date: "2026-12-24"
+description: "Train a small model to copy a big one, with its doubts and not only its final answers."
+categories: ["Efficient ML", Distillation, Model compression]
+---
+
+{{< video https://www.youtube.com/watch?v=Ubj3QXv4rjw title="MIT 6.5940 Fall 2024, Lecture 9: Knowledge Distillation" >}}
+
+**After this page you can** write the distillation loss, explain its temperature and its $T^2$, and train a small model from a big one.
+
+**Read first:** [Softmax and cross-entropy](../deep-learning-book/lecture06-02-softmax-cross-entropy.qmd) and [KL divergence](../../math/information-theory/lecture02-kl-mutual-information.qmd).
+
+## The idea
+
+A big model (the **teacher**) is accurate but slow. You need a small one (the **student**) for a phone. You could train the student on the normal labels. But look at what each source tells you about one photo of a husky:
+
+| Source | dog | wolf | car |
+|:------------|------:|------:|------:|
+| Label | 1 | 0 | 0 |
+| Teacher | 0.867 | 0.117 | 0.016 |
+
+The label says "dog" and nothing more. The teacher also says: "it looks a bit like a wolf, and not at all like a car". These doubts are knowledge. The student gets much more information from each photo, so it learns more from the same data.
+
+One problem: a good teacher is often very sure, for example 0.999 for dog. Then the doubts are too small to see. A higher **temperature** makes the chances softer, and the doubts become visible.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Softmax with temperature
+
+$$p_i(T) = \frac{e^{z_i / T}}{\sum_{j=1}^{K} e^{z_j / T}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $z_i$ | Score (logit) of class $i$ |
+| $T$ | Temperature. 1: normal softmax. Larger: softer chances |
+| $K$ | Number of classes |
+
+:::
+
+::: {.formula-part}
+
+### The distillation loss
+
+$$\begin{gathered}
+\mathcal{L} = \lambda \, T^2 \, \mathcal{L}_{\text{soft}} + (1 - \lambda) \, \mathcal{L}_{\text{hard}} \\[0.6em]
+\mathcal{L}_{\text{soft}} = \sum_{i=1}^{K} p_i^{\text{t}}(T) \log \frac{p_i^{\text{t}}(T)}{p_i^{\text{s}}(T)} \\[0.6em]
+\mathcal{L}_{\text{hard}} = -\log p_c^{\text{s}}(1)
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p^{\text{t}}$, $p^{\text{s}}$ | Chances of the teacher and of the student |
+| $\mathcal{L}_{\text{soft}}$ | The teacher's part. This is the KL divergence: 0 when the student copies the teacher exactly |
+| $\mathcal{L}_{\text{hard}}$ | The label's part: normal cross-entropy with the true class $c$, at temperature 1 |
+| $\lambda$ | How much we listen to the teacher, from 0 to 1. Many books write $\alpha$ |
+| $T^2$ | Keeps the teacher's part strong when $T$ is large, see below |
+
+:::
+
+:::
+
+## Worked example
+
+One photo of a dog. The teacher's scores are $(4, 2, 0)$ for dog, wolf and car. The student's scores are $(2, 0, 0)$. We take $T = 2$ and $\lambda = 0.5$.
+
+**Step 1: soft chances.** Divide the scores by 2, then softmax.
+
+| | dog | wolf | car |
+|:------------------|------:|------:|------:|
+| Teacher, $T = 1$ | 0.867 | 0.117 | 0.016 |
+| Teacher, $T = 2$ | 0.665 | 0.245 | 0.090 |
+| Student, $T = 2$ | 0.576 | 0.212 | 0.212 |
+
+The student thinks that wolf and car are equally likely. The teacher knows better: a wolf is more likely than a car. That is what the student must learn.
+
+**Step 2: teacher part.**
+
+$$0.665 \log \frac{0.665}{0.576} + 0.245 \log \frac{0.245}{0.212} + 0.090 \log \frac{0.090}{0.212} = 0.054$$
+
+Times $T^2 = 4$ gives **0.215** (with unrounded numbers).
+
+**Step 3: label part.** At temperature 1 the student gives dog $e^2 / (e^2 + 1 + 1) = 0.787$. The loss is $-\log 0.787 = \mathbf{0.240}$.
+
+**Step 4: mix.** $0.5 \cdot 0.215 + 0.5 \cdot 0.240 = \mathbf{0.227}$.
+
+## Write the code
+
+### The loss
+
+```{.python filename="distillation.py"}
+import numpy as np
+
+def softmax(Z, T=1.0):
+    """Scores -> chances. A larger T gives softer chances."""
+    Z = Z / T
+    positive = np.exp(Z - Z.max(axis=-1, keepdims=True))
+    return positive / positive.sum(axis=-1, keepdims=True)
+
+def distillation_loss(student, teacher, y, T, lam):
+    """student, teacher: (n, K) scores. y: (n,) true classes."""
+    p_t, p_s = softmax(teacher, T), softmax(student, T)
+    soft = T**2 * (p_t * np.log(p_t / p_s)).sum(axis=1)           # copy the teacher
+    hard = -np.log(softmax(student)[np.arange(len(y)), y])        # know the label
+    return soft.mean(), hard.mean(), (lam * soft + (1 - lam) * hard).mean()
+
+teacher, student = np.array([[4.0, 2, 0]]), np.array([[2.0, 0, 0]])
+print(softmax(teacher).round(3), softmax(teacher, 2).round(3), softmax(student, 2).round(3))
+soft, hard, total = distillation_loss(student, teacher, np.array([0]), T=2, lam=0.5)
+print(soft.round(3), hard.round(3), total.round(3))
+```
+
+```{.text filename="Output"}
+[[0.867 0.117 0.016]] [[0.665 0.245 0.09 ]] [[0.576 0.212 0.212]]
+0.215 0.24 0.227
+```
+
+The same numbers as by hand.
+
+### Why the T²
+
+The slope of the KL part for one student score is $\frac{1}{T}\left(p^{\text{s}}_i(T) - p^{\text{t}}_i(T)\right)$. The factor $1/T$ is small when $T$ is large. The difference in the bracket also shrinks like $1/T$, because soft chances are close to each other. Together the slope shrinks like $1/T^2$:
+
+```{.python filename="t_squared.py"}
+for T in [1, 2, 5, 10, 20]:
+    slope = (softmax(student, T) - softmax(teacher, T)) / T
+    size = np.abs(slope).max()
+    print(f"T={T:2}  slope {size:.4f}   times T^2 {size * T**2:.3f}")
+```
+
+```{.text filename="Output"}
+T= 1  slope 0.0906   times T^2 0.091
+T= 2  slope 0.0610   times T^2 0.244
+T= 5  slope 0.0149   times T^2 0.372
+T=10  slope 0.0041   times T^2 0.411
+T=20  slope 0.0011   times T^2 0.429
+```
+
+Without $T^2$, the teacher's voice almost disappears at $T = 20$. With it, the slope stays in the same range, so you can change $T$ without choosing a new $\lambda$ each time.
+
+### Does it help?
+
+A toy test. The teacher is a fixed model with 3 classes. The student sees only 12 points. We train it once with labels only ($\lambda = 0$) and once with the teacher only ($\lambda = 1$). Then we ask on 2,000 new points: how often does the student choose the same class as the teacher? We repeat this 20 times with new points and take the average.
+
+```{.python filename="train_student.py"}
+W_teacher = np.array([[2.0, -1.0, -1.0],
+                      [0.0, 2.0, -2.0]])                          # (2 features, 3 classes)
+
+def train_student(X, y, lam, T=2.0, steps=2000, lr=0.2):
+    """Gradient descent on the distillation loss for a linear student."""
+    W, Y = np.zeros((2, 3)), np.eye(3)[y]
+    p_t = softmax(X @ W_teacher, T)
+    for _ in range(steps):
+        Z = X @ W
+        soft = T * (softmax(Z, T) - p_t)                          # T^2 times (1 / T)
+        hard = softmax(Z) - Y
+        W = W - lr * X.T @ (lam * soft + (1 - lam) * hard) / len(X)
+    return W
+
+rng = np.random.default_rng(0)
+X_new = rng.normal(size=(2000, 2))
+right = (X_new @ W_teacher).argmax(axis=1)
+scores = {0.0: [], 1.0: []}
+for _ in range(20):
+    X = rng.normal(size=(12, 2))                                  # only 12 points
+    y = (X @ W_teacher).argmax(axis=1)
+    for lam in scores:
+        guess = (X_new @ train_student(X, y, lam)).argmax(axis=1)
+        scores[lam].append((guess == right).mean())
+print("labels only :", round(np.mean(scores[0.0]), 3))
+print("with teacher:", round(np.mean(scores[1.0]), 3))
+```
+
+```{.text filename="Output"}
+labels only : 0.92
+with teacher: 1.0
+```
+
+The soft answers show how far each point is from the border between two classes. A label does not. This toy is the best case: the student has the same form as the teacher, so it can copy it almost perfectly. A real student is smaller than its teacher, and the gain is smaller too.
+
+## Common mistakes
+
+- **Different temperatures.** Use the same $T$ for teacher and student in the soft part, and $T = 1$ in the label part. When the student is in use, $T$ is 1 again.
+- **Swapping the two in the KL.** The teacher comes first: it is the target. In PyTorch, `kl_div` wants the **log** chances of the student first, then the chances of the teacher.
+- **Training the teacher too.** Its scores are fixed numbers. In PyTorch, calculate them under `torch.no_grad()`.
+- **Copying a bad teacher.** The student also learns the teacher's mistakes. The label part helps a little against that.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Learn from the teacher’s doubts](https://www.deep-ml.com/intuition/learn-from-the-teachers-doubts): see what the doubts tell you
+- [Knowledge Distillation Loss](https://www.deep-ml.com/problems/227)
+
+## Sources
+
+- [Lecture 9: Knowledge Distillation](https://www.youtube.com/watch?v=Ubj3QXv4rjw), MIT 6.5940, Fall 2024
+- [Course page with slides](https://hanlab.mit.edu/courses/2024-fall-65940)
+- [Distilling the Knowledge in a Neural Network](https://arxiv.org/abs/1503.02531), Hinton, Vinyals and Dean, 2015

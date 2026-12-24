@@ -1,0 +1,222 @@
+---
+title: "Normalization and Dropout"
+subtitle: "Deep Learning Systems · Lecture 9"
+lecture: 9
+route: 290
+date: "2026-12-24"
+description: "Keep the numbers in a network at a healthy size, and stop neurons from depending on each other too much."
+categories: ["Deep Learning Systems", Normalization, Regularization]
+---
+
+{{< video https://www.youtube.com/watch?v=ky7qiKyZmnE title="CMU 10-414 Lecture 9: Normalization and Regularization" >}}
+
+**After this page you can** write batch norm, layer norm and dropout in NumPy, choose the right axis, and say what changes between training and use.
+
+**Read first:** [Initialization](lecture06-initialization.qmd), which gives the signal a good size at the start. Normalization keeps it there.
+
+## The idea
+
+Three students take three tests. The quiz has 5 points, the homework 10, the final 15.
+
+| | Quiz | Homework | Final |
+|:------|------:|------:|------:|
+| Ana | 1 | 2 | 3 |
+| Ben | 3 | 6 | 9 |
+| Chi | 5 | 10 | 15 |
+
+The columns have different sizes, so you cannot compare a 5 in the quiz with a 5 in the final. The fix is to **normalize**: subtract the average, then divide by the spread. But which average?
+
+- **Batch norm** goes down each column. It compares a student with the other students in the same test.
+- **Layer norm** goes along each row. It compares a student's test with that student's other tests.
+
+In a network, rows are examples and columns are features (neurons). Batch norm has a weak point: Ana's result changes when Ben changes. Layer norm looks at one row only, so the neighbours do not matter. Transformers use layer norm or a close relative of it.
+
+**Dropout** solves another problem. Imagine a team where random members stay at home each day. Nobody can depend on one star, so everybody learns to be useful. Dropout does this to neurons: during training it switches off a random part of them.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Normalize, then scale and shift
+
+$$\begin{gathered}
+\hat{x}_{ij} = \frac{x_{ij} - \mu}{\sqrt{\sigma^2 + \epsilon}} \\[0.6em]
+y_{ij} = \gamma_j \hat{x}_{ij} + \beta_j
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_{ij}$ | Example $i$, feature $j$ |
+| $\mu$, $\sigma^2$ | Mean and variance. Batch norm: of column $j$. Layer norm: of row $i$ |
+| $\epsilon$ | A tiny number such as $10^{-5}$, so we never divide by 0 |
+| $\gamma_j$, $\beta_j$ | Learned scale and shift; they start at 1 and 0 |
+
+The scale and shift let the network choose another size if that works better.
+
+:::
+
+::: {.formula-part}
+
+### Inverted dropout
+
+$$\begin{gathered}
+y_i = \frac{m_i \, x_i}{1 - p} \\[0.6em]
+P(m_i = 1) = 1 - p
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p$ | Chance to switch a neuron off, for example 0.5 |
+| $m_i$ | The mask: 1 keeps neuron $i$, 0 switches it off |
+| $\frac{1}{1-p}$ | Makes the others bigger, so the average stays the same |
+
+"Inverted" means that we correct the size during training. Then there is nothing to do later.
+
+:::
+
+:::
+
+## Worked example
+
+**Batch norm, quiz column** (1, 3, 5). The mean is 3. The variance is $\frac{(1-3)^2 + (3-3)^2 + (5-3)^2}{3} = 2.667$, so the spread is $\sqrt{2.667} = 1.633$. The column becomes $\mathbf{-1.225, \; 0, \; 1.225}$.
+
+**Layer norm, Ana's row** (1, 2, 3). The mean is 2, the variance is $\frac{1 + 0 + 1}{3} = 0.667$, the spread is 0.816. The row becomes $\mathbf{-1.225, \; 0, \; 1.225}$.
+
+**Dropout** with $p = 0.5$ on the numbers (2, 4, 6, 8) and the mask (1, 0, 0, 1): the numbers that stay are divided by 0.5, which gives $\mathbf{4, \; 0, \; 0, \; 16}$.
+
+## Write the code
+
+### One function, two axes
+
+```{.python filename="normalize.py"}
+import numpy as np
+
+def normalize(X, axis, eps=1e-5):
+    """Subtract the mean and divide by the spread along one axis."""
+    mean = X.mean(axis=axis, keepdims=True)
+    var = X.var(axis=axis, keepdims=True)       # divides by n
+    return (X - mean) / np.sqrt(var + eps)
+
+X = np.array([[1.0, 2.0, 3.0],                  # Ana
+              [3.0, 6.0, 9.0],                  # Ben
+              [5.0, 10.0, 15.0]])               # Chi
+print("batch norm\n", normalize(X, axis=0).round(3))
+print("layer norm\n", normalize(X, axis=1).round(3))
+```
+
+```{.text filename="Output"}
+batch norm
+ [[-1.225 -1.225 -1.225]
+ [ 0.     0.     0.   ]
+ [ 1.225  1.225  1.225]]
+layer norm
+ [[-1.225  0.     1.225]
+ [-1.225  0.     1.225]
+ [-1.225  0.     1.225]]
+```
+
+After batch norm, every **column** is the same: Ana is low in all tests, Chi is high. After layer norm, every **row** is the same: for each student the quiz has the smallest number and the final the largest, because the tests have different sizes. The same data, but two different questions.
+
+### Does a neighbour matter?
+
+Change only Chi's row and look at Ana's:
+
+```{.python filename="neighbours.py"}
+X2 = X.copy()
+X2[2] = [50.0, 0.0, 15.0]                       # only Chi changes
+print("batch norm, Ana:", normalize(X, 0)[0].round(2), "->", normalize(X2, 0)[0].round(2))
+print("layer norm, Ana:", normalize(X, 1)[0].round(2), "->", normalize(X2, 1)[0].round(2))
+```
+
+```{.text filename="Output"}
+batch norm, Ana: [-1.22 -1.22 -1.22] -> [-0.75 -0.27 -1.22]
+layer norm, Ana: [-1.22  0.    1.22] -> [-1.22  0.    1.22]
+```
+
+### Batch norm needs a memory
+
+When the trained model is in use, there may be only one example. A column with one number has no spread. So during training, batch norm keeps a slow average of the means and variances, and uses it later.
+
+```{.python filename="batch_norm.py"}
+def batch_norm(X, gamma, beta, memory, training, keep=0.9, eps=1e-5):
+    """X: (n, d). memory: (mean, var), each (d,). Returns the output and the new memory."""
+    if training:
+        mean, var = X.mean(axis=0), X.var(axis=0)
+        memory = (keep * memory[0] + (1 - keep) * mean,
+                  keep * memory[1] + (1 - keep) * var)
+    else:
+        mean, var = memory                      # no look at the neighbours
+    X_hat = (X - mean) / np.sqrt(var + eps)
+    return gamma * X_hat + beta, memory
+
+rng = np.random.default_rng(0)
+gamma, beta = np.ones(3), np.zeros(3)
+memory = (np.zeros(3), np.ones(3))
+for _ in range(200):                            # 200 training batches of 32 rows
+    batch = rng.normal([3, 6, 9], [1, 2, 3], size=(32, 3))
+    _, memory = batch_norm(batch, gamma, beta, memory, training=True)
+
+one_row = np.array([[4.0, 8.0, 12.0]])          # each number is 1 spread above its mean
+out, _ = batch_norm(one_row, gamma, beta, memory, training=False)
+print("remembered mean", memory[0].round(1))
+print("one example    ", out.round(1))
+```
+
+```{.text filename="Output"}
+remembered mean [3.  5.9 9.2]
+one example     [[1.  1.1 1. ]]
+```
+
+The memory is close to the true means 3, 6 and 9, and one single row gives a sensible answer near 1.
+
+### Dropout
+
+```{.python filename="dropout.py"}
+def dropout(x, p, rng, training=True):
+    """Switch off each number with chance p. Do nothing when the model is in use."""
+    if not training:
+        return x
+    mask = rng.random(x.shape) >= p             # True = keep
+    return x * mask / (1 - p)
+
+x = np.array([2.0, 4.0, 6.0, 8.0])
+print(x * np.array([1, 0, 0, 1]) / 0.5)         # the mask of the worked example
+copies = np.tile(x, (200_000, 1))               # the same row 200,000 times
+print(dropout(copies, 0.5, rng).mean(axis=0).round(1))   # average over all masks
+print(dropout(x, 0.5, rng, training=False))
+```
+
+```{.text filename="Output"}
+[ 4.  0.  0. 16.]
+[2. 4. 6. 8.]
+[2. 4. 6. 8.]
+```
+
+The average over many masks is the input again. That is why nothing needs a correction later.
+
+## Common mistakes
+
+- **Wrong axis.** With one example per row, batch norm uses `axis=0` and layer norm uses `axis=1` (or `axis=-1`). Print one column and one row, and look for mean 0.
+- **Forgetting to switch to "in use" mode.** Dropout would still switch neurons off, and batch norm would still look at the neighbours. In PyTorch, call `model.eval()`.
+- **Batch norm with very small batches.** The mean of 2 rows is mostly luck. Use layer norm there.
+- **Leaving out $\frac{1}{1-p}$.** Then the numbers are bigger in use than they were in training.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Don’t depend on the neighbours](https://www.deep-ml.com/intuition/dont-depend-on-neighbours): row or column?
+- [Random no-shows](https://www.deep-ml.com/intuition/random-no-shows): the idea of dropout
+- [Dropout Layer](https://www.deep-ml.com/problems/151)
+- [Implement Layer Normalization for Sequence Data](https://www.deep-ml.com/problems/109)
+- [Implement Batch Normalization for BCHW Input](https://www.deep-ml.com/problems/115): the same idea for images
+
+## Sources
+
+- [Lecture 9: Normalization and Regularization](https://www.youtube.com/watch?v=ky7qiKyZmnE), CMU 10-414 Deep Learning Systems
+- [Course page with slides](https://dlsyscourse.org/lectures/)
+- [Batch Normalization](https://arxiv.org/abs/1502.03167), Ioffe and Szegedy, 2015
+- [Layer Normalization](https://arxiv.org/abs/1607.06450), Ba, Kiros and Hinton, 2016
+- [Dropout](https://jmlr.org/papers/v15/srivastava14a.html), Srivastava and others, 2014

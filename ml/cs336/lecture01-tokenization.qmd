@@ -1,0 +1,210 @@
+---
+title: "Tokenization with Byte Pair Encoding"
+subtitle: "LLMs · Lecture 1"
+lecture: 1
+route: 380
+date: "2026-12-24"
+description: "Cut text into useful pieces by joining the most common pair again and again."
+categories: ["LLMs", Tokenization]
+---
+
+{{< video https://www.youtube.com/watch?v=SQ3fZ1sAqXI title="Stanford CS336 Spring 2025, Lecture 1: Overview and Tokenization" >}}
+
+**After this page you can** train a small tokenizer on a text, turn new text into numbers with it, and turn the numbers back into text.
+
+## The idea
+
+A language model works with numbers, so the text must be cut into pieces, and each piece needs a number. Which pieces?
+
+- **Words?** There are too many, and new ones appear every day. A model with a fixed list of words cannot read "bananaphone".
+- **Letters?** The list is short, and every word can be written. But the text becomes very long, and the model must work for every single letter.
+
+**Byte pair encoding (BPE)** finds a middle way. Start with single letters. Then look for the pair of neighbours that appears most often, and glue it together into one new piece. Repeat. Common words end up as one or two pieces, and rare words are still possible, letter by letter.
+
+One of these pieces is called a **token**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Which pair to join next
+
+$$(a^*, b^*) = \underset{(a, b)}{\operatorname{argmax}} \; \sum_{i=1}^{n-1} \mathbb{1}\{t_i = a, \; t_{i+1} = b\}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t_1, \dots, t_n$ | The text as a list of tokens |
+| $\mathbb{1}\{\cdot\}$ | 1 if the pair $(a, b)$ is at place $i$, else 0 |
+| $\sum$ | How often the pair appears |
+| argmax | Take the pair with the largest count |
+
+:::
+
+::: {.formula-part}
+
+### How much shorter is the text?
+
+$$\text{compression} = \frac{\text{number of bytes}}{\text{number of tokens}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| Byte | A number from 0 to 255. A simple English letter is one byte |
+| Compression | 1 at the start. It grows with every merge |
+
+:::
+
+:::
+
+## Worked example
+
+The text is `banana banana bandana`: 21 characters. I write the space as `_`.
+
+**Merge 1.** Count all neighbours:
+
+| Pair | b a | a n | n a | a _ | _ b | n d | d a |
+|:------|--:|--:|--:|--:|--:|--:|--:|
+| Count | 3 | **6** | 5 | 2 | 2 | 1 | 1 |
+
+"a n" wins, so `an` becomes one token:
+
+`b an an a _ b an an a _ b an d an a` (15 tokens)
+
+**Merge 2.** Now "b an" and "an a" both appear 3 times. For a tie we take the pair that comes first in the text: `ban`.
+
+`ban an a _ ban an a _ ban d an a` (12 tokens)
+
+**Merge 3.** "an a" appears 3 times: `ana`.
+
+`ban ana _ ban ana _ ban d ana` (9 tokens)
+
+Three merges took us from 21 tokens to **9**. The compression is $21 / 9 = \mathbf{2.33}$.
+
+Now a new word that was not in the text: `bananas`. Use the same merges in the same order, and you get `ban ana s`. Nothing is unknown.
+
+## Write the code
+
+### Train
+
+Computers store text as **bytes**, numbers from 0 to 255. So the first 256 token numbers are taken, and the first new token gets number 256.
+
+```{.python filename="train.py"}
+from collections import Counter
+
+def count_pairs(ids):
+    """How often each pair of neighbours appears."""
+    return Counter(zip(ids, ids[1:]))
+
+def merge(ids, pair, new_id):
+    """Replace every `pair` in the list with `new_id`."""
+    out, i = [], 0
+    while i < len(ids):
+        if tuple(ids[i:i + 2]) == pair:
+            out.append(new_id)
+            i += 2                                 # jump over both parts
+        else:
+            out.append(ids[i])
+            i += 1
+    return out
+
+def train(text, num_merges):
+    """Learn the merges, most common pair first."""
+    ids, merges = list(text.encode("utf-8")), {}
+    for new_id in range(256, 256 + num_merges):
+        pair, count = count_pairs(ids).most_common(1)[0]   # first seen wins a tie
+        ids = merge(ids, pair, new_id)
+        merges[pair] = new_id
+        print(new_id, pair, "seen", count, "times ->", len(ids), "tokens")
+    return merges
+
+merges = train("banana banana bandana", 3)
+```
+
+```{.text filename="Output"}
+256 (97, 110) seen 6 times -> 15 tokens
+257 (98, 256) seen 3 times -> 12 tokens
+258 (256, 97) seen 3 times -> 9 tokens
+```
+
+The counts 6, 3, 3 and the lengths 15, 12, 9 match the example. The number 97 is "a", 98 is "b" and 110 is "n". The pair `(98, 256)` means "b" plus the new token `an`.
+
+### Decode: numbers to text
+
+Write down which bytes each token stands for, then join them.
+
+```{.python filename="decode.py"}
+def token_bytes(merges):
+    """Token number -> the bytes it stands for."""
+    table = {i: bytes([i]) for i in range(256)}
+    for (a, b), new_id in merges.items():          # in the order they were learned
+        table[new_id] = table[a] + table[b]
+    return table
+
+table = token_bytes(merges)
+
+def decode(ids):
+    return b"".join(table[i] for i in ids).decode("utf-8", errors="replace")
+
+print(table[256], table[257], table[258])
+print(decode([257, 258]))
+```
+
+```{.text filename="Output"}
+b'an' b'ban' b'ana'
+banana
+```
+
+The small `b` before the quotes is Python's sign for bytes.
+
+### Encode: new text to numbers
+
+Use the merges in the order in which they were learned. The oldest merge has the smallest number, so look for that one first.
+
+```{.python filename="encode.py"}
+def encode(text, merges):
+    """Text -> token numbers."""
+    ids = list(text.encode("utf-8"))
+    while len(ids) > 1:
+        pair = min(count_pairs(ids), key=lambda p: merges.get(p, float("inf")))
+        if pair not in merges:                     # nothing left to join
+            break
+        ids = merge(ids, pair, merges[pair])
+    return ids
+
+for text in ["bananas", "band", "café"]:
+    ids = encode(text, merges)
+    print(text, ids, [table[i] for i in ids], decode(ids) == text)
+```
+
+```{.text filename="Output"}
+bananas [257, 258, 115] [b'ban', b'ana', b's'] True
+band [257, 100] [b'ban', b'd'] True
+café [99, 97, 102, 195, 169] [b'c', b'a', b'f', b'\xc3', b'\xa9'] True
+```
+
+"bananas" becomes three tokens, as we found by hand. The word "café" was never in the training text, but it still works. The letter "é" needs two bytes, so it becomes two tokens.
+
+Real tokenizers do the same with much more text and tens of thousands of merges. They also split the text into words and signs first, so that a token does not run over several words. The space usually belongs to the next word: "dog" and " dog" are two different tokens.
+
+## Common mistakes
+
+- **Encoding with the longest piece first.** Use the merges in the order they were learned. Another order gives other tokens, and the model never saw those.
+- **Counting again during encoding.** Training counts pairs. Encoding only looks up the list of merges.
+- **Decoding tokens one by one.** One token can be half of a letter such as "é". Join all the bytes first, then decode.
+- **Thinking the model sees letters.** It sees numbers such as 257 and 258. This is one reason why language models can fail to count the letters in a word.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Merge the most common pair](https://www.deep-ml.com/intuition/merge-common-pair): do the merges by hand
+- [Byte Pair Encoding (BPE) Tokenizer](https://www.deep-ml.com/problems/380): train
+- [BPE Decode Token IDs to Text](https://www.deep-ml.com/problems/951)
+- [BPE Encode Text Using Merge Table](https://www.deep-ml.com/problems/950)
+
+## Sources
+
+- [Lecture 1: Overview and Tokenization](https://www.youtube.com/watch?v=SQ3fZ1sAqXI), Stanford CS336, Spring 2025
+- [Course page with the lecture code](https://cs336.stanford.edu/spring2025/)
+- [Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909), Sennrich, Haddow and Birch, 2016: BPE for translation models

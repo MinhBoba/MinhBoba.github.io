@@ -1,0 +1,287 @@
+---
+title: "Overfitting: Splits, Cross-Validation and Ridge"
+subtitle: "Classical ML · Lecture 8"
+lecture: 8
+route: 50
+date: "2026-12-24"
+description: "Catch a model that memorises, calm it down with ridge, and choose the settings without cheating."
+categories: ["Classical ML", Regularization, Model selection]
+---
+
+{{< video https://www.youtube.com/watch?v=EuBBz3bI-aA title="StatQuest: Machine Learning Fundamentals, Bias and Variance" >}}
+
+Full lecture: [CS229 Lecture 8 on YouTube](https://www.youtube.com/watch?v=rjbkWSTjHzM) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
+
+**After this page you can** split data the right way, see overfitting in two numbers, and write ridge regression and k-fold cross-validation in NumPy.
+
+**Read first:** [Linear regression](lecture02-linear-regression.qmd).
+
+## The idea
+
+A student gets last year's exam and learns every answer by heart. On the same exam the student scores 100%. On a new exam, 40%. The student memorised and did not learn.
+
+Models do this too. It is called **overfitting**: small error on the data it has seen, large error on new data. You cannot see it if you test on the training data. So cut the data into three parts:
+
+| Part | Used for | Like |
+|:-----------|:----------------------------|:----------------|
+| Training set | Fit the weights | Homework |
+| Validation set | Choose settings, such as how flexible the model is | Practice exam |
+| Test set | One final score, at the very end | Real exam |
+
+Our story: a bakery wants to predict its sales from the time of day. It has 15 notes, each with a time and the sales at that time. A straight line is too stiff for the real pattern. A very bendy curve can pass close to every point, even the lucky and unlucky ones, and it goes wild in between.
+
+**Ridge** keeps the bendy curve but makes large weights expensive. The curve may still bend, but only when the data gives a strong reason.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Where the error comes from
+
+$$\text{expected error} = \text{bias}^2 + \text{variance} + \text{noise}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\text{expected error}$ | Average squared error on new data, over many training sets |
+| $\text{bias}$ | How far the average guess is from the truth. High when the model is too stiff |
+| $\text{variance}$ | How much the model changes when the training set changes. High when it is too bendy |
+| $\text{noise}$ | Luck in the data; no model can remove it |
+
+:::
+
+::: {.formula-part}
+
+### Ridge loss
+
+$$J(\mathbf{w}) = \sum_{i=1}^{n} \left( \mathbf{w}^\top \mathbf{x}^{(i)} - y^{(i)} \right)^2 + \lambda \sum_{j=1}^{d} w_j^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| First sum | Squared errors, as in linear regression |
+| $\lambda$ | Price of large weights; 0 means no price |
+| $\sum_{j=1}^{d} w_j^2$ | Size of the weights. It starts at $j = 1$, so the intercept $w_0$ is free |
+
+:::
+
+::: {.formula-part}
+
+### Ridge solution
+
+$$\mathbf{w} = \left( \mathbf{X}^\top \mathbf{X} + \lambda \mathbf{D} \right)^{-1} \mathbf{X}^\top \mathbf{y}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}$ | One row per example, first column all ones |
+| $\mathbf{D}$ | Identity matrix with a 0 in the first place, so the intercept is not shrunk |
+| $\lambda \mathbf{D}$ | The only change from the normal equations |
+
+:::
+
+::: {.formula-part}
+
+### K-fold cross-validation
+
+$$\text{CV}(\lambda) = \frac{1}{K} \sum_{k=1}^{K} \text{MSE}_k(\lambda)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $K$ | Number of equal parts (folds), often 5 or 10 |
+| $\text{MSE}_k$ | Mean squared error on fold $k$, by a model trained on all the other folds |
+| $\text{CV}(\lambda)$ | Average score of this $\lambda$; pick the smallest |
+
+:::
+
+:::
+
+## Worked example
+
+One weight, no intercept: the guess is $w x$. Three training points and one validation point:
+
+| | $x$ | $y$ |
+|:------|---:|---:|
+| training | -1 | -3 |
+| training | 0 | 0 |
+| training | 1 | 3 |
+| validation | 2 | 4 |
+
+With one weight, the ridge solution is one division: $w = \dfrac{\sum_i x^{(i)} y^{(i)}}{\sum_i (x^{(i)})^2 + \lambda} = \dfrac{6}{2 + \lambda}$.
+
+| $\lambda$ | $w$ | Training errors | Training sum of squares | Validation guess $2w$ | Validation error squared |
+|---:|---:|:------|---:|---:|---:|
+| 0 | 6 / 2 = **3** | 0, 0, 0 | **0** | 6 | $(6-4)^2 = \mathbf{4}$ |
+| 1 | 6 / 3 = **2** | 1, 0, -1 | **2** | 4 | $(4-4)^2 = \mathbf{0}$ |
+| 4 | 6 / 6 = **1** | 2, 0, -2 | **8** | 2 | $(2-4)^2 = \mathbf{4}$ |
+
+Training error says $\lambda = 0$ is best, and it always will: a price on the weights can never lower the training error. Validation says $\lambda = 1$. That is why you choose settings on data the model has not seen.
+
+## Write the code
+
+### Ridge in three lines
+
+The columns are $1, x, x^2, \dots$, so a linear model can draw a curve:
+
+```{.python filename="ridge.py"}
+import numpy as np
+
+def powers(x, degree):
+    """(n,) -> (n, degree + 1): columns 1, x, x^2, ..."""
+    return np.stack([x ** k for k in range(degree + 1)], axis=1)
+
+def ridge(X, y, lam):
+    """Best weights when large weights cost lam; column 0 must be ones."""
+    D = np.eye(X.shape[1])
+    D[0, 0] = 0                          # do not shrink the intercept
+    return np.linalg.solve(X.T @ X + lam * D, X.T @ y)
+
+def mse(X, y, w):
+    """Mean squared error."""
+    return np.mean((X @ w - y) ** 2)
+
+x_small, y_small = np.array([-1.0, 0.0, 1.0]), np.array([-3.0, 0.0, 3.0])
+for lam in [0, 1, 4]:
+    print(lam, ridge(powers(x_small, 1), y_small, lam).round(3))
+```
+
+```{.text filename="Output"}
+0 [0. 3.]
+1 [0. 2.]
+4 [0. 1.]
+```
+
+The second number is $w$: 3, 2, 1, as in the table. The first is the intercept, 0 here because the points are centred on 0.
+
+### See the overfitting
+
+Now the bakery. We invent the data, so we know the true pattern. Time runs from -1 (opening) to 1 (closing).
+
+```{.python filename="overfitting.py"}
+rng = np.random.default_rng(1)
+
+def true_sales(x):
+    return 20 + 10 * np.sin(3 * x)
+
+def make_notes(n):
+    """n random times with noisy sales."""
+    x = rng.uniform(-1, 1, n)
+    return x, true_sales(x) + rng.normal(0, 3, n)
+
+x_train, y_train = make_notes(15)
+x_val, y_val = make_notes(20)
+x_test, y_test = make_notes(100)        # locked away until the end
+
+print("degree  train  validation")
+for degree in [1, 3, 6, 10]:
+    w = ridge(powers(x_train, degree), y_train, 0)
+    print(f"{degree:6d} {mse(powers(x_train, degree), y_train, w):6.1f}"
+          f" {mse(powers(x_val, degree), y_val, w):11.1f}")
+```
+
+```{.text filename="Output"}
+degree  train  validation
+     1   13.9        17.7
+     3    4.1         8.3
+     6    2.5         7.1
+    10    1.6       212.5
+```
+
+Read it from top to bottom:
+
+- **Degree 1** is bad on both sets. The line is too stiff. This is **underfitting**.
+- **Degrees 3 and 6** are good on both.
+- **Degree 10** has the smallest training error and a terrible validation error. The curve follows the luck in 15 notes. This is **overfitting**.
+
+### Choose lambda with 5 folds
+
+One small validation set can be lucky. K-fold uses every example for validation once:
+
+```{.python filename="k_fold.py"}
+def k_fold_mse(X, y, lam, k=5):
+    """Average validation error over k folds."""
+    order = np.random.default_rng(0).permutation(len(y))   # shuffle first
+    errors = []
+    for fold in np.array_split(order, k):
+        rest = np.setdiff1d(order, fold)                   # all other examples
+        w = ridge(X[rest], y[rest], lam)
+        errors.append(mse(X[fold], y[fold], w))
+    return np.mean(errors)
+
+X_dev = powers(np.concatenate([x_train, x_val]), 10)       # 35 notes, no test data
+y_dev = np.concatenate([y_train, y_val])
+X_test = powers(x_test, 10)
+
+lams = [0, 0.001, 0.01, 0.1, 1, 10]
+scores = [k_fold_mse(X_dev, y_dev, lam) for lam in lams]
+for lam, score in zip(lams, scores):
+    print(f"{lam:6} {score:8.1f}")
+
+best = lams[int(np.argmin(scores))]
+print("best lambda:", best)
+print("test, lambda 0:   ", round(mse(X_test, y_test, ridge(X_dev, y_dev, 0)), 1))
+print("test, best lambda:", round(mse(X_test, y_test, ridge(X_dev, y_dev, best)), 1))
+```
+
+```{.text filename="Output"}
+     0      8.4
+ 0.001      6.3
+  0.01      6.6
+   0.1      8.6
+     1     13.2
+    10     26.8
+best lambda: 0.001
+test, lambda 0:    47.2
+test, best lambda: 12.9
+```
+
+Here we keep the very bendy curve of degree 10. With more notes it is less wild than before, and a small price, $\lambda = 0.001$, helps further. After choosing, we train once more on all 35 notes and open the test set. The error falls from 47.2 to 12.9. The noise alone gives about $3^2 = 9$, so there is little left to gain.
+
+### Measure bias and variance
+
+Because we invented the pattern, we can collect 300 fresh training sets and look at the guess for one time of day, $x = 0.5$:
+
+```{.python filename="bias_variance.py"}
+point = np.array([0.5])
+for degree in [1, 3, 9]:
+    guesses = []
+    for _ in range(300):
+        x, y = make_notes(15)
+        guesses.append((powers(point, degree) @ ridge(powers(x, degree), y, 0))[0])
+    bias = np.mean(guesses) - true_sales(0.5)
+    print(f"degree {degree}: bias {bias:5.1f}, spread {np.std(guesses):5.1f}")
+```
+
+```{.text filename="Output"}
+degree 1: bias  -4.6, spread   1.9
+degree 3: bias  -0.1, spread   1.6
+degree 9: bias  -0.7, spread  56.4
+```
+
+- Degree 1 is wrong by 4.6 on average, but it hardly changes between training sets: **high bias, low variance**.
+- Degree 9 is almost right on average, but a single model can be wrong by 50 or more: **low bias, high variance**.
+- Degree 3 is low on both. More data or a larger $\lambda$ also lowers variance.
+
+## Common mistakes
+
+- **Choosing settings on the test set.** Then the test score is no longer honest. Use validation or k-fold, and open the test set once.
+- **Preparing the data before the split.** If you compute the mean on all the data, the validation part leaks into training. Compute it on the training part only.
+- **Forgetting to rescale the features.** Ridge charges by the size of the weight, and a weight in metres is 1,000 times smaller than the same weight in kilometres. Bring features to the same scale first.
+- **Mixing up two versions of $\lambda$.** Some books put the **mean** of the squared errors in the loss. Their $\lambda$ is ours divided by $n$.
+
+**Lasso** is a close relative: it uses $\sum_j \lvert w_j \rvert$ as the price. It can set weights to exactly 0, which ridge almost never does. [Norms](../../math/mit18065/lecture08-norms.qmd) shows why.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Grading its own homework](https://www.deep-ml.com/intuition/grading-its-own-homework): why the training error misleads
+- [Shrink toward zero](https://www.deep-ml.com/intuition/shrink-toward-zero): the idea of ridge
+- [Implement Ridge Regression Loss Function](https://www.deep-ml.com/problems/43)
+- [Implement K-Fold Cross-Validation](https://www.deep-ml.com/problems/18)
+- [Implement Lasso Regression using Gradient Descent](https://www.deep-ml.com/problems/50)
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapters 8 and 9 (generalization, regularization and model selection)
+- [CS229 Lecture 8: Data Splits, Models and Cross-Validation](https://www.youtube.com/watch?v=rjbkWSTjHzM), Stanford, autumn 2018
+- [Machine Learning Fundamentals: Bias and Variance](https://www.youtube.com/watch?v=EuBBz3bI-aA), StatQuest

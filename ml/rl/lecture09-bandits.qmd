@@ -1,0 +1,206 @@
+---
+title: "Bandits: Explore or Exploit?"
+subtitle: "Reinforcement Learning · Lecture 9"
+lecture: 9
+route: 530
+date: "2026-12-24"
+description: "Learn which choice pays best while you are already choosing, without wasting too many tries."
+categories: ["Reinforcement Learning", Exploration, Bandits]
+---
+
+{{< video https://www.youtube.com/watch?v=sGuiWX07sKw title="RL Course by David Silver, Lecture 9: Exploration and Exploitation" >}}
+
+**After this page you can** keep a running average, choose actions with epsilon-greedy and UCB, and measure what your mistakes cost with regret.
+
+**Read first:** [Random variables, averages and spread](../../math/mit6041/lecture05-random-variables.qmd), for averages.
+
+## The idea
+
+There are three slot machines. Each one pays 1 coin or nothing. Their chances of paying are 0.2, 0.5 and 0.7, but you do not know that. You have 1,000 tries. How do you win the most?
+
+First try: play each machine once, then stay with the best one. Suppose machine 2 pays and machine 3 does not, which happens easily. Then machine 3 looks worthless, you never touch it again, and you never find out that it was the best one. This is the **greedy** way. It fails because it stops learning.
+
+The opposite also fails. If you try all three equally often for ever, you learn everything and use nothing.
+
+So every try is a choice between two goals:
+
+- **exploit**: take the machine that looks best now
+- **explore**: take another one, to learn more about it
+
+Two simple rules find a balance. **Epsilon-greedy**: usually take the best, but in a small share of the tries (say 10%) take any machine at random. **UCB**: give every machine a bonus for being little known, and take the highest total.
+
+This problem is called a **bandit**, after an old name for slot machines.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Running average
+
+$$Q_{\text{new}}(a) = Q(a) + \frac{1}{N(a)} \big(r - Q(a)\big)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a$ | The action: which machine |
+| $Q(a)$ | Average reward of machine $a$ so far |
+| $N(a)$ | Number of tries of machine $a$, this one included |
+| $r - Q(a)$ | Surprise: what you got minus what you expected |
+
+It gives exactly the normal average, without storing old rewards.
+
+:::
+
+::: {.formula-part}
+
+### Epsilon-greedy
+
+$$a = \begin{cases} \text{any action at random} & \text{with chance } \varepsilon \\ \arg\max_{a} Q(a) & \text{with chance } 1 - \varepsilon \end{cases}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\varepsilon$ | Share of tries used to explore, for example 0.1 |
+| $\arg\max_{a}$ | "The action with the highest value" |
+
+:::
+
+::: {.formula-part}
+
+### UCB (upper confidence bound)
+
+$$a = \arg\max_{a} \left[ Q(a) + c \sqrt{\frac{\log t}{N(a)}} \right]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t$ | Total number of tries so far; $\log t$ grows slowly, so a machine that you ignore for long gets another try one day |
+| $N(a)$ | Tries of this machine: more tries, smaller bonus |
+| $c$ | How much you like to explore; often between 0.5 and 2 |
+
+:::
+
+::: {.formula-part}
+
+### Regret
+
+$$\text{Regret} = \sum_{t=1}^{T} \big(\mu^{*} - \mu_{a_t}\big)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mu_{a_t}$ | True average reward of the machine you took at try $t$ |
+| $\mu^{*}$ | True average reward of the best machine |
+| $T$ | Total number of tries |
+
+:::
+
+:::
+
+## Worked example
+
+After 10 tries your notes say:
+
+| Machine | Tries $N$ | Average $Q$ | Bonus $\sqrt{\log 10 / N}$ | $Q$ + bonus |
+|:------|---:|---:|---:|---:|
+| 1 | 2 | 0.500 | $\sqrt{2.303 / 2} = 1.073$ | **1.573** |
+| 2 | 5 | 0.600 | $\sqrt{2.303 / 5} = 0.679$ | 1.279 |
+| 3 | 3 | 0.333 | $\sqrt{2.303 / 3} = 0.876$ | 1.209 |
+
+- **Greedy** takes machine 2, because 0.600 is the highest average.
+- **Epsilon-greedy** with $\varepsilon = 0.1$ takes machine 2 with chance $0.9 + 0.1/3 = 0.933$ and each other machine with chance 0.033.
+- **UCB** with $c = 1$ takes machine **1**. It has only two tries, so it may be much better than it looks.
+
+You follow UCB, and machine 1 pays 1 coin. This is its third try, so the new average is $0.5 + \frac{1}{3}(1 - 0.5) = \mathbf{0.667}$. Check: 2 coins in 3 tries is 0.667.
+
+## Write the code
+
+Every rule is a small function. It gets the averages `Q` and the counts `N`, and returns the number of a machine:
+
+```{.python filename="rules.py"}
+import numpy as np
+
+def greedy(Q, N, rng):
+    """Always the best average so far."""
+    return np.argmax(Q)
+
+def epsilon_greedy(Q, N, rng, eps=0.1):
+    """Usually the best, sometimes any machine."""
+    if rng.random() < eps:
+        return rng.integers(len(Q))
+    return np.argmax(Q)
+
+def ucb(Q, N, rng, c=1.0):
+    """Best average plus a bonus for few tries."""
+    bonus = c * np.sqrt(np.log(N.sum()) / N)
+    return np.argmax(Q + bonus)
+
+Q = np.array([1/2, 3/5, 1/3])
+N = np.array([2, 5, 3])
+print("greedy takes machine", greedy(Q, N, None) + 1)       # + 1: Python counts from 0
+print("UCB takes machine   ", ucb(Q, N, None) + 1)
+print("new average:", round(Q[0] + (1 - Q[0]) / (N[0] + 1), 3))
+```
+
+```{.text filename="Output"}
+greedy takes machine 2
+UCB takes machine    1
+new average: 0.667
+```
+
+### Play the game
+
+The loop tries every machine once and then follows the rule. The true chances are used only to pay out coins and to count the regret. The rule never sees them.
+
+```{.python filename="play.py"}
+def play(rule, chances, steps, rng):
+    """Play one game. Returns the regret and the number of tries per machine."""
+    k = len(chances)
+    Q, N, regret = np.zeros(k), np.zeros(k), 0.0
+    for t in range(steps):
+        a = t if t < k else rule(Q, N, rng)         # first every machine once
+        reward = float(rng.random() < chances[a])   # 1 coin or nothing
+        N[a] += 1
+        Q[a] += (reward - Q[a]) / N[a]              # running average
+        regret += max(chances) - chances[a]
+    return regret, N
+
+chances = [0.2, 0.5, 0.7]
+print("rule            regret   share of tries per machine")
+for rule in [greedy, epsilon_greedy, ucb]:
+    games = [play(rule, chances, 1000, np.random.default_rng(seed)) for seed in range(200)]
+    regret = np.mean([g[0] for g in games])
+    share = np.mean([g[1] for g in games], axis=0) / 1000
+    print(f"{rule.__name__:15s} {regret:6.1f}   {share.round(2)}")
+```
+
+```{.text filename="Output"}
+rule            regret   share of tries per machine
+greedy           115.8   [0.17 0.15 0.68]
+epsilon_greedy    34.0   [0.04 0.07 0.89]
+ucb               26.3   [0.02 0.08 0.9 ]
+```
+
+One game is mostly luck, so the table shows the average of 200 games. Greedy gets stuck on the wrong machine in many games and loses the most. Epsilon-greedy finds the best one, but it keeps taking a random machine in 10% of its tries for ever. UCB explores the unknown machines first and then mostly stops, so it loses the least here.
+
+This does not mean that UCB always wins. A different $c$ or $\varepsilon$ changes the numbers, and if the machines change over time, the small constant exploration of epsilon-greedy is useful.
+
+## Common mistakes
+
+- **Dividing by zero in UCB.** With $N(a) = 0$ the bonus is infinite or `nan`. Try every action once before you use the formula.
+- **Using the total number of tries in the average.** Divide by $N(a)$, the tries of **that** machine, and increase it before you divide.
+- **Judging from one game.** Repeat with many seeds and compare the averages.
+- **Computing regret in real life.** You need the true chances for it. It is a tool for simulations and theory.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Average on the go](https://www.deep-ml.com/intuition/running-average)
+- [Try the unknown](https://www.deep-ml.com/intuition/try-the-unknown)
+- [Upper Confidence Bound (UCB) Action Selection](https://www.deep-ml.com/problems/162)
+- [Build a Multi-Armed Bandit Testbed](https://www.deep-ml.com/problems/542)
+
+## Sources
+
+- [Lecture 9: Exploration and Exploitation](https://www.youtube.com/watch?v=sGuiWX07sKw), David Silver, UCL
+- [Course page with slides](https://davidstarsilver.wordpress.com/teaching/), David Silver
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, chapter 2 (free online)

@@ -1,0 +1,227 @@
+---
+title: "Generating Text: Sampling and the KV Cache"
+subtitle: "LLMs · Lecture 10"
+lecture: 10
+route: 411
+date: "2026-12-24"
+description: "Choose the next token with temperature, top-k and top-p, and avoid doing the same work twice."
+categories: ["LLMs", Sampling, Inference]
+---
+
+{{< video https://www.youtube.com/watch?v=80bIUggRJf4 title="Efficient NLP: The KV Cache, Memory Usage in Transformers" >}}
+
+Full lecture: [CS336 Lecture 10 on YouTube](https://www.youtube.com/watch?v=fcgPYo3OtV0) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the second half of this page.
+
+**After this page you can** write temperature, top-k and top-p sampling, and build a KV cache that gives the same text with much less work.
+
+**Read first:** [Inside a GPT](lecture03-gpt-architecture.qmd) and [attention](../nlp/lecture04-attention.qmd).
+
+## The idea
+
+A language model writes one token at a time. For "I drink a cup of ..." it gives a score to every token: tea 2.0, coffee 1.5, water 1.0, mud −1.0. Two questions follow.
+
+**Which token do we take?** Always taking the best one is called **greedy**. It is safe, but the text is always the same and often repeats itself. Drawing by chance gives more variety, but sometimes you drink mud. So we draw by chance and add some control:
+
+- **Temperature** makes the model more careful (low) or more adventurous (high).
+- **Top-k** keeps only the $k$ best tokens.
+- **Top-p** keeps the best tokens until their chances add up to $p$. It keeps few tokens when the model is sure, and many when it is not.
+
+**How do we do it fast?** To write token 101, attention needs the keys and values of all 100 earlier tokens. Those do not change, because a token never looks at later ones. The slow way calculates them again for every new token. The **KV cache** writes them down once.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Temperature
+
+$$p_i = \frac{e^{z_i / \tau}}{\sum_{j=1}^{V} e^{z_j / \tau}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $z_i$ | Score of token $i$ |
+| $\tau$ | Temperature. Below 1: the best token gets more. Above 1: chances become more equal |
+| $V$ | Number of tokens in the list |
+
+:::
+
+::: {.formula-part}
+
+### Top-p
+
+$$m = \min\left\{ r : \sum_{i=1}^{r} p_{(i)} \ge p \right\}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p_{(i)}$ | The chances, sorted from large to small |
+| $m$ | How many tokens we keep: the smallest number that reaches $p$ |
+
+Then divide the chances that are left by their sum. Top-k is the same with a fixed $m = k$.
+
+:::
+
+::: {.formula-part}
+
+### Work to write n tokens
+
+$$\begin{gathered}
+\text{without cache: } \sum_{t=1}^{n} t = \frac{n(n+1)}{2} \\[0.6em]
+\text{with cache: } n
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t$ | Tokens in the text at step $t$ |
+| The sums | How many times we calculate the key and value of a token |
+
+:::
+
+:::
+
+## Worked example
+
+| Token | Score | Chance, $\tau = 1$ | Running sum | Chance, $\tau = 0.5$ |
+|:------|------:|------:|------:|------:|
+| tea | 2.0 | 0.494 | 0.494 | 0.664 |
+| coffee | 1.5 | 0.300 | 0.794 | 0.244 |
+| water | 1.0 | 0.182 | 0.975 | 0.090 |
+| mud | −1.0 | 0.025 | 1.000 | 0.002 |
+
+- **Greedy** takes tea.
+- **Temperature 0.5** doubles all scores before softmax: 4, 3, 2, −2. Tea goes from 0.494 to **0.664**, and mud almost disappears.
+- **Top-k with $k = 2$** keeps tea and coffee. Divide by $0.494 + 0.300 = 0.794$: tea **0.622**, coffee **0.378**.
+- **Top-p with $p = 0.9$**: two tokens reach only 0.794, three reach 0.975. Keep three and divide by 0.975: **0.506, 0.307, 0.186**. Mud is out.
+
+**The cache.** For a text of 4 tokens, the slow way calculates $1 + 2 + 3 + 4 = \mathbf{10}$ keys and values. With the cache it is **4**. For 1,000 tokens it is 500,500 against 1,000.
+
+## Write the code
+
+### Choose the next token
+
+```{.python filename="sampling.py"}
+import numpy as np
+
+def softmax(z, temperature=1.0):
+    """Scores -> chances. Low temperature = careful."""
+    z = z / temperature
+    positive = np.exp(z - z.max())
+    return positive / positive.sum()
+
+def keep_only(p, keep):
+    """Set all other chances to 0 and make the rest add up to 1."""
+    out = np.zeros_like(p)
+    out[keep] = p[keep]
+    return out / out.sum()
+
+def top_k(p, k):
+    return keep_only(p, np.argsort(-p)[:k])
+
+def top_p(p, limit):
+    order = np.argsort(-p)                                # best first
+    m = np.searchsorted(np.cumsum(p[order]), limit) + 1   # how many reach the limit
+    return keep_only(p, order[:m])
+
+words = ["tea", "coffee", "water", "mud"]
+z = np.array([2.0, 1.5, 1.0, -1.0])
+p = softmax(z)
+print("greedy     ", words[int(np.argmax(z))])
+print("chances    ", p.round(3))
+print("temp 0.5   ", softmax(z, 0.5).round(3))
+print("top-k = 2  ", top_k(p, 2).round(3))
+print("top-p = 0.9", top_p(p, 0.9).round(3))
+```
+
+```{.text filename="Output"}
+greedy      tea
+chances     [0.494 0.3   0.182 0.025]
+temp 0.5    [0.664 0.244 0.09  0.002]
+top-k = 2   [0.622 0.378 0.    0.   ]
+top-p = 0.9 [0.506 0.307 0.186 0.   ]
+```
+
+The same numbers as in the table. Now draw 1,000 tokens with each setting and count how often each one comes:
+
+```{.python filename="draw.py"}
+rng = np.random.default_rng(0)
+settings = {"temp 0.5": softmax(z, 0.5), "temp 1": p, "temp 2": softmax(z, 2.0),
+            "top-p 0.9": top_p(p, 0.9)}
+for name, chances in settings.items():
+    drawn = rng.choice(4, size=1000, p=chances)
+    print(f"{name:10}", dict(zip(words, np.bincount(drawn, minlength=4).tolist())))
+```
+
+```{.text filename="Output"}
+temp 0.5   {'tea': 640, 'coffee': 266, 'water': 93, 'mud': 1}
+temp 1     {'tea': 526, 'coffee': 271, 'water': 181, 'mud': 22}
+temp 2     {'tea': 384, 'coffee': 307, 'water': 230, 'mud': 79}
+top-p 0.9  {'tea': 510, 'coffee': 325, 'water': 165, 'mud': 0}
+```
+
+A high temperature serves more mud. Top-p never does.
+
+### The KV cache
+
+Here is a toy model with one attention layer and random numbers. The text makes no sense, but the work is real. The same function runs with and without the cache. The only difference is one line that forgets everything.
+
+```{.python filename="kv_cache.py"}
+V, d = 50, 16                                             # 50 tokens, 16 numbers each
+E, W_out = rng.normal(size=(V, d)), rng.normal(size=(d, V))
+W_q, W_k, W_v = rng.normal(0, 0.5, size=(3, d, d))
+
+def generate(first, steps, use_cache):
+    """Greedy text, and how many keys and values were calculated."""
+    ids, keys, values, work = [first], [], [], 0
+    for _ in range(steps):
+        if not use_cache:
+            keys, values = [], []                         # forget everything
+        for token in ids[len(keys):]:                     # tokens not in the cache yet
+            keys.append(E[token] @ W_k)
+            values.append(E[token] @ W_v)
+            work += 1
+        x = E[ids[-1]]                                    # only the last token asks
+        weights = softmax(np.array(keys) @ (x @ W_q) / np.sqrt(d))
+        out = x + weights @ np.array(values)
+        ids.append(int(np.argmax(out @ W_out)))
+    return ids, work
+
+slow, slow_work = generate(first=7, steps=100, use_cache=False)
+fast, fast_work = generate(first=7, steps=100, use_cache=True)
+print("tokens 15 to 24:", fast[15:25])
+print("same text:", slow == fast)
+print("keys and values calculated:", slow_work, "against", fast_work)
+```
+
+```{.text filename="Output"}
+tokens 15 to 24: [40, 40, 10, 2, 41, 6, 36, 44, 30, 40]
+same text: True
+keys and values calculated: 5050 against 100
+```
+
+The text is the same, and $100 \cdot 101 / 2 = 5050$ calculations become 100. (Token 40 comes again and again: greedy text repeats itself, even here.) There is no mask in this code: the newest token may look at everything in the cache, because all of it is in the past.
+
+A real model has many layers and heads. Each one keeps its own keys and values.
+
+## Common mistakes
+
+- **Dividing the chances by the temperature.** Divide the **scores**, before softmax.
+- **Temperature 0 in the formula.** That is a division by zero. Programs treat 0 as greedy.
+- **Not making the chances add up to 1 again** after top-k or top-p. `rng.choice` then stops with an error.
+- **Thinking the cache is free.** It costs memory: $2 \times$ layers $\times \, d \times$ tokens numbers for every text. For GPT-2 small with 1,024 tokens that is about 19 million numbers.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Confident or cautious](https://www.deep-ml.com/intuition/temperature): play with the temperature
+- [Cut the long tail](https://www.deep-ml.com/intuition/cut-the-long-tail): top-k and top-p
+- [Temperature Sampling](https://www.deep-ml.com/problems/378)
+- [Top-p (Nucleus) Sampling](https://www.deep-ml.com/problems/383)
+- [KV Cache for Efficient Autoregressive Attention](https://www.deep-ml.com/problems/376)
+
+## Sources
+
+- [Lecture 10: Inference](https://www.youtube.com/watch?v=fcgPYo3OtV0), Stanford CS336, Spring 2025
+- [Course page with the lecture code](https://cs336.stanford.edu/spring2025/)
+- [The KV Cache: Memory Usage in Transformers](https://www.youtube.com/watch?v=80bIUggRJf4), Efficient NLP
+- [The Curious Case of Neural Text Degeneration](https://arxiv.org/abs/1904.09751), Holtzman and others, 2020: why greedy text repeats, and top-p

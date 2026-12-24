@@ -1,0 +1,200 @@
+---
+title: "Hypothesis Tests: Is It Luck?"
+subtitle: "Probability · Lecture 25"
+lecture: 25
+route: 70
+date: "2026-12-24"
+description: "Decide whether a difference between two groups is real or could easily be luck."
+categories: ["Probability", Hypothesis testing, Statistics]
+---
+
+{{< video https://www.youtube.com/watch?v=rYefUsYuEp0 title="MIT 6.041 Lecture 25: Classical Inference III" >}}
+
+**After this page you can** test a difference between two groups by shuffling, compute a t statistic, explain a p-value correctly, and stay honest when you test many things.
+
+**Read first:** [The central limit theorem](lecture20-central-limit-theorem.qmd), for the standard error.
+
+## The idea
+
+A shop tries a new payment page. Three customers use the old page and need 13, 14 and 15 seconds. Three others use the new page and need 10, 11 and 12 seconds. The new page is 3 seconds faster on average. Is it better, or were the quick customers there by luck?
+
+Play the sceptic. Suppose the page makes **no difference**. This is called the **null hypothesis**. Then these six customers would have needed the same six times anyway, and the labels "old" and "new" were given out at random. So give them out again, in every possible way, and count how often luck alone makes a gap of 3 seconds or more.
+
+- If luck does it often, your result proves nothing.
+- If luck almost never does it, "no difference" is hard to believe.
+
+That share is the **p-value**: how often you would see a gap at least this large **if nothing were going on**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### p-value by shuffling (permutation test)
+
+$$p = \frac{\#\{\text{splits with } \lvert d_{\text{split}} \rvert \ge \lvert d_{\text{seen}} \rvert\}}{\#\{\text{all splits}\}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\#$ | "The number of" |
+| $d_{\text{seen}}$ | The difference of the two averages you measured |
+| $d_{\text{split}}$ | The same difference after giving out the labels again |
+| $\lvert \cdot \rvert$ | Size without the sign: a gap in either direction counts ("two-sided") |
+
+:::
+
+::: {.formula-part}
+
+### t statistic (two groups, same spread)
+
+$$t = \frac{\bar{a} - \bar{b}}{s_p \sqrt{\frac{1}{n_a} + \frac{1}{n_b}}} \qquad s_p^2 = \frac{(n_a - 1)\,s_a^2 + (n_b - 1)\,s_b^2}{n_a + n_b - 2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\bar{a} - \bar{b}$ | The gap between the averages |
+| $s_a^2,\; s_b^2$ | Sample variances (divide by $n-1$) |
+| $s_p^2$ | One shared ("pooled") variance for both groups |
+| bottom of $t$ | Standard error of the gap: how much it moves by luck |
+| $n_a + n_b - 2$ | Degrees of freedom: tells you which t curve to use |
+
+:::
+
+::: {.formula-part}
+
+### Testing many things
+
+$$P(\text{at least one false alarm}) = 1 - (1 - \alpha)^m \qquad \alpha_{\text{Bonferroni}} = \frac{\alpha}{m}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\alpha$ | Your limit for one test, often 0.05 (here not a learning rate) |
+| $m$ | Number of independent tests |
+| $\alpha / m$ | Stricter limit, so that the total risk stays below $\alpha$ |
+
+:::
+
+:::
+
+## Worked example
+
+**By shuffling.** Six customers can be split into two groups of three in 20 ways. The average gap is 3 seconds only if the three slowest are together. That happens in 2 of the 20 splits: once with the slow ones called "old", once with them called "new". So $p = 2/20 = \mathbf{0.10}$.
+
+Luck alone does this one time in ten. That is not strong evidence. And look: this is the most extreme result that six customers can give. With 3 against 3 you can never get below 0.10, so collect more data.
+
+**With a t statistic.** Now you have five customers per page:
+
+- old page: 14, 12, 11, 15, 13, so the average is 13 and the variance is $10/4 = 2.5$
+- new page: 10, 11, 9, 12, 8, so the average is 10 and the variance is $10/4 = 2.5$
+
+The pooled variance is 2.5. The standard error of the gap is $\sqrt{2.5} \times \sqrt{\frac{1}{5} + \frac{1}{5}} = \sqrt{2.5 \times 0.4} = 1.0$. So
+
+$$t = \frac{13 - 10}{1.0} = \mathbf{3.0}$$
+
+The gap is three times larger than the usual wobble from luck.
+
+## Write the code
+
+The permutation test is a loop over all ways to choose the first group:
+
+```{.python filename="permutation.py"}
+import itertools
+import numpy as np
+
+def permutation_test(a, b):
+    """Share of all label splits with a gap at least as large as the one we saw."""
+    everyone = np.concatenate([a, b])
+    seen = abs(a.mean() - b.mean())
+    total, extreme = 0, 0
+    for chosen in itertools.combinations(range(len(everyone)), len(a)):
+        in_a = np.isin(np.arange(len(everyone)), chosen)      # True for the first group
+        gap = abs(everyone[in_a].mean() - everyone[~in_a].mean())
+        total += 1
+        extreme += int(gap >= seen - 1e-9)                    # tiny margin for rounding
+    return extreme, total
+
+print("3 against 3:", permutation_test(np.array([13, 14, 15]), np.array([10, 11, 12])))
+old = np.array([14, 12, 11, 15, 13])
+new = np.array([10, 11, 9, 12, 8])
+extreme, total = permutation_test(old, new)
+print("5 against 5:", (extreme, total), " p =", round(extreme / total, 3))
+```
+
+```{.text filename="Output"}
+3 against 3: (2, 20)
+5 against 5: (10, 252)  p = 0.04
+```
+
+With ten customers the p-value is 0.04: luck does this in 4 out of 100 cases. For large groups there are too many splits to try them all. Then shuffle at random a few thousand times and count in the same way.
+
+### The t statistic
+
+```{.python filename="t_test.py"}
+def t_statistic(a, b):
+    """Gap between the averages, measured in standard errors (equal spread)."""
+    na, nb = len(a), len(b)
+    pooled = ((na - 1) * a.var(ddof=1) + (nb - 1) * b.var(ddof=1)) / (na + nb - 2)
+    return (a.mean() - b.mean()) / np.sqrt(pooled * (1 / na + 1 / nb))
+
+print("t =", round(t_statistic(old, new), 2))
+```
+
+```{.text filename="Output"}
+t = 3.0
+```
+
+How rare is $t = 3$ when nothing is going on? Tables and `scipy.stats.ttest_ind` give the answer, but you can also find it yourself. Make many pairs of groups from **the same** bell, so that every gap is luck, and count:
+
+```{.python filename="t_p_value.py"}
+rng = np.random.default_rng(0)
+lucky = [t_statistic(rng.normal(size=5), rng.normal(size=5)) for _ in range(20_000)]
+print("p =", round(np.mean(np.abs(lucky) >= 3.0), 3))
+```
+
+```{.text filename="Output"}
+p = 0.017
+```
+
+The two p-values are not equal, because the t test also assumes that the data comes from a bell. Both are below 0.05.
+
+### Twenty tests, one false alarm
+
+Now test 20 button colours that all do nothing. When nothing is going on, a p-value is equally likely to be anywhere between 0 and 1, so we can draw them directly:
+
+```{.python filename="many_tests.py"}
+p_values = rng.random((10_000, 20))                       # 10,000 studies, 20 tests each
+print("formula, limit 0.05:   ", round(1 - (1 - 0.05) ** 20, 2))
+print("simulated, limit 0.05: ", round(np.mean((p_values < 0.05).any(axis=1)), 2))
+print("simulated, limit 0.05/20:", round(np.mean((p_values < 0.05 / 20).any(axis=1)), 2))
+```
+
+```{.text filename="Output"}
+formula, limit 0.05:    0.64
+simulated, limit 0.05:  0.64
+simulated, limit 0.05/20: 0.05
+```
+
+With the normal limit, 64% of the studies "find" a winning colour that does not exist. The Bonferroni limit brings this back to 5%.
+
+## Common mistakes
+
+- **"p = 0.04, so there is a 4% chance that it is luck."** No. The p-value starts by **assuming** that it is luck, and says how rare your data would then be. It is not the chance that the null hypothesis is true.
+- **"p = 0.30, so there is no difference."** You did not find one. With few customers, a real difference is easy to miss.
+- **Looking every day and stopping when p < 0.05.** Every look is one more test. Decide the number of customers before you start.
+- **Forgetting the size.** With a million customers, a gap of 0.01 seconds can have a tiny p-value. Always report the gap too.
+- **Pooling two very different spreads.** Then use Welch's version, which divides by $\sqrt{s_a^2/n_a + s_b^2/n_b}$. Check which one an exercise or a library asks for.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Is it luck?](https://www.deep-ml.com/intuition/is-it-luck)
+- [Twenty jelly beans](https://www.deep-ml.com/intuition/twenty-jelly-beans)
+- [Two-Sample T-Test Implementation](https://www.deep-ml.com/problems/211)
+- [Multiple Testing: Bonferroni, Holm and Benjamini-Hochberg](https://www.deep-ml.com/problems/1425): the harder next step
+
+## Sources
+
+- [Lecture 25: Classical Inference III](https://www.youtube.com/watch?v=rYefUsYuEp0), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, section 9.4

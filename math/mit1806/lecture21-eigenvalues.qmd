@@ -1,0 +1,219 @@
+---
+title: "Eigenvalues and Eigenvectors"
+subtitle: "Linear Algebra · Lecture 21"
+lecture: 21
+route: 200
+date: "2026-12-24"
+description: "The special directions that a matrix only makes longer or shorter, and how to find them."
+categories: ["Linear Algebra", Eigenvalues, Matrices]
+---
+
+{{< video https://www.youtube.com/watch?v=cdZnhQjJu4I title="Lecture 21: Eigenvalues and Eigenvectors (MIT 18.06)" >}}
+
+**After this page you can** find the eigenvalues of a 2 by 2 matrix by hand, say what they mean, and write power iteration, a loop that finds the biggest one.
+
+**Read first:** [Dot products and matrix multiplication](lecture03-matrix-multiplication.qmd) and [Determinants](lecture18-determinants.qmd).
+
+## The idea
+
+A city has two bike stations, North and South, and 300 bikes. Every day, 10% of the bikes at North end up at South, and 20% of the bikes at South end up at North.
+
+Start with 100 at North and 200 at South:
+
+| Day | North | South |
+|------:|------:|------:|
+| 0 | 100 | 200 |
+| 1 | 0.9 × 100 + 0.2 × 200 = 130 | 0.1 × 100 + 0.8 × 200 = 170 |
+| 2 | 0.9 × 130 + 0.2 × 170 = 151 | 0.1 × 130 + 0.8 × 170 = 149 |
+
+The numbers change every day. Where does it end? You could go on for weeks, one day at a time.
+
+Now try 200 at North and 100 at South. The next day: $0.9 \cdot 200 + 0.2 \cdot 100 = 200$ and $0.1 \cdot 200 + 0.8 \cdot 100 = 100$. Nothing changed. This mix **survives** the matrix.
+
+A matrix turns most vectors into a new direction. A few special vectors keep their direction and only get longer or shorter. Such a vector is an **eigenvector**. The number that says how much longer or shorter is its **eigenvalue**. For the mix (200, 100), the eigenvalue is 1.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The definition
+
+$$\mathbf{A}\mathbf{v} = \lambda \mathbf{v}, \qquad \mathbf{v} \neq \mathbf{0}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}$ | A square matrix: one step of change |
+| $\mathbf{v}$ | Eigenvector: a direction that survives |
+| $\lambda$ | Eigenvalue: 1 keeps the length, 0.7 shrinks it, 2 doubles it, a negative number turns it around |
+
+:::
+
+::: {.formula-part}
+
+### How to find the eigenvalues
+
+$$\det(\mathbf{A} - \lambda \mathbf{I}) = 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\lambda \mathbf{I}$ | $\lambda$ on the diagonal, 0 elsewhere |
+| $\mathbf{A} - \lambda\mathbf{I}$ | Must send $\mathbf{v}$ to $\mathbf{0}$, so it squashes flat |
+| $\det(\cdot) = 0$ | The test for "squashes flat" |
+
+:::
+
+::: {.formula-part}
+
+### The 2 by 2 case
+
+$$\lambda = \frac{t \pm \sqrt{t^2 - 4D}}{2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t = A_{11} + A_{22}$ | The trace: sum of the diagonal |
+| $D = A_{11}A_{22} - A_{12}A_{21}$ | The determinant |
+| $\pm$ | Two answers: one with plus, one with minus |
+
+:::
+
+::: {.formula-part}
+
+### Power iteration
+
+$$\mathbf{v}_{k+1} = \frac{\mathbf{A}\mathbf{v}_k}{\lVert \mathbf{A}\mathbf{v}_k \rVert_2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{v}_k$ | Your guess after $k$ steps |
+| $\mathbf{A}\mathbf{v}_k$ | Apply the matrix once more |
+| $\lVert \cdot \rVert_2$ | Length; dividing by it keeps the numbers from growing or vanishing |
+
+:::
+
+:::
+
+The third formula comes from the second one. For a 2 by 2 matrix, multiplying out the determinant gives $\lambda^2 - t\lambda + D = 0$, and this is the solution of that equation.
+
+## Worked example
+
+One day of bikes, with "from North" in column 1 and "from South" in column 2:
+
+$$\mathbf{A} = \begin{bmatrix} 0.9 & 0.2 \\ 0.1 & 0.8 \end{bmatrix}$$
+
+**Eigenvalues.** $t = 0.9 + 0.8 = 1.7$ and $D = 0.9 \cdot 0.8 - 0.2 \cdot 0.1 = 0.7$.
+
+$$\lambda = \frac{1.7 \pm \sqrt{2.89 - 2.8}}{2} = \frac{1.7 \pm 0.3}{2} \quad\Rightarrow\quad \lambda_1 = \mathbf{1}, \quad \lambda_2 = \mathbf{0.7}$$
+
+**Eigenvector for 1.** The first row of $\mathbf{A} - 1\mathbf{I}$ is $(-0.1,\; 0.2)$. So $-0.1\,v_1 + 0.2\,v_2 = 0$, which means $v_1 = 2 v_2$. One choice is $\mathbf{(2, 1)}$: twice as many bikes at North.
+
+**Eigenvector for 0.7.** The first row of $\mathbf{A} - 0.7\mathbf{I}$ is $(0.2,\; 0.2)$. So $v_1 = -v_2$, for example $\mathbf{(1, -1)}$.
+
+**What does 0.7 mean here?** It says how fast the distance to the final mix shrinks. On day 0, North is 100 bikes below its final 200. On day 1 it is 70 below, on day 2 it is 49 below. Every day, 70% of the distance is left. So 300 bikes always end at 200 and 100, however they start.
+
+## Write the code
+
+### Eigenvalues of a 2 by 2 matrix
+
+```{.python filename="eig2.py"}
+import numpy as np
+
+def eigenvalues2(A):
+    """Both eigenvalues of a 2 by 2 matrix, biggest first."""
+    trace = A[0, 0] + A[1, 1]
+    det = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]
+    under_root = trace**2 - 4 * det
+    if under_root < 0:
+        raise ValueError("no real eigenvalues: every direction turns")
+    root = np.sqrt(under_root)
+    return (trace + root) / 2, (trace - root) / 2
+
+A = np.array([[0.9, 0.2],
+              [0.1, 0.8]])
+print([round(float(x), 3) for x in eigenvalues2(A)])
+```
+
+```{.text filename="Output"}
+[1.0, 0.7]
+```
+
+### Watch the bikes settle
+
+```{.python filename="bikes.py"}
+bikes = np.array([100.0, 200.0])          # North, South
+for day in range(31):
+    if day in (0, 1, 2, 10, 30):
+        print(day, bikes.round(1))
+    bikes = A @ bikes
+```
+
+```{.text filename="Output"}
+0 [100. 200.]
+1 [130. 170.]
+2 [151. 149.]
+10 [197.2 102.8]
+30 [200. 100.]
+```
+
+Applying the matrix again and again finds the eigenvector with the biggest eigenvalue. Every other direction fades, here by 0.7 per day.
+
+### Power iteration
+
+This is the same loop for any matrix. Divide by the length each time, and read the eigenvalue at the end:
+
+```{.python filename="power_iteration.py"}
+def power_iteration(A, steps=100):
+    """Biggest eigenvalue (in absolute size) and its eigenvector."""
+    rng = np.random.default_rng(0)
+    v = rng.normal(size=A.shape[0])       # random start
+    for _ in range(steps):
+        v = A @ v
+        v = v / np.linalg.norm(v)         # back to length 1
+    return v @ A @ v, v                   # v has length 1, so v @ (A @ v) = lambda
+
+value, v = power_iteration(A)
+print(round(value, 3), (v / v[1]).round(3))        # scaled to compare with (2, 1)
+print(np.allclose(A @ v, value * v))               # the definition holds
+```
+
+```{.text filename="Output"}
+1.0 [2. 1.]
+True
+```
+
+Any multiple of an eigenvector is also an eigenvector. That is why the code divides by the last number before it compares with (2, 1).
+
+To get all of them, use NumPy. It returns the vectors as **columns**. Recent versions always use the complex number type, so take the real part when you know that the eigenvalues are real:
+
+```{.python filename="numpy_eig.py"}
+values, vectors = np.linalg.eig(A)
+values, vectors = values.real, vectors.real        # new NumPy versions return complex numbers
+for i in np.argsort(-values):                      # biggest first
+    v = vectors[:, i]                              # column i, not row i
+    print(round(float(values[i]), 3), (v / v[1]).round(3))
+```
+
+```{.text filename="Output"}
+1.0 [2. 1.]
+0.7 [-1.  1.]
+```
+
+## Common mistakes
+
+- **Taking rows of `vectors`.** The eigenvectors are the columns: `vectors[:, i]`.
+- **Comparing vectors without scaling.** $(2, 1)$, $(-2, -1)$ and $(0.894, 0.447)$ are the same direction. Scale them first, or check $\mathbf{A}\mathbf{v} = \lambda\mathbf{v}$.
+- **Expecting real numbers every time.** A 90 degree rotation turns every direction, so its eigenvalues are complex numbers. A symmetric matrix always has real ones; use `np.linalg.eigh` for it.
+- **Trusting power iteration blindly.** It finds only the eigenvalue with the biggest absolute size, and it is slow when the second one is almost as big.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The direction that survives](https://www.deep-ml.com/intuition/direction-that-survives): discover an eigenvector
+- [Calculate Eigenvalues of a Matrix](https://www.deep-ml.com/problems/6): the 2 by 2 formula
+
+## Sources
+
+- [Lecture 21: Eigenvalues and Eigenvectors](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-21-eigenvalues-and-eigenvectors/), Gilbert Strang, MIT 18.06
+- [Lecture 24: Markov Matrices; Fourier Series](https://www.youtube.com/watch?v=lGGDIGizcQ0), Gilbert Strang: more on matrices like the bike example

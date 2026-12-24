@@ -2,6 +2,7 @@
 title: "Linear Regression and Gradient Descent"
 subtitle: "Classical ML · Lecture 2"
 lecture: 2
+route: 23
 date: "2026-11-15"
 description: "Least squares, batch and stochastic gradient descent, and the normal equations."
 categories: ["Classical ML", Regression, Optimization]
@@ -11,7 +12,28 @@ categories: ["Classical ML", Regression, Optimization]
 
 Full lecture: [CS229 Lecture 2 on YouTube](https://www.youtube.com/watch?v=4b4MUYve_U8) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
 
-## Key ideas
+**After this page you can** fit a straight line to data in two ways, small steps downhill or one exact calculation, and write both in NumPy.
+
+**Read first:** [Derivatives and the downhill step](../../math/calculus/lecture02-derivatives.qmd) and [Matrix multiplication](../../math/mit1806/lecture03-matrix-multiplication.qmd).
+
+## The idea
+
+A pizza shop writes down three deliveries: 1 km took 12 minutes, 2 km took 20 minutes, 3 km took 16 minutes. A customer 4 km away asks how long it will take.
+
+You draw a straight line through the points and read it at 4 km. But no straight line touches all three points, so which line is best?
+
+1. **Measure how wrong a line is.** For each delivery, take the guess minus the real time. Square it, so that +4 and -4 count the same and big mistakes count more. Add the squares.
+2. **Find the line with the smallest total.** Start with any line and change it a little in the direction that lowers the total. Repeat. This is **gradient descent**. For a straight line there is also a formula that gives the best line at once, the **normal equations**.
+
+Adding the errors without squaring them fails: +10 and -10 add up to 0, so a bad line could look perfect.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The model
 
 A linear hypothesis with $x_0 = 1$ for the intercept:
 
@@ -19,19 +41,73 @@ $$
 h_\theta(x) = \sum_{j=0}^{d} \theta_j x_j = \theta^\top x
 $$
 
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_j$ | Feature $j$ of one example, such as the distance |
+| $d$ | Number of features |
+| $\theta_j$ | Weight of feature $j$; these are the numbers to find |
+| $\theta_0$ | Intercept: the guess when all features are 0 |
+| $h_\theta(x)$ | The guess for $x$ |
+
+:::
+
+::: {.formula-part}
+
+### The cost
+
 The least-squares cost over $n$ training examples:
 
 $$
 J(\theta) = \frac{1}{2} \sum_{i=1}^{n} \left( h_\theta(x^{(i)}) - y^{(i)} \right)^2
 $$
 
-## Gradient descent
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x^{(i)},\ y^{(i)}$ | Features and real answer of example $i$ |
+| $h_\theta(x^{(i)}) - y^{(i)}$ | Error of example $i$: guess minus real answer |
+| $\frac{1}{2}$ | Cancels the 2 that comes from the slope of a square; the best line stays the same |
+
+:::
+
+::: {.formula-part}
+
+### Gradient descent
 
 Repeat until convergence, for every $j$ at once:
 
 $$
 \theta_j := \theta_j - \alpha \sum_{i=1}^{n} \left( h_\theta(x^{(i)}) - y^{(i)} \right) x_j^{(i)}
 $$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $:=$ | Replace the old value with the new one |
+| $\alpha$ | Learning rate: the size of the step |
+| $\sum_{i=1}^{n} (\dots)\, x_j^{(i)}$ | Slope of $J$ for $\theta_j$: each error times its feature |
+| minus sign | Go against the slope, which is downhill |
+
+:::
+
+::: {.formula-part}
+
+### Normal equations
+
+Setting $\nabla_\theta J(\theta) = 0$ gives a closed form:
+
+$$
+\theta = (X^\top X)^{-1} X^\top y
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\nabla_\theta J(\theta) = 0$ | All slopes are 0: the bottom of the bowl |
+| $X$ | Table of data: one row per example, first column all ones |
+| $y$ | All the real answers in one vector |
+| $(X^\top X)^{-1}$ | Inverse matrix; it exists only if no column can be built from the others |
+
+:::
+
+:::
 
 - **Batch** gradient descent uses all $n$ examples per step: an exact gradient, but slow on large data.
 - **Stochastic** gradient descent updates after each example: noisy, but it starts making progress immediately.
@@ -41,7 +117,40 @@ $$
 If $J(\theta)$ goes up between iterations, $\alpha$ is too large. Try dividing it by about 3 each time.
 :::
 
-```python
+## Worked example
+
+Distances 1, 2, 3 km and times 12, 20, 16 minutes. The guess is $\theta_0 + \theta_1 \cdot \text{km}$.
+
+**One step of gradient descent.** Start at $\theta_0 = 0,\ \theta_1 = 0$ with $\alpha = 0.01$. Every guess is 0.
+
+| km | Real time | Guess | Error | Error × 1 | Error × km |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 12 | 0 | -12 | -12 | -12 |
+| 2 | 20 | 0 | -20 | -20 | -40 |
+| 3 | 16 | 0 | -16 | -16 | -48 |
+| total | | | | -48 | -100 |
+
+- Cost now: $J = \frac{1}{2}(144 + 400 + 256) = 400$
+- $\theta_0 = 0 - 0.01 \cdot (-48) = \mathbf{0.48}$ and $\theta_1 = 0 - 0.01 \cdot (-100) = \mathbf{1.00}$
+- New guesses: 1.48, 2.48, 3.48. New cost: $J = \mathbf{287.2}$, lower than 400
+
+**The exact answer.** Fill in the normal equations:
+
+$$
+X = \begin{bmatrix} 1 & 1 \\ 1 & 2 \\ 1 & 3 \end{bmatrix}, \quad
+X^\top X = \begin{bmatrix} 3 & 6 \\ 6 & 14 \end{bmatrix}, \quad
+X^\top y = \begin{bmatrix} 48 \\ 100 \end{bmatrix}
+$$
+
+This is two equations: $3\theta_0 + 6\theta_1 = 48$ and $6\theta_0 + 14\theta_1 = 100$. Subtract two times the first from the second: $2\theta_1 = 4$. So $\theta_1 = \mathbf{2}$ and $\theta_0 = \mathbf{12}$.
+
+In words: 12 minutes to bake, plus 2 minutes per km. The guesses are 14, 16, 18 and the cost is $\frac{1}{2}(4 + 16 + 4) = \mathbf{12}$. No line does better. For 4 km, the guess is $12 + 2 \cdot 4 = \mathbf{20}$ minutes.
+
+## Write the code
+
+### Gradient descent
+
+```{.python filename="gradient_descent.py"}
 import numpy as np
 
 def batch_gradient_descent(X, y, alpha=0.01, iters=1000):
@@ -53,20 +162,93 @@ def batch_gradient_descent(X, y, alpha=0.01, iters=1000):
     return theta
 ```
 
-## Normal equations
+`X.T @ residual` is the whole sum of the formula, for every $j$ in one go. The code also divides by $n$, so the same $\alpha$ works for small and large data. To repeat the step of the worked example, use $\alpha = 0.03$, because $0.03 / 3 = 0.01$:
 
-Setting $\nabla_\theta J(\theta) = 0$ gives a closed form:
+```{.python filename="fit_line.py"}
+def cost(X, y, theta):
+    """Half the sum of the squared errors."""
+    return 0.5 * np.sum((X @ theta - y) ** 2)
 
-$$
-\theta = (X^\top X)^{-1} X^\top y
-$$
+km = np.array([1.0, 2.0, 3.0])
+y = np.array([12.0, 20.0, 16.0])              # minutes
+X = np.column_stack([np.ones(len(km)), km])   # (3, 2): ones, then km
 
-```python
-theta = np.linalg.solve(X.T @ X, X.T @ y)  # more stable than an explicit inverse
+one_step = batch_gradient_descent(X, y, alpha=0.03, iters=1)
+print(one_step, round(cost(X, y, one_step), 1))
+
+fitted = batch_gradient_descent(X, y, alpha=0.1, iters=2000)
+print(fitted.round(3), round(cost(X, y, fitted), 1))
 ```
+
+```{.text filename="Output"}
+[0.48 1.  ] 287.2
+[12.  2.] 12.0
+```
+
+One step matches the table, and 2,000 steps reach the best line.
+
+### Normal equations
+
+```{.python filename="normal_equations.py"}
+theta = np.linalg.solve(X.T @ X, X.T @ y)  # more stable than an explicit inverse
+
+print(theta.round(3))
+print(round(theta @ np.array([1.0, 4.0]), 1))  # 4 km away
+```
+
+```{.text filename="Output"}
+[12.  2.]
+20.0
+```
+
+### Stochastic gradient descent
+
+The loop now changes $\theta$ after every single delivery:
+
+```{.python filename="sgd.py"}
+def stochastic_gradient_descent(X, y, alpha=0.01, epochs=2000):
+    """One update per example; one epoch goes through all the examples."""
+    rng = np.random.default_rng(0)
+    theta = np.zeros(X.shape[1])
+    for _ in range(epochs):
+        for i in rng.permutation(len(y)):       # a new random order each time
+            error = X[i] @ theta - y[i]         # one example only
+            theta = theta - alpha * error * X[i]
+    return theta
+
+print(stochastic_gradient_descent(X, y).round(2))
+print(stochastic_gradient_descent(X, y, alpha=0.001, epochs=20000).round(2))
+```
+
+```{.text filename="Output"}
+[12.06  1.97]
+[12.  2.]
+```
+
+It stops near (12, 2) but not exactly on it, because each delivery pulls the line toward itself. A smaller step ends closer.
+
+**Which one to use?** With a few features, the normal equations are exact and fast. With tens of thousands of features, solving them becomes slow, and most other models have no such formula at all. Gradient descent works for those too.
+
+## Common mistakes
+
+- **Forgetting the column of ones.** Without it, the line must pass through (0, 0). Add the ones before you fit.
+- **Features of very different size.** Distance in metres and number of pizzas need very different steps, so gradient descent crawls. Rescale first: subtract the mean and divide by the standard deviation.
+- **Updating one $\theta_j$ at a time inside a step.** Compute all the errors first, then change every $\theta_j$. `X.T @ residual` does this for you.
+- **Trusting the line far from the data.** A guess for 4 km is reasonable, because 4 is close to 3. The three deliveries say nothing about 50 km.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How wrong is the forecast?](https://www.deep-ml.com/intuition/how-wrong): why errors are squared
+- [Through the cloud](https://www.deep-ml.com/intuition/line-of-best-fit): find the best line yourself
+- [Linear Regression Using Normal Equation](https://www.deep-ml.com/problems/14)
+- [Linear Regression Using Gradient Descent](https://www.deep-ml.com/problems/15)
+- [Implement Gradient Descent Variants with MSE Loss](https://www.deep-ml.com/problems/47): batch, stochastic and in between
 
 ## Sources
 
 - [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapter 1
 - [CS229 course page](https://cs229.stanford.edu/)
 - [Autumn 2018 lecture playlist](https://www.youtube.com/playlist?list=PLoROMvodv4rMiGQp3WXShtMGgzqpfVfbU)
+- [Gradient Descent, Step-by-Step](https://www.youtube.com/watch?v=sDv4f4s2SB8), StatQuest

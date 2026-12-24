@@ -1,0 +1,284 @@
+---
+title: "Think First, Then Vote: Reasoning at Inference Time"
+subtitle: "LLM Agents · Lecture 1"
+lecture: 1
+route: 480
+date: "2026-12-24"
+description: "Get better answers from the same model: let it write its steps, ask it several times, and give it tools."
+categories: ["LLM Agents", Reasoning, Tools]
+---
+
+{{< video https://www.youtube.com/watch?v=g0Dwtf3BH-0 title="Inference-Time Techniques for LLM Reasoning, by Xinyun Chen (Berkeley LLM Agents, Spring 2025)" >}}
+
+**After this page you can** take a majority vote over several model answers, compute how much asking again helps, and write the loop that lets a model use tools.
+
+## The idea
+
+You ask a language model: "A notebook costs \$4 and a pen costs \$1.50. How much are 3 notebooks and 2 pens?" It answers at once: "13.50". That is wrong. The right answer is 15.
+
+You cannot retrain the model. But you can use it better. Think of what helps a person:
+
+1. **Write down the steps.** Ask for the steps before the answer. The model writes one small piece of text at a time and reads what it wrote before. So its steps work like notes on paper: $3 \times 4 = 12$, then $2 \times 1.5 = 3$, then $12 + 3 = 15$. This is **step-by-step prompting**, also called chain of thought.
+2. **Ask several times and vote.** A model picks its words with some chance, so it can answer differently each time. Take the answer that comes most often. This is **self-consistency**.
+3. **Use tools.** A person takes a calculator and a price list. A model can ask your program to do that. This is the start of an **agent**.
+
+All three happen when the model is used, not when it is trained. That is what **inference time** means. The price is more text to write, so more time and money.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The vote
+
+$$\hat{a} = \arg\max_{a} \sum_{j=1}^{k} \mathbb{1}\{a_j = a\}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a_j$ | Final answer number $j$ |
+| $k$ | How many times you ask |
+| $\mathbb{1}\{a_j = a\}$ | 1 if answer $j$ is $a$, else 0 |
+| $\arg\max_a$ | The answer with the most votes |
+
+:::
+
+::: {.formula-part}
+
+### At least one is right
+
+$$P(\text{at least one}) = 1 - (1 - p)^k$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p$ | Chance that one answer is right |
+| $1 - p$ | Chance that one answer is wrong |
+| $(1 - p)^k$ | Chance that all $k$ are wrong, if the tries are independent |
+
+:::
+
+::: {.formula-part}
+
+### More than half are right
+
+$$P(\text{majority}) = \sum_{j > k/2}^{k} \binom{k}{j} p^j (1 - p)^{k - j}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $j$ | Number of right answers |
+| $\binom{k}{j}$ | In how many ways $j$ of the $k$ answers can be the right ones |
+| $p^j (1-p)^{k-j}$ | Chance of one such way |
+
+:::
+
+:::
+
+"At least one" is useful only if you can **check** answers, for example by running tests on code. If you cannot check, you need the vote.
+
+## Worked example
+
+The model is right 60% of the time, and you ask 3 times.
+
+**At least one is right:** $1 - 0.4^3 = 1 - 0.064 = \mathbf{0.936}$
+
+**At least 2 of 3 are right:**
+
+- exactly 2: $3 \cdot 0.6^2 \cdot 0.4 = 0.432$
+- all 3: $0.6^3 = 0.216$
+- together: $\mathbf{0.648}$
+
+So the vote lifts 60% to about 65%. More votes help more.
+
+Now a weaker model, right 40% of the time: $3 \cdot 0.4^2 \cdot 0.6 + 0.4^3 = 0.288 + 0.064 = \mathbf{0.352}$. A majority is now **less** likely than one right answer. Voting makes a good model better. It cannot save a model that usually makes the same mistake.
+
+## Write the code
+
+### Vote over several answers
+
+The model writes a different text every time, so compare only the final answers. Ask the model to end with "Answer: ...", then cut that number out:
+
+```{.python filename="vote.py"}
+import re
+from collections import Counter
+from math import comb
+import numpy as np
+
+PROMPT = """A notebook costs $4 and a pen costs $1.50.
+How much are 3 notebooks and 2 pens?
+Think step by step. End with 'Answer: <number>'."""
+
+samples = [                       # five answers from a model to the same prompt
+    "3 * 4 = 12. 2 * 1.5 = 3. 12 + 3 = 15. Answer: 15",
+    "3 notebooks are 12, one pen is 1.5. Answer: 13.5",
+    "12 for the notebooks and 3 for the pens. Answer: 15",
+    "4 + 1.5 = 5.5 and 5.5 * 3 = 16.5. Answer: 16.5",
+    "2 pens cost 3, 3 notebooks cost 12. Answer: 15.0",
+]
+
+def final_answer(text):
+    """Return the number after 'Answer:', or None."""
+    match = re.search(r"Answer:\s*(-?\d+(?:\.\d+)?)", text)
+    return float(match[1]) if match else None
+
+def majority_vote(texts):
+    """The most common final answer and its number of votes."""
+    answers = [a for a in map(final_answer, texts) if a is not None]
+    return Counter(answers).most_common(1)[0]
+
+print(majority_vote(samples))
+```
+
+```{.text filename="Output"}
+(15.0, 3)
+```
+
+Two samples are wrong, but they are wrong in **different** ways, so 15 wins. In this example the samples are written by hand. In real use, each one is a call to a model with some randomness (a temperature above 0).
+
+### How much does asking again help?
+
+```{.python filename="chances.py"}
+def at_least_one(p, k):
+    return 1 - (1 - p) ** k
+
+def majority(p, k):
+    """Chance that more than half of k answers are right."""
+    return sum(comb(k, j) * p**j * (1 - p) ** (k - j) for j in range(k // 2 + 1, k + 1))
+
+print("  p   k  at least one  majority")
+for p in (0.6, 0.4):
+    for k in (1, 3, 15):
+        print(f"{p}  {k:2}  {at_least_one(p, k):12.3f}  {majority(p, k):8.3f}")
+```
+
+```{.text filename="Output"}
+  p   k  at least one  majority
+0.6   1         0.600     0.600
+0.6   3         0.936     0.648
+0.6  15         1.000     0.787
+0.4   1         0.400     0.400
+0.4   3         0.784     0.352
+0.4  15         1.000     0.213
+```
+
+The rows with $k = 3$ match the worked example.
+
+A right answer can win with less than half of the votes, if the wrong answers are spread out. Test it with a model that is right 40% of the time:
+
+```{.python filename="spread_out.py"}
+def vote_accuracy(chances, k=15, trials=4000):
+    """chances: one per possible answer; the LAST one is the right answer."""
+    rng = np.random.default_rng(0)
+    draws = rng.choice(len(chances), size=(trials, k), p=chances)
+    winners = [np.bincount(row).argmax() for row in draws]    # a tie counts as wrong
+    return np.mean(np.array(winners) == len(chances) - 1)
+
+print("always the same mistake:", round(vote_accuracy([0.6, 0.4]), 2))
+print("six different mistakes: ", round(vote_accuracy([0.1] * 6 + [0.4]), 2))
+```
+
+```{.text filename="Output"}
+always the same mistake: 0.22
+six different mistakes:  0.83
+```
+
+The model is equally good in both rows. Voting helps when the **mistakes disagree** with each other.
+
+### Pass@k: score a model from saved answers
+
+Suppose you saved $n$ answers and $c$ of them are right. How likely is it that a random pick of $k$ contains a right one? Count the picks that contain only wrong answers, and subtract:
+
+$$\text{pass@}k = 1 - \binom{n - c}{k} \Big/ \binom{n}{k}$$
+
+```{.python filename="pass_at_k.py"}
+def pass_at_k(n, c, k):
+    """n saved answers, c right ones, pick k of them."""
+    return 1 - comb(n - c, k) / comb(n, k)
+
+print(pass_at_k(n=5, c=3, k=1), pass_at_k(n=5, c=3, k=2))
+```
+
+```{.text filename="Output"}
+0.6 0.9
+```
+
+### Give the model tools
+
+An agent is a loop: the model asks for an **action**, your program does it and writes back an **observation**, and the model reads everything and goes on. Here a small function plays the model, so you can see the loop without an API:
+
+```{.python filename="agent.py"}
+PRICES = {"notebook": 4.0, "pen": 1.5}
+TOOLS = {
+    "price": lambda item: PRICES[item],
+    "multiply": lambda a, b: float(a) * float(b),
+    "add": lambda a, b: float(a) + float(b),
+}
+
+def fake_model(history):
+    """Stands in for an LLM: reads the history, returns the next line."""
+    seen = [h.split(": ")[1] for h in history if h.startswith("Observation")]
+    plan = ["Action: price(notebook)", "Action: multiply({0}, 3)",
+            "Action: price(pen)", "Action: multiply({2}, 2)",
+            "Action: add({1}, {3})", "Answer: {4}"]     # {0} = first observation, {1} = second, ...
+    return plan[len(seen)].format(*seen)      # next line, with the observations filled in
+
+def run_tool(line):
+    """'Action: add(1, 2)' -> 3.0. Errors go back to the model as text."""
+    match = re.fullmatch(r"Action: (\w+)\((.*)\)", line)
+    if not match or match[1] not in TOOLS:
+        return "error: unknown action"
+    try:
+        return TOOLS[match[1]](*match[2].split(", "))
+    except (KeyError, ValueError, TypeError) as error:
+        return f"error: {error!r}"
+
+def run_agent(question, model, max_steps=10):
+    history = [f"Question: {question}"]
+    for _ in range(max_steps):
+        line = model(history)                 # think
+        history.append(line)
+        if line.startswith("Answer"):
+            return history
+        history.append(f"Observation: {run_tool(line)}")    # act and observe
+    return history + ["Answer: stopped, too many steps"]
+
+print("\n".join(run_agent("3 notebooks and 2 pens?", fake_model)))
+```
+
+```{.text filename="Output"}
+Question: 3 notebooks and 2 pens?
+Action: price(notebook)
+Observation: 4.0
+Action: multiply(4.0, 3)
+Observation: 12.0
+Action: price(pen)
+Observation: 1.5
+Action: multiply(1.5, 2)
+Observation: 3.0
+Action: add(12.0, 3.0)
+Observation: 15.0
+Answer: 15.0
+```
+
+To use a real model, replace `fake_model` with a function that sends the history to it and returns its next line. The loop stays the same.
+
+## Common mistakes
+
+- **Voting over whole texts.** No two texts are equal. Cut out the final answer first, and turn it into a number, so that "15" and "15.0" count as the same.
+- **Sampling with temperature 0.** Then you get (almost) the same answer every time, and the vote tells you nothing.
+- **Reading "at least one is right" as accuracy.** With 15 tries it is close to 100%, but you still have to find the right one.
+- **Running text from a model as code.** Never pass it to `eval`. Allow a short list of tools and check their inputs.
+- **A loop without a limit.** A model can repeat the same action forever. Always set a maximum number of steps.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [At least one right](https://www.deep-ml.com/intuition/at-least-one-right): find the formula yourself
+- [Pass@k and Majority Voting Evaluation Metrics](https://www.deep-ml.com/problems/226)
+
+## Sources
+
+- [Advanced LLM Agents, Spring 2025](https://rdi.berkeley.edu/adv-llm-agents/sp25), UC Berkeley: lecture 1, Inference-Time Techniques for LLM Reasoning, by Xinyun Chen
+- [Chain-of-Thought Prompting](https://arxiv.org/abs/2201.11903), Wei et al.: step-by-step prompting
+- [Self-Consistency](https://arxiv.org/abs/2203.11171), Wang et al.: the vote
+- [ReAct](https://arxiv.org/abs/2210.03629), Yao et al.: the act and observe loop

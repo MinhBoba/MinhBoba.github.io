@@ -1,0 +1,256 @@
+---
+title: "Retrieval and RAG"
+subtitle: "NLP · Lecture 10"
+lecture: 10
+route: 490
+date: "2026-12-24"
+description: "Look it up first, then answer: find the right pieces of text and give them to the language model."
+categories: ["NLP", Retrieval, RAG]
+---
+
+{{< video https://www.youtube.com/watch?v=KfQaYk4k9eM title="CMU Advanced NLP Fall 2024 (10): Retrieval and RAG" >}}
+
+**After this page you can** cut a document into pieces, search them by words and by meaning, join both results, and build the prompt for a language model.
+
+**Read first:** [Turning words into numbers](lecture02-word-vectors.qmd), for TF-IDF and cosine similarity.
+
+## The idea
+
+You ask a chatbot: "How many holiday days can I carry over to next year?" The answer is in the handbook of your company. The model never saw that handbook, so it may invent a number that sounds right.
+
+People solve this with an open-book exam: first find the right page, then answer. **RAG** (retrieval-augmented generation) does the same:
+
+1. **Chunk**: cut the documents into small pieces.
+2. **Retrieve**: find the pieces that fit the question.
+3. **Generate**: put these pieces and the question into one prompt, and let the model answer.
+
+Step 2 decides the quality. There are two ways to search, and each one fails somewhere:
+
+- **By words.** The question "what if I am ill" does not find "sick leave needs a note": there is no common word.
+- **By meaning.** Vectors know that ill and sick are close. But a code like "HR27" has no meaning, so they often miss it.
+
+So we use both and join the two lists.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### BM25: search by words
+
+$$\text{score}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f_{t,d} \, (k_1 + 1)}{f_{t,d} + k_1 \left(1 - b + b \, \frac{\lvert d \rvert}{L}\right)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t \in q$ | Every word of the question |
+| $f_{t,d}$ | How often the word is in chunk $d$ |
+| $\lvert d \rvert$, $L$ | Words in this chunk; average over all chunks |
+| $k_1 = 1.5$ | How fast repeated words stop helping |
+| $b = 0.75$ | How much long chunks are punished; 0 means not at all |
+
+$$\text{IDF}(t) = \log\left(1 + \frac{N - n_t + 0.5}{n_t + 0.5}\right)$$
+
+Here $N$ is the number of chunks and $n_t$ is how many contain the word. A rare word counts more.
+
+:::
+
+::: {.formula-part}
+
+### Reciprocal rank fusion: join the lists
+
+$$\text{RRF}(d) = \sum_{r \in R} \frac{1}{60 + \text{rank}_r(d)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $R$ | The result lists, here two: by words and by meaning |
+| $\text{rank}_r(d)$ | Place of chunk $d$ in list $r$: 1, 2, 3 and so on |
+| 60 | A usual constant; it keeps the first place from winning alone |
+
+If a chunk is not in a list, that list adds nothing. RRF uses places and not scores, because BM25 scores and cosines have different sizes.
+
+:::
+
+:::
+
+For the search by meaning we use cosine similarity between the vector of the question and the vector of each chunk.
+
+## Worked example
+
+**Does the tenth mention help?** Take a chunk of average length, so the bracket in BM25 is 1. The word factor is $\frac{2.5 f}{f + 1.5}$:
+
+| Times in the chunk | Factor |
+|------:|:------|
+| 1 | 2.5 / 2.5 = **1.00** |
+| 2 | 5 / 3.5 = **1.43** |
+| 10 | 25 / 11.5 = **2.17** |
+| 100 | 250 / 101.5 = **2.46** |
+
+It never goes above 2.5. Ten mentions are only about twice as good as one.
+
+**Join two lists.** By words: A, B. By meaning: C, A, B.
+
+- A: $\frac{1}{61} + \frac{1}{62} = \mathbf{0.0325}$
+- B: $\frac{1}{62} + \frac{1}{63} = \mathbf{0.0320}$
+- C: $\frac{1}{61} = \mathbf{0.0164}$
+
+A wins, because both lists agree on it.
+
+## Write the code
+
+### Cut into chunks
+
+Neighbouring chunks share some words, so a sentence at the border is not lost.
+
+```{.python filename="chunk.py"}
+import numpy as np
+
+def chunk(text, size, overlap):
+    """Pieces of `size` words. Neighbours share `overlap` words."""
+    words = text.split()
+    step = size - overlap
+    last_start = max(len(words) - overlap, 1)
+    return [" ".join(words[i:i + size]) for i in range(0, last_start, step)]
+
+text = "Staff can carry over five days of annual leave. Unused holiday ends on 31 March."
+for piece in chunk(text, size=8, overlap=3):
+    print(piece)
+```
+
+```{.text filename="Output"}
+Staff can carry over five days of annual
+days of annual leave. Unused holiday ends on
+holiday ends on 31 March.
+```
+
+Real chunks are longer, often a few hundred words. For the search we use four short chunks:
+
+```{.python filename="bm25.py"}
+chunks = ["staff can carry over five days of annual leave",
+          "sick leave needs a note from a doctor",
+          "unused holiday ends on 31 march",
+          "form hr27 is for travel costs"]
+
+def bm25(question, chunks, k1=1.5, b=0.75):
+    """One score per chunk. 0 = no common word."""
+    docs = [c.split() for c in chunks]
+    average = np.mean([len(d) for d in docs])
+    scores = np.zeros(len(docs))
+    for t in question.split():
+        n_t = sum(t in d for d in docs)                  # chunks with this word
+        idf = np.log(1 + (len(docs) - n_t + 0.5) / (n_t + 0.5))
+        f = np.array([d.count(t) for d in docs])
+        length = np.array([len(d) for d in docs]) / average
+        scores = scores + idf * f * (k1 + 1) / (f + k1 * (1 - b + b * length))
+    return scores
+
+for q in ["where is form hr27", "what if i am ill"]:
+    print(q, bm25(q, chunks).round(2))
+```
+
+```{.text filename="Output"}
+where is form hr27 [0.   0.   0.   3.92]
+what if i am ill [0. 0. 0. 0.]
+```
+
+The code "hr27" is found. For "ill" every score is 0, as we expected.
+
+### Search by meaning
+
+A real system uses an **embedding model**: a trained network that turns any text into one vector, so that texts with the same meaning are close. To see how it works, here are toy word vectors with three numbers: holiday, illness, money.
+
+```{.python filename="meaning.py"}
+toy = {"holiday": [1, 0, 0], "annual": [1, 0, 0], "leave": [1, 0, 0], "sick": [0, 1, 0],
+       "ill": [0, 1, 0], "doctor": [0, 1, 0], "travel": [0, 0, 1], "costs": [0, 0, 1]}
+
+def embed(text):
+    """Average of the known word vectors, with length 1."""
+    known = [toy[w] for w in text.split() if w in toy]
+    if not known:
+        return np.zeros(3)
+    v = np.mean(known, axis=0)
+    return v / np.linalg.norm(v)
+
+E = np.array([embed(c) for c in chunks])                 # (4, 3)
+for q in ["where is form hr27", "what if i am ill"]:
+    print(q, (E @ embed(q)).round(2))                    # cosine: all lengths are 1
+```
+
+```{.text filename="Output"}
+where is form hr27 [0. 0. 0. 0.]
+what if i am ill [0.   0.89 0.   0.  ]
+```
+
+Now it is the other way round: "ill" finds the sick leave chunk, and "hr27" finds nothing.
+
+### Join, then build the prompt
+
+```{.python filename="rag.py"}
+def ranking(scores):
+    """Chunk numbers from best to worst. Chunks with score 0 are left out."""
+    return [int(i) for i in np.argsort(-scores, kind="stable") if scores[i] > 0]
+
+def rrf(rankings, k=60):
+    """Join several rankings into one."""
+    total = {}
+    for r in rankings:
+        for place, i in enumerate(r, start=1):
+            total[i] = total.get(i, 0) + 1 / (k + place)
+    return sorted(total, key=total.get, reverse=True)
+
+def retrieve(question, top=2):
+    """The best chunks by words and by meaning."""
+    by_words = ranking(bm25(question, chunks))
+    by_meaning = ranking(E @ embed(question))
+    return rrf([by_words, by_meaning])[:top]
+
+def build_prompt(question, found):
+    sources = "\n".join(f"[{n}] {chunks[i]}" for n, i in enumerate(found, start=1))
+    return ("Answer with the sources only. Give the source number.\n"
+            "If the answer is not there, say that you do not know.\n\n"
+            f"{sources}\n\nQuestion: {question}")
+
+for q in ["where is form hr27", "what if i am ill"]:
+    print(q, "->", chunks[retrieve(q)[0]])
+print()
+question = "how many holiday days can i carry over"
+print(build_prompt(question, retrieve(question)))
+```
+
+```{.text filename="Output"}
+where is form hr27 -> form hr27 is for travel costs
+what if i am ill -> sick leave needs a note from a doctor
+
+Answer with the sources only. Give the source number.
+If the answer is not there, say that you do not know.
+
+[1] staff can carry over five days of annual leave
+[2] unused holiday ends on 31 march
+
+Question: how many holiday days can i carry over
+```
+
+Both hard questions now find the right chunk. The last text goes to a language model, which can answer "five days, and they end on 31 March" and name its sources.
+
+## Common mistakes
+
+- **Blaming the model when the search failed.** If the right chunk is not in the prompt, no model can answer. Look at the retrieved chunks first.
+- **Adding BM25 scores to cosines.** BM25 can be 12, a cosine is at most 1, so BM25 would always win. Join the places with RRF.
+- **Preparing the question and the chunks differently.** Use the same lower-casing, the same word splitting and the same embedding model for both.
+- **Trusting the answer too much.** RAG makes invented answers less common, but it does not stop them. Show the sources, so the reader can check.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The tenth mention](https://www.deep-ml.com/intuition/tenth-mention): why repeated words stop helping
+- [Find your twin](https://www.deep-ml.com/intuition/find-your-twin): search with vectors
+- [BM25 Ranking](https://www.deep-ml.com/problems/90)
+- [Hybrid Search with Reciprocal Rank Fusion](https://www.deep-ml.com/problems/2196)
+- [RAG Prompt Assembly: Cosine Top-k, a Score Floor, Deduplication and a Context Budget](https://www.deep-ml.com/problems/2203)
+
+## Sources
+
+- [Lecture 10: Retrieval and RAG](https://www.youtube.com/watch?v=KfQaYk4k9eM), CMU 11-711 Advanced NLP, Fall 2024
+- [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401), Lewis and others, 2020
+- [Reciprocal Rank Fusion](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf), Cormack, Clarke and Büttcher, 2009

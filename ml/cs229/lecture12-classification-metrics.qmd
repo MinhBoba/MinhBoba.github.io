@@ -1,0 +1,257 @@
+---
+title: "Is the Classifier Any Good? Precision, Recall and AUC"
+subtitle: "Classical ML · Lecture 12"
+lecture: 12
+route: 110
+date: "2026-12-24"
+description: "Why accuracy misleads when one class is rare, and which numbers to use instead."
+categories: ["Classical ML", Evaluation, Classification]
+---
+
+{{< video https://www.youtube.com/watch?v=4jRBRDbJemM title="StatQuest: ROC and AUC, Clearly Explained" >}}
+
+Full lecture: [CS229 Lecture 12 on YouTube](https://www.youtube.com/watch?v=ORrStCArmP4) (Stanford has disabled embedding, so it opens on YouTube). It is about finding out what is wrong with a model. The video above covers the scores used on this page.
+
+**After this page you can** fill in a confusion matrix, compute precision, recall, F1 and AUC, and say which one fits a problem.
+
+**Read first:** [Logistic regression](lecture03-logistic-regression.qmd), which gives the chances we judge here.
+
+## The idea
+
+A camera checks 100 glass bottles. 10 are cracked and 90 are fine. The camera flags 12 bottles as cracked, and 8 of those really are. How good is it?
+
+**Accuracy**, the share of right answers, says 94%. That sounds great. But a camera that is switched off and always says "fine" is right 90% of the time, and it finds no cracked bottle at all. When one class is rare, accuracy hides the problem.
+
+So ask two separate questions:
+
+- **Precision:** when the camera says "cracked", how often is it right? 8 of 12.
+- **Recall:** of all the cracked bottles, how many did it find? 8 of 10.
+
+They pull against each other. Flag every bottle and recall is 100%, but precision drops to 10%. Flag only the one bottle you are most sure about, and precision may be 100% while recall is 10%.
+
+## The formulas
+
+Every bottle falls into one of four boxes, the **confusion matrix**. "Positive" means the class you look for, here cracked.
+
+| | Camera says cracked | Camera says fine |
+|:------------|:------------|:------------|
+| **Really cracked** | $TP$, true positive: 8 | $FN$, false negative: 2 (missed) |
+| **Really fine** | $FP$, false positive: 4 (false alarm) | $TN$, true negative: 86 |
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Precision and recall
+
+$$\text{precision} = \frac{TP}{TP + FP}, \qquad \text{recall} = \frac{TP}{TP + FN}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $TP$ | Cracked and flagged |
+| $TP + FP$ | Everything the camera flagged |
+| $TP + FN$ | Everything that is really cracked |
+
+:::
+
+::: {.formula-part}
+
+### F1 score
+
+$$F_1 = \frac{2 \cdot \text{precision} \cdot \text{recall}}{\text{precision} + \text{recall}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $F_1$ | One number for both; between 0 and 1 |
+| Product on top | If one of the two is close to 0, the whole score is close to 0. A plain average would hide that |
+
+:::
+
+::: {.formula-part}
+
+### ROC curve
+
+$$\text{TPR}(t) = \frac{TP}{TP + FN}, \qquad \text{FPR}(t) = \frac{FP}{FP + TN}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t$ | Threshold: flag a bottle when its score is at least $t$ |
+| $\text{TPR}$ | True positive rate, another name for recall |
+| $\text{FPR}$ | False positive rate: share of fine bottles flagged by mistake |
+| ROC curve | The points $(\text{FPR}, \text{TPR})$ for every $t$ |
+
+:::
+
+::: {.formula-part}
+
+### AUC, the area under the ROC curve
+
+$$\text{AUC} = \frac{1}{n_+ n_-} \sum_{i=1}^{n_+} \sum_{j=1}^{n_-} \left[ \mathbb{1}\{s_i > s_j\} + \tfrac{1}{2} \mathbb{1}\{s_i = s_j\} \right]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $s_i,\ s_j$ | Score of positive example $i$ and of negative example $j$ |
+| $n_+,\ n_-$ | Number of positives and of negatives |
+| $\mathbb{1}\{\cdot\}$ | 1 if true, else 0; a tie counts as a half |
+| $\text{AUC}$ | Chance that a random positive gets a higher score than a random negative. 0.5 is guessing, 1 is perfect order |
+
+:::
+
+:::
+
+### Which number to use
+
+| Situation | Look at |
+|:----------------------------|:----------------------------|
+| A miss is expensive (illness, cracked bottle) | Recall |
+| A false alarm is expensive (blocking a customer) | Precision |
+| Both matter and one class is rare | F1, or precision and recall side by side |
+| You want to compare models before choosing a threshold | AUC |
+
+## Worked example
+
+**The 100 bottles.** $TP = 8,\ FP = 4,\ FN = 2,\ TN = 86$.
+
+- Accuracy: $(8 + 86) / 100 = \mathbf{0.94}$
+- Precision: $8 / 12 = \mathbf{0.667}$
+- Recall: $8 / 10 = \mathbf{0.800}$
+- $F_1$: $2 \cdot 0.667 \cdot 0.8 / (0.667 + 0.8) = \mathbf{0.727}$
+
+**Move the threshold.** The camera really gives a score between 0 and 1. Look at six bottles, highest score first:
+
+| Score | 0.9 | 0.8 | 0.7 | 0.4 | 0.3 | 0.1 |
+|:------|:---:|:---:|:---:|:---:|:---:|:---:|
+| Really | cracked | fine | cracked | cracked | fine | fine |
+
+| Flag when the score is at least | Flagged | $TP$ | $FP$ | $FN$ | Precision | Recall |
+|:------|---:|---:|---:|---:|---:|---:|
+| 0.75 | 2 | 1 | 1 | 2 | 0.500 | 0.333 |
+| 0.50 | 3 | 2 | 1 | 1 | 0.667 | 0.667 |
+| 0.35 | 4 | 3 | 1 | 0 | 0.750 | 1.000 |
+
+A lower threshold never lowers recall. Precision can go either way.
+
+**AUC.** Compare each cracked bottle with each fine bottle, $3 \times 3 = 9$ pairs:
+
+- 0.9 beats 0.8, 0.3 and 0.1: 3 wins
+- 0.7 beats 0.3 and 0.1: 2 wins
+- 0.4 beats 0.3 and 0.1: 2 wins
+
+$\text{AUC} = 7 / 9 = \mathbf{0.778}$. No threshold was needed.
+
+## Write the code
+
+### Count the four boxes
+
+```{.python filename="metrics.py"}
+import numpy as np
+
+def confusion(y, guess):
+    """Counts TP, FP, FN, TN. y and guess hold 0s and 1s; 1 = positive."""
+    tp = int(np.sum((guess == 1) & (y == 1)))
+    fp = int(np.sum((guess == 1) & (y == 0)))
+    fn = int(np.sum((guess == 0) & (y == 1)))
+    tn = int(np.sum((guess == 0) & (y == 0)))
+    return tp, fp, fn, tn
+
+def ratio(a, b):
+    """a / b, or 0 when there is nothing to divide by."""
+    return a / b if b else 0.0
+
+def scores(y, guess):
+    """Accuracy, precision, recall and F1."""
+    tp, fp, fn, tn = confusion(y, guess)
+    precision = ratio(tp, tp + fp)
+    recall = ratio(tp, tp + fn)
+    f1 = ratio(2 * precision * recall, precision + recall)
+    return [round(v, 3) for v in ((tp + tn) / len(y), precision, recall, f1)]
+
+y = np.array([1] * 10 + [0] * 90)                          # 10 cracked, 90 fine
+camera = np.array([1] * 8 + [0] * 2 + [1] * 4 + [0] * 86)
+always_fine = np.zeros(100, dtype=int)
+
+print(confusion(y, camera))
+print("camera:     ", scores(y, camera))
+print("always fine:", scores(y, always_fine))
+```
+
+```{.text filename="Output"}
+(8, 4, 2, 86)
+camera:      [0.94, 0.667, 0.8, 0.727]
+always fine: [0.9, 0.0, 0.0, 0.0]
+```
+
+The switched-off camera gets 90% accuracy and 0 for everything that matters.
+
+### Move the threshold
+
+```{.python filename="threshold.py"}
+y = np.array([1, 0, 1, 1, 0, 0])
+s = np.array([0.9, 0.8, 0.7, 0.4, 0.3, 0.1])
+
+for t in [0.75, 0.50, 0.35]:
+    accuracy, precision, recall, f1 = scores(y, (s >= t).astype(int))
+    print(t, precision, recall)
+```
+
+```{.text filename="Output"}
+0.75 0.5 0.333
+0.5 0.667 0.667
+0.35 0.75 1.0
+```
+
+### AUC in two ways
+
+First count pairs, as in the formula. Then draw the ROC curve point by point and add up the area under it.
+
+```{.python filename="auc.py"}
+def auc_pairs(y, s):
+    """Chance that a positive outscores a negative; a tie counts as a half."""
+    pos, neg = s[y == 1], s[y == 0]
+    diff = pos[:, None] - neg[None, :]          # (n_pos, n_neg): every pair
+    return np.mean((diff > 0) + 0.5 * (diff == 0))
+
+def roc_points(y, s):
+    """FPR and TPR for every threshold, from strict to loose."""
+    thresholds = np.concatenate([[np.inf], np.unique(s)[::-1]])
+    tpr = np.array([np.mean(s[y == 1] >= t) for t in thresholds])
+    fpr = np.array([np.mean(s[y == 0] >= t) for t in thresholds])
+    return fpr, tpr
+
+fpr, tpr = roc_points(y, s)
+area = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)   # width x average height
+
+print("FPR", fpr.round(2))
+print("TPR", tpr.round(2))
+print(round(auc_pairs(y, s), 3), round(area, 3))
+```
+
+```{.text filename="Output"}
+FPR [0.   0.   0.33 0.33 0.33 0.67 1.  ]
+TPR [0.   0.33 0.33 0.67 1.   1.   1.  ]
+0.778 0.778
+```
+
+Two different calculations give the same number.
+
+## Common mistakes
+
+- **Reporting accuracy alone on a rare class.** Always compare with the "always say no" model.
+- **Swapping precision and recall.** Precision divides by what you **flagged**; recall divides by what is **really there**.
+- **Leaving the threshold at 0.5 out of habit.** Choose it on validation data, from what a miss and a false alarm cost you.
+- **Trusting a high AUC when positives are very rare.** With a million fine bottles, an FPR of 1% is still 10,000 false alarms. Look at precision too.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Grade a spam filter](https://www.deep-ml.com/intuition/grade-a-spam-filter): precision against recall
+- [The rare class gets ignored](https://www.deep-ml.com/intuition/the-rare-class): when accuracy misleads
+- [Generate a Confusion Matrix for Binary Classification](https://www.deep-ml.com/problems/75)
+- [Calculate AUC (Area Under ROC Curve)](https://www.deep-ml.com/problems/277)
+
+## Sources
+
+- [CS229 Lecture 12: Debugging ML Models and Error Analysis](https://www.youtube.com/watch?v=ORrStCArmP4), Stanford, autumn 2018
+- [CS229 course page](https://cs229.stanford.edu/)
+- [ROC and AUC, Clearly Explained](https://www.youtube.com/watch?v=4jRBRDbJemM), StatQuest

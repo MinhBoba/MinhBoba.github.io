@@ -1,0 +1,231 @@
+---
+title: "Pruning: Remove the Weights That Do Little"
+subtitle: "Efficient ML · Lecture 3"
+lecture: 3
+route: 371
+date: "2026-12-24"
+description: "Set the smallest weights to zero, train a little more, and see what you really save."
+categories: ["Efficient ML", Pruning, Model compression]
+---
+
+{{< video https://www.youtube.com/watch?v=EjsB0WgIfUM title="MIT 6.5940 Fall 2024, Lecture 3: Pruning and Sparsity, Part I" >}}
+
+**After this page you can** remove the smallest weights of a layer, train the rest without losing the zeros, and calculate how much memory you save.
+
+**Read first:** [Neurons and activation functions](../deep-learning-book/lecture06-03-neurons-activations.qmd) and [linear regression](../cs229/lecture02-linear-regression.qmd).
+
+## The idea
+
+You carry a heavy bag on a trip. You take out the things that you hardly use, and the trip is almost the same. A trained network also carries many weights that do very little.
+
+One neuron calculates $0.9 x_1 - 0.05 x_2 + 0.4 x_3$. If the inputs have about the same size, the middle part changes the result very little. So set $-0.05$ to 0. This is **magnitude pruning**: remove the weights with the smallest absolute value.
+
+After pruning, the model is worse. So we train the weights that are left for a short time (**fine-tuning**). They learn to do the work of the weights that are gone.
+
+Does a zero save anything? Not by itself. A zero in a normal array needs as much memory and time as any other number. The last part of this page shows when you really win.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Sparsity: the share of zeros
+
+$$s = \frac{\text{number of zero weights}}{\text{number of all weights}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $s$ | 0: nothing removed. 0.9: only 10% of the weights are left |
+
+:::
+
+::: {.formula-part}
+
+### The mask
+
+$$\begin{gathered}
+m_{ij} = \mathbb{1}\{\lvert w_{ij} \rvert > \tau\} \\[0.6em]
+\mathbf{W}_{\text{pruned}} = \mathbf{M} \odot \mathbf{W}
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\lvert w_{ij} \rvert$ | Size of the weight without its sign |
+| $\tau$ | The border, chosen so that a share $s$ falls below it |
+| $m_{ij}$ | 1: keep. 0: remove |
+| $\odot$ | Multiply number by number |
+
+:::
+
+::: {.formula-part}
+
+### Fine-tuning with the mask
+
+$$\mathbf{W} \leftarrow \mathbf{M} \odot \left(\mathbf{W} - \alpha \nabla_{\mathbf{W}} \mathcal{L}\right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\alpha$ | Learning rate |
+| $\nabla_{\mathbf{W}} \mathcal{L}$ | Slope of the loss for each weight |
+| $\mathbf{M} \odot$ | After each step, removed weights go back to 0 |
+
+:::
+
+:::
+
+## Worked example
+
+A layer with 2 neurons (rows) and 3 inputs (columns). We want a sparsity of 50%, so 3 of the 6 weights must go.
+
+$$\mathbf{W} = \begin{bmatrix} 0.9 & -0.05 & 0.4 \\ 0.02 & -1.2 & 0.1 \end{bmatrix}$$
+
+Sort by size: 0.02, 0.05, 0.1, 0.4, 0.9, 1.2. Remove the first three:
+
+$$\mathbf{M} = \begin{bmatrix} 1 & 0 & 1 \\ 0 & 1 & 0 \end{bmatrix} \qquad \mathbf{W}_{\text{pruned}} = \begin{bmatrix} 0.9 & 0 & 0.4 \\ 0 & -1.2 & 0 \end{bmatrix}$$
+
+For the input $(1, 1, 1)$, the outputs are the sums of the rows:
+
+- Before: $0.9 - 0.05 + 0.4 = 1.25$ and $0.02 - 1.2 + 0.1 = -1.08$
+- After: $\mathbf{1.30}$ and $\mathbf{-1.20}$
+
+Half of the weights are gone, and the outputs changed by 0.05 and 0.12.
+
+## Write the code
+
+### Prune a layer
+
+```{.python filename="prune.py"}
+import numpy as np
+
+def magnitude_mask(W, sparsity):
+    """True = keep. The smallest weights get False."""
+    remove = round(sparsity * W.size)                 # how many must go
+    order = np.argsort(np.abs(W), axis=None)          # places, smallest weight first
+    mask = np.ones(W.size, dtype=bool)
+    mask[order[:remove]] = False
+    return mask.reshape(W.shape)
+
+W = np.array([[0.9, -0.05, 0.4], [0.02, -1.2, 0.1]])
+mask = magnitude_mask(W, 0.5)
+x = np.ones(3)
+print(np.where(mask, W, 0))
+print("before", W @ x, "after", np.where(mask, W, 0) @ x)
+```
+
+```{.text filename="Output"}
+[[ 0.9  0.   0.4]
+ [ 0.  -1.2  0. ]]
+before [ 1.25 -1.08] after [ 1.3 -1.2]
+```
+
+### Prune, then fine-tune
+
+Now a model that we train ourselves: linear regression with 20 inputs. Only 5 inputs matter much. The inputs are related to each other, as in most real data, so one weight can take over some work of another.
+
+```{.python filename="fine_tune.py"}
+rng = np.random.default_rng(0)
+shared = rng.normal(size=(500, 1))
+X = shared + rng.normal(size=(500, 20))               # 20 related inputs
+w_true = np.concatenate([[3.0, -2, 1.5, 1, -1], rng.uniform(0, 0.15, 15)])
+y = X @ w_true + rng.normal(0, 0.1, 500)
+
+def train(w, mask, steps, lr=0.02):
+    """Gradient descent. Removed weights stay 0."""
+    for _ in range(steps):
+        slope = 2 * X.T @ (X @ w - y) / len(y)
+        w = mask * (w - lr * slope)
+    return w
+
+def report(name, w):
+    print(f"{name:12} error {np.mean((X @ w - y) ** 2):.3f}   weights left {np.count_nonzero(w)}")
+
+everything = np.ones(20, dtype=bool)
+dense = train(np.zeros(20), everything, steps=1000)
+report("dense", dense)
+
+mask = magnitude_mask(dense, 0.75)                    # keep 5 of 20
+pruned = mask * dense
+report("pruned", pruned)
+report("fine-tuned", train(pruned, mask, steps=1000))
+report("mask lost", train(pruned, everything, steps=1000))
+```
+
+```{.text filename="Output"}
+dense        error 0.009   weights left 20
+pruned       error 1.668   weights left 5
+fine-tuned   error 0.362   weights left 5
+mask lost    error 0.009   weights left 20
+```
+
+Pruning makes the error much bigger, and fine-tuning repairs most of it. The small weights did have some use, so the error does not go all the way back. In the last line we forgot the mask: the error is low again, but all 20 weights are back and nothing is pruned.
+
+### What do you really save?
+
+A **sparse format** stores only the numbers that are not zero. But for each one it must also store where it was. The usual format (CSR) needs, for each kept weight, 4 bytes for the number and 4 bytes for its column, plus 4 bytes per row.
+
+```{.python filename="memory.py"}
+def megabytes(rows, cols, sparsity):
+    """Memory of a layer: normal array, and sparse format (CSR)."""
+    kept = round(rows * cols * (1 - sparsity))
+    dense = rows * cols * 4
+    sparse = kept * (4 + 4) + (rows + 1) * 4
+    return dense / 1e6, sparse / 1e6
+
+for s in [0.5, 0.75, 0.9]:
+    dense_mb, sparse_mb = megabytes(1000, 1000, s)
+    print(f"sparsity {s}: normal {dense_mb:.1f} MB, sparse {sparse_mb:.1f} MB")
+```
+
+```{.text filename="Output"}
+sparsity 0.5: normal 4.0 MB, sparse 4.0 MB
+sparsity 0.75: normal 4.0 MB, sparse 2.0 MB
+sparsity 0.9: normal 4.0 MB, sparse 0.8 MB
+```
+
+At 50% you save nothing. Speed is even harder: normal hardware multiplies full blocks of numbers and does not skip single zeros.
+
+**Structured pruning** solves this. It removes whole neurons, so the arrays become smaller and stay normal arrays:
+
+```{.python filename="structured.py"}
+def remove_neurons(W1, W2, keep):
+    """W1: (neurons, inputs), W2: (outputs, neurons). Keep the strongest neurons."""
+    strength = np.linalg.norm(W1, axis=1)             # one number per neuron
+    best = np.sort(np.argsort(-strength)[:keep])
+    return W1[best], W2[:, best]                      # rows here, columns there
+
+W1, W2 = rng.normal(size=(8, 20)), rng.normal(size=(3, 8))
+S1, S2 = remove_neurons(W1, W2, keep=4)
+print(W1.shape, W2.shape, "->", S1.shape, S2.shape)
+print("weights:", W1.size + W2.size, "->", S1.size + S2.size)
+```
+
+```{.text filename="Output"}
+(8, 20) (3, 8) -> (4, 20) (3, 4)
+weights: 184 -> 92
+```
+
+Half of the weights are gone, so any computer has only half of the multiplications to do. The price: you cannot choose single weights, so at the same sparsity the model usually loses more accuracy.
+
+| | Single weights (unstructured) | Whole neurons (structured) |
+|:------------|:------------------|:------------------|
+| Loss of accuracy | Smaller | Larger |
+| Saves memory | Only at high sparsity, in a sparse format | Always |
+| Faster on normal hardware | Rarely | Yes |
+
+## Common mistakes
+
+- **Sorting without the absolute value.** $-1.2$ is the smallest number but the most important weight. Sort by $\lvert w \rvert$.
+- **Losing the mask.** The next training step brings the removed weights back. Use the mask after every step.
+- **Pruning too much at once.** Remove a part, fine-tune, then remove more. This usually loses less than one big cut.
+- **Reporting sparsity as speed.** "90% zeros" does not mean 10 times faster. Measure memory and time.
+
+## Practice on Deep-ML
+
+- [Magnitude Pruning to a Target Sparsity](https://www.deep-ml.com/problems/1400)
+
+## Sources
+
+- [Lecture 3: Pruning and Sparsity, Part I](https://www.youtube.com/watch?v=EjsB0WgIfUM), MIT 6.5940, Fall 2024
+- [Course page with slides](https://hanlab.mit.edu/courses/2024-fall-65940)
+- [Learning both Weights and Connections for Efficient Neural Networks](https://arxiv.org/abs/1506.02626), Han and others, 2015

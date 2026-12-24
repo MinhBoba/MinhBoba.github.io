@@ -1,0 +1,231 @@
+---
+title: "The Central Limit Theorem"
+subtitle: "Probability · Lecture 20"
+lecture: 20
+route: 62
+date: "2026-12-24"
+description: "Know how far an average from a sample can be from the truth, and why averages form a bell."
+categories: ["Probability", Averages, Confidence intervals]
+---
+
+{{< video https://www.youtube.com/watch?v=Tx7zzD4aeiA title="MIT 6.041 Lecture 20: Central Limit Theorem" >}}
+
+**After this page you can** say how sure you are about an average, compute a 95% confidence interval, and test the whole idea with a simulation.
+
+**Read first:** [The normal curve](lecture08-normal-distribution.qmd), for z-scores and the 68-95-99.7 rule.
+
+## The idea
+
+You want to know the average waiting time at a bakery. Most people wait two or three minutes, and a few wait twenty. You time 100 customers and get an average.
+
+Tomorrow a friend times 100 other customers. Will your friend get the same average? No, but it will be close. How close? Two facts answer this.
+
+1. **Averages settle.** The more customers you time, the closer the average gets to the true value. In a big group, the unlucky long waits and the lucky short ones balance out. This is the **law of large numbers**.
+2. **Averages form a bell.** If 1,000 friends each time 100 customers, you get 1,000 averages. Draw them and you see a normal curve around the true value. The waiting times themselves are far from a bell, but their averages are not. This is the **central limit theorem**.
+
+The second fact is the useful one. You know everything about a bell once you know its middle and its width. So you can say how far off your one average is likely to be.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Standard error
+
+$$\operatorname{SE} = \frac{\sigma}{\sqrt{n}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\sigma$ | Standard deviation of one customer's wait |
+| $n$ | Number of customers you time |
+| $\sqrt{n}$ | To halve the error you need 4 times the data |
+| $\operatorname{SE}$ | Standard deviation of the **average** |
+
+:::
+
+::: {.formula-part}
+
+### Central limit theorem
+
+$$\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i \;\approx\; \mathcal{N}\!\left(\mu, \frac{\sigma^2}{n}\right) \quad \text{for large } n$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_1, \dots, x_n$ | Independent measurements from the same source |
+| $\bar{x}$ | Their average |
+| $\mu$ | The true mean: the middle of the bell |
+| $\sigma^2 / n$ | Variance of the average: the standard error squared |
+
+It works for almost any shape of data, as long as $\sigma$ is finite.
+
+:::
+
+::: {.formula-part}
+
+### 95% confidence interval
+
+$$\bar{x} \pm 1.96 \, \frac{s}{\sqrt{n}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $s$ | Standard deviation of your sample (divide by $n-1$); it stands in for the unknown $\sigma$ |
+| $1.96$ | 95% of a bell lies within 1.96 standard deviations |
+| $\pm$ | One end to the left, one end to the right |
+
+:::
+
+:::
+
+## Worked example
+
+Suppose the true mean wait is $\mu = 5$ minutes and the standard deviation is $\sigma = 5$ minutes.
+
+**How far off is an average of 100 customers?** $\operatorname{SE} = 5/\sqrt{100} = \mathbf{0.5}$ minutes. Two standard errors are 1 minute, so about 95 out of 100 such averages lie between 4 and 6 minutes.
+
+**With 25 customers?** $5/\sqrt{25} = \mathbf{1.0}$ minute. A quarter of the data, double the error.
+
+In real life you do not know $\mu$ and $\sigma$. You have one sample: $n = 100$, average $\bar{x} = 5.6$, standard deviation $s = 5.2$.
+
+- $\operatorname{SE} = 5.2 / \sqrt{100} = 0.52$
+- $1.96 \times 0.52 = 1.02$
+- interval: $5.6 \pm 1.02$, which is **4.58 to 6.62 minutes**
+
+## Write the code
+
+```{.python filename="interval.py"}
+import numpy as np
+
+def standard_error(std, n):
+    """Standard deviation of an average of n measurements."""
+    return std / np.sqrt(n)
+
+def confidence_interval(average, std, n):
+    """Range that contains the true mean about 95% of the time."""
+    margin = 1.96 * standard_error(std, n)
+    return round(average - margin, 2), round(average + margin, 2)
+
+print("SE, n=100:", standard_error(5, 100))
+print("SE, n=25: ", standard_error(5, 25))
+low, high = confidence_interval(5.6, 5.2, 100)
+print("interval: ", low, "to", high)
+```
+
+```{.text filename="Output"}
+SE, n=100: 0.5
+SE, n=25:  1.0
+interval:  4.58 to 6.62
+```
+
+### See the averages settle
+
+Now test the theorem. `rng.exponential(5)` makes waiting times with mean 5 and standard deviation 5: many short ones, a few long ones. Repeat the experiment 10,000 times for each $n$:
+
+```{.python filename="settle.py"}
+rng = np.random.default_rng(0)
+
+def many_averages(n, repeats=10_000):
+    """Time n customers and take the average; do it again and again."""
+    waits = rng.exponential(5, size=(repeats, n))     # (repeats, n)
+    return waits.mean(axis=1)                         # one average per repeat
+
+print("   n  middle  width  5/sqrt(n)")
+for n in [1, 4, 25, 100]:
+    averages = many_averages(n)
+    print(f"{n:4d}  {averages.mean():6.2f}  {averages.std():5.2f}  {standard_error(5, n):9.2f}")
+```
+
+```{.text filename="Output"}
+   n  middle  width  5/sqrt(n)
+   1    4.96   4.99       5.00
+   4    5.01   2.51       2.50
+  25    5.00   1.02       1.00
+ 100    5.00   0.50       0.50
+```
+
+The middle stays at the true mean, and the width follows $5/\sqrt{n}$.
+
+### See the bell
+
+A picture made of text is enough. Each `#` is 1% of the results:
+
+```{.python filename="bell.py"}
+def draw(numbers, low, high, bins=10):
+    """Print a sideways histogram; one # is one percent."""
+    counts, edges = np.histogram(numbers, bins=bins, range=(low, high))
+    for count, left in zip(counts, edges):
+        print(f"{left:5.1f} " + "#" * round(100 * count / len(numbers)))
+
+print("single waits (n = 1)")
+draw(many_averages(1), 0, 20)
+print("averages of 100 waits")
+draw(many_averages(100), 3.5, 6.5)
+```
+
+```{.text filename="Output"}
+single waits (n = 1)
+  0.0 ##################################
+  2.0 ######################
+  4.0 ###############
+  6.0 ##########
+  8.0 ######
+ 10.0 ####
+ 12.0 ###
+ 14.0 ##
+ 16.0 #
+ 18.0 #
+averages of 100 waits
+  3.5
+  3.8 ###
+  4.1 ########
+  4.4 #################
+  4.7 #######################
+  5.0 #####################
+  5.3 ###############
+  5.6 ########
+  5.9 ###
+  6.2 #
+```
+
+The single waits fall from left to right. The averages rise and fall around 5.
+
+### Does the interval keep its promise?
+
+"95%" is a promise about the **method**: if many people each build an interval from their own sample, about 95% of the intervals contain the true mean.
+
+```{.python filename="coverage.py"}
+hits = 0
+for _ in range(2000):
+    waits = rng.exponential(5, size=100)
+    low, high = confidence_interval(waits.mean(), waits.std(ddof=1), 100)
+    hits += low <= 5 <= high
+print("intervals that contain 5:", hits / 2000)
+```
+
+```{.text filename="Output"}
+intervals that contain 5: 0.9415
+```
+
+Close to 0.95. It is a little lower because the waiting times are very lopsided and 100 is not endless. With more customers it gets closer.
+
+## Common mistakes
+
+- **Mixing up standard deviation and standard error.** $\sigma$ says how much one customer differs from another, and more data does not shrink it. $\sigma/\sqrt{n}$ says how much the average can be off, and more data does shrink it.
+- **"The data becomes normal when n is large."** Only the averages do. A million waiting times are still lopsided.
+- **Data that is not independent.** If you time 100 people in the same slow queue, you have learned much less than 100 separate facts. The formula then gives an interval that is too narrow.
+- **Using it for a very small or very wild sample.** With $n = 5$ the bell is often not there yet. With extreme outliers you need far more data.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How sure is the average?](https://www.deep-ml.com/intuition/how-sure)
+- [Why sums look like bells](https://www.deep-ml.com/intuition/why-sums-look-like-bells)
+- [Central Limit Theorem Simulation](https://www.deep-ml.com/problems/182)
+- [Law of Large Numbers and Central Limit Theorem](https://www.deep-ml.com/math-problems/23)
+
+## Sources
+
+- [Lecture 20: Central Limit Theorem](https://www.youtube.com/watch?v=Tx7zzD4aeiA), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, chapter 5

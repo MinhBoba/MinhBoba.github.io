@@ -1,0 +1,230 @@
+---
+title: "JAX: grad, jit and vmap"
+subtitle: "JAX · Lecture 1"
+lecture: 1
+route: 270
+date: "2026-12-24"
+description: "Write a function like in NumPy, then ask JAX for its slope, a faster version, or a version for many inputs."
+categories: ["JAX", Automatic differentiation, Training loop]
+---
+
+{{< video https://www.youtube.com/watch?v=SMAsCd4W5Z0 title="Understanding JAX: JIT, XLA, and Pure Functions Explained (Google for Developers)" >}}
+
+These notes follow the JAX documentation. The video is a short companion from Google for Developers.
+
+**After this page you can** get gradients without working them out by hand, replace a loop over examples with one line, and write a full training step in JAX.
+
+**Read first:** [Derivatives and the downhill step](../../math/calculus/lecture02-derivatives.qmd) and [The chain rule](../../math/calculus/lecture08-chain-rule.qmd).
+
+## The idea
+
+You have three taxi receipts: 1 km costs 3, 2 km cost 5, 3 km cost 7. You want the rule: price = $w$ × km + $b$.
+
+To train it with gradient descent, you need the slope of the loss for $w$ and for $b$. With two weights, you can work that out on paper. With a million weights and a new model every week, you cannot. Nudging every weight is too slow.
+
+JAX takes another road. You write only the loss, with functions that look like NumPy. Then you **transform** the function. A transformation takes a function and gives you a new function:
+
+| You call | You get back |
+|:-------------------|:--------------------------------------|
+| `jax.grad(f)` | A function that computes the slope of `f` |
+| `jax.vmap(f)` | A function that does `f` for many inputs at once |
+| `jax.jit(f)` | A faster, compiled version of `f` |
+
+There is one rule: `f` must be **pure**. Its result depends only on its inputs, and it changes nothing outside. Think of a pocket calculator, not of a notebook that somebody else also writes in.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The loss
+
+$$\mathcal{L}(w, b) = \frac{1}{n} \sum_{i=1}^{n} \left( w x^{(i)} + b - y^{(i)} \right)^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x^{(i)}, y^{(i)}$ | Kilometres and price of receipt $i$ |
+| $w x^{(i)} + b - y^{(i)}$ | The error on receipt $i$ |
+| $\frac{1}{n} \sum$ | Mean over all $n$ receipts |
+
+:::
+
+::: {.formula-part}
+
+### Its slopes (what `grad` finds for you)
+
+$$\frac{\partial \mathcal{L}}{\partial w} = \frac{2}{n} \sum_{i=1}^{n} e^{(i)} x^{(i)}, \qquad \frac{\partial \mathcal{L}}{\partial b} = \frac{2}{n} \sum_{i=1}^{n} e^{(i)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $e^{(i)}$ | The error on receipt $i$: predicted minus real |
+| $2$ | From the slope of the square |
+| $x^{(i)}$ | From the chain rule: how the error changes with $w$ |
+
+:::
+
+:::
+
+## Worked example
+
+Start with $w = 0$ and $b = 0$. Every prediction is 0.
+
+| km $x$ | Price $y$ | Error $e$ | $e^2$ | $2 e x$ | $2 e$ |
+|------:|------:|------:|------:|------:|------:|
+| 1 | 3 | -3 | 9 | -6 | -6 |
+| 2 | 5 | -5 | 25 | -20 | -10 |
+| 3 | 7 | -7 | 49 | -42 | -14 |
+| | | mean | **27.667** | **-22.667** | **-10** |
+
+The loss is 27.667. Both slopes are negative, so both weights must go up. JAX should give the same numbers.
+
+## Write the code
+
+Install it with `pip install jax`. The module `jax.numpy` has almost the same functions as NumPy.
+
+### grad: the slope of any function
+
+Begin with the smallest example, $(w - 3)^2$. Its slope at 5 is $2 \cdot 2 = 4$, and the slope of the slope is 2:
+
+```{.python filename="first_grad.py"}
+import jax
+import jax.numpy as jnp
+
+def f(w):
+    return (w - 3) ** 2
+
+slope = jax.grad(f)               # a new function
+print(float(slope(5.0)))
+print(float(jax.grad(slope)(5.0)))
+```
+
+```{.text filename="Output"}
+4.0
+2.0
+```
+
+Now the taxi loss. The weights can live in a dictionary. `grad` works on the **first** argument and returns the slopes in a dictionary with the same names:
+
+```{.python filename="taxi_grad.py"}
+x = jnp.array([1.0, 2.0, 3.0])    # km
+y = jnp.array([3.0, 5.0, 7.0])    # price
+
+def loss_fn(params, x, y):
+    """Mean squared error of price = w * km + b."""
+    predicted = params["w"] * x + params["b"]
+    return jnp.mean((predicted - y) ** 2)
+
+params = {"w": 0.0, "b": 0.0}
+loss, grads = jax.value_and_grad(loss_fn)(params, x, y)
+print("loss:", round(float(loss), 3))
+print("dL/dw:", round(float(grads["w"]), 3))
+print("dL/db:", round(float(grads["b"]), 3))
+```
+
+```{.text filename="Output"}
+loss: 27.667
+dL/dw: -22.667
+dL/db: -10.0
+```
+
+The numbers match the table. `value_and_grad` returns the loss too, so you do not compute it twice.
+
+### vmap: write it for one, run it for many
+
+Write a function for **one** receipt. `vmap` turns it into a function for all receipts, without a loop:
+
+```{.python filename="per_receipt.py"}
+def one_loss(params, x_i, y_i):
+    """Squared error of a single receipt."""
+    return (params["w"] * x_i + params["b"] - y_i) ** 2
+
+one_grad = jax.grad(one_loss)
+all_grads = jax.vmap(one_grad, in_axes=(None, 0, 0))(params, x, y)
+print(all_grads["w"].tolist())
+print(all_grads["b"].tolist())
+```
+
+```{.text filename="Output"}
+[-6.0, -20.0, -42.0]
+[-6.0, -10.0, -14.0]
+```
+
+These are the last two columns of the table. `in_axes` has one entry per argument: `None` means "the same for everyone" (the weights), and `0` means "go along the first axis" (one receipt at a time).
+
+### jit: compile the whole training step
+
+```{.python filename="train.py"}
+@jax.jit
+def train_step(params, x, y):
+    """One step downhill. Returns new weights; the old ones do not change."""
+    loss, grads = jax.value_and_grad(loss_fn)(params, x, y)
+    new_params = jax.tree.map(lambda p, g: p - 0.1 * g, params, grads)
+    return new_params, loss
+
+params = {"w": 0.0, "b": 0.0}
+for step in range(500):
+    params, loss = train_step(params, x, y)
+print("w:", round(float(params["w"]), 2), "b:", round(float(params["b"]), 2))
+```
+
+```{.text filename="Output"}
+w: 2.0 b: 1.0
+```
+
+The rule is found: 2 per km plus a fixed 1. `jax.tree.map` does the update for every entry of the dictionary, so the same step works for 2 weights or for 2 million.
+
+### What jit does: tracing
+
+At the first call, JAX runs your Python code once with **tracers**. A tracer is a stand-in that knows the shape and the type of an input, but not its value. JAX writes down every operation, compiles the list, and uses the compiled version for later calls. A new input shape means a new trace.
+
+Two things follow:
+
+- A `print` inside the function runs while tracing, not at every call. Use `jax.debug.print` instead.
+- `if x > 0:` fails, because a tracer has no value to compare. Compute both sides and choose with `jnp.where`:
+
+```{.python filename="where.py"}
+@jax.jit
+def relu(x):
+    return jnp.where(x > 0, x, 0.0)      # instead of: if x > 0
+
+print(relu(jnp.array([-2.0, 0.5, 3.0])).tolist())
+```
+
+```{.text filename="Output"}
+[0.0, 0.5, 3.0]
+```
+
+### Random numbers need a key
+
+NumPy keeps a hidden state for its random numbers. A pure function must not have hidden state, so in JAX you pass a **key**. The same key always gives the same numbers. For new numbers, split the key:
+
+```{.python filename="keys.py"}
+key = jax.random.key(0)
+key, subkey = jax.random.split(key)               # keep one, use the other
+noise = jax.random.normal(subkey, shape=(3,))     # three random numbers
+
+key, subkey = jax.random.split(key)               # split again before the next use
+more_noise = jax.random.normal(subkey, shape=(3,))
+```
+
+## Common mistakes
+
+- **Changing an array in place.** `x[0] = 5` gives an error, because JAX arrays never change. Write `x = x.at[0].set(5)`, which returns a new array.
+- **Using a key twice.** You get the same "random" numbers again. Split first, and use each subkey once.
+- **Taking `grad` of a list of numbers.** The function must return **one** number. Use a mean or a sum, or `vmap` for one slope per example.
+- **Passing whole numbers to `grad`.** `slope(5)` fails and `slope(5.0)` works, because slopes need decimal numbers.
+- **Reading a global variable that changes.** The compiled version keeps the old value. Pass it in as an argument.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Your First Gradient with jax.grad](https://www.deep-ml.com/problems/1325)
+- [Vectorizing with jax.vmap](https://www.deep-ml.com/problems/1328): write it for one, run it for many
+- [Linear Regression Using Gradient Descent](https://www.deep-ml.com/problems/15): work out the slopes yourself, then check them with `jax.grad`
+
+## Sources
+
+- [Automatic differentiation](https://docs.jax.dev/en/latest/automatic-differentiation.html), [Just-in-time compilation](https://docs.jax.dev/en/latest/jit-compilation.html), [Automatic vectorization](https://docs.jax.dev/en/latest/automatic-vectorization.html) and [Pseudorandom numbers](https://docs.jax.dev/en/latest/random-numbers.html), JAX documentation
+- [Understanding JAX: JIT, XLA, and Pure Functions Explained](https://www.youtube.com/watch?v=SMAsCd4W5Z0), Google for Developers

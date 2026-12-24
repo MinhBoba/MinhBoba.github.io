@@ -1,0 +1,247 @@
+---
+title: "Quantization: Big Models in Small Numbers"
+subtitle: "Efficient ML · Lecture 5"
+lecture: 5
+route: 660
+date: "2026-12-24"
+description: "Store each weight as a small whole number, and keep the error under control."
+categories: ["Efficient ML", Quantization, Model compression]
+---
+
+{{< video https://www.youtube.com/watch?v=ymAzUz3qlIA title="MIT 6.5940 Fall 2024, Lecture 5: Quantization, Part I" >}}
+
+**After this page you can** turn decimal weights into small whole numbers and back, by hand and in NumPy, and protect them from outliers.
+
+**Read first:** [Norms](../../math/mit18065/lecture08-norms.qmd), for the largest absolute value. [Pruning](lecture03-pruning.qmd) is the other common way to make a model smaller.
+
+## The idea
+
+You measure a table with a ruler that has a mark every 10 cm. The table is 73 cm long, and you write "7 marks". Later you calculate back: 7 × 10 = 70 cm. The note is short, and the error is at most half a mark.
+
+**Quantization** does this to the numbers of a model. A normal weight takes 32 bits (4 bytes). With 8 bits there are only 256 possible marks, but the weight takes 1 byte. A model with 7 billion weights shrinks from 28 GB to 7 GB.
+
+You must choose two things:
+
+- **The scale**: the distance between two marks.
+- **The zero-point**: which whole number stands for 0.0.
+
+The scale must be large enough to reach the biggest number. That is also the weak point: one very big number makes all marks far apart, and the small numbers lose their detail.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Scale and zero-point
+
+$$\begin{gathered}
+s = \frac{x_{\max} - x_{\min}}{q_{\max} - q_{\min}} \\[0.6em]
+z = \text{round}\left(q_{\min} - \frac{x_{\min}}{s}\right)
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_{\min}$, $x_{\max}$ | Smallest and largest number we want to store. The range must contain 0 |
+| $q_{\min}$, $q_{\max}$ | Smallest and largest whole number: 0 and 255, or −128 and 127 for 8 bits |
+| $s$ | Scale: the distance between two marks |
+| $z$ | Zero-point: the whole number that means 0.0 |
+
+:::
+
+::: {.formula-part}
+
+### There and back
+
+$$\begin{gathered}
+q = \text{clip}\left(\text{round}\left(\frac{x}{s}\right) + z, \; q_{\min}, \; q_{\max}\right) \\[0.6em]
+\hat{x} = s \, (q - z)
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $q$ | The whole number that we store |
+| clip | Numbers outside the range go to the nearest end |
+| $\hat{x}$ | The number that we get back. Inside the range the error is at most $s / 2$ |
+
+:::
+
+::: {.formula-part}
+
+### Symmetric: a simpler choice for weights
+
+$$\begin{gathered}
+s = \frac{\max_i \lvert x_i \rvert}{q_{\max}} \\[0.6em]
+z = 0
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\max_i \lvert x_i \rvert$ | The largest size, without the sign |
+| $q_{\max}$ | 127 for 8 bits; we use −127 to 127 |
+| $z = 0$ | 0.0 is stored as 0, so the calculation is faster |
+
+:::
+
+:::
+
+## Worked example
+
+We use 4 bits to keep it small: whole numbers from 0 to 15. The numbers are $(-1.0, \; 0.0, \; 0.33, \; 2.0)$.
+
+- Scale: $s = \frac{2.0 - (-1.0)}{15 - 0} = \mathbf{0.2}$
+- Zero-point: $z = \text{round}\left(0 - \frac{-1.0}{0.2}\right) = \mathbf{5}$
+
+| $x$ | $x / s$ | round | $q$ = round + 5 | $\hat{x} = 0.2 \, (q - 5)$ | Error |
+|------:|------:|------:|------:|------:|------:|
+| −1.0 | −5 | −5 | **0** | −1.0 | 0 |
+| 0.0 | 0 | 0 | **5** | 0.0 | 0 |
+| 0.33 | 1.65 | 2 | **7** | 0.4 | 0.07 |
+| 2.0 | 10 | 10 | **15** | 2.0 | 0 |
+
+The error 0.07 is smaller than half a mark (0.1), as promised.
+
+## Write the code
+
+### There and back
+
+```{.python filename="quantize.py"}
+import numpy as np
+
+def choose_range(x, q_min, q_max):
+    """Scale and zero-point for the numbers in x."""
+    low, high = min(x.min(), 0.0), max(x.max(), 0.0)      # the range must contain 0
+    scale = (high - low) / (q_max - q_min)
+    return scale, round(q_min - low / scale)
+
+def quantize(x, scale, zero, q_min, q_max):
+    return np.clip(np.round(x / scale) + zero, q_min, q_max).astype(int)
+
+def dequantize(q, scale, zero):
+    return scale * (q - zero)
+
+x = np.array([-1.0, 0.0, 0.33, 2.0])
+scale, zero = choose_range(x, 0, 15)                      # 4 bits
+q = quantize(x, scale, zero, 0, 15)
+print("scale", round(scale, 3), "zero-point", zero)
+print(q, "->", dequantize(q, scale, zero).round(2))
+```
+
+```{.text filename="Output"}
+scale 0.2 zero-point 5
+[ 0  5  7 15] -> [-1.   0.   0.4  2. ]
+```
+
+The same as in the table.
+
+### Symmetric or not?
+
+Weights lie on both sides of 0, so the symmetric form fits well. The outputs of ReLU are never negative. There the symmetric form wastes all negative marks:
+
+```{.python filename="symmetric.py"}
+def round_trip_symmetric(x, largest=None):
+    """8 bits, zero-point 0. Returns the numbers that we get back."""
+    scale = (np.abs(x).max() if largest is None else largest) / 127
+    return dequantize(quantize(x, scale, 0, -127, 127), scale, 0)
+
+def round_trip(x):
+    """8 bits with a zero-point."""
+    scale, zero = choose_range(x, 0, 255)
+    return dequantize(quantize(x, scale, zero, 0, 255), scale, zero)
+
+def error(x, back):
+    return np.abs(x - back).mean()
+
+rng = np.random.default_rng(0)
+weights = rng.normal(0, 0.1, 10_000)
+after_relu = np.maximum(0, rng.normal(0, 1, 10_000))
+for name, v in [("weights   ", weights), ("after ReLU", after_relu)]:
+    print(name, f"symmetric {error(v, round_trip_symmetric(v)):.5f}",
+          f"zero-point {error(v, round_trip(v)):.5f}")
+```
+
+```{.text filename="Output"}
+weights    symmetric 0.00077 zero-point 0.00072
+after ReLU symmetric 0.00387 zero-point 0.00191
+```
+
+For weights the two are close. After ReLU, the zero-point cuts the error to about half.
+
+### One outlier ruins it
+
+Change a single weight to 8.0 and look at the other 9,999:
+
+```{.python filename="outlier.py"}
+def report(name, back, x):
+    others = slice(1, None)                               # all but the outlier
+    print(f"{name:18} error {error(x[others], back[others]):.5f}",
+          f" different values {len(np.unique(back[others]))}")
+
+report("no outlier", round_trip_symmetric(weights), weights)
+
+spoiled = weights.copy()
+spoiled[0] = 8.0                                          # one single weight
+report("one outlier", round_trip_symmetric(spoiled), spoiled)
+
+limit = np.percentile(np.abs(spoiled), 99.9)              # ignore the top 0.1%
+clipped = round_trip_symmetric(spoiled, largest=limit)
+report("clip at 99.9%", clipped, spoiled)
+print("the outlier 8.0 comes back as", clipped[0].round(2))
+```
+
+```{.text filename="Output"}
+no outlier         error 0.00077  different values 207
+one outlier        error 0.01573  different values 13
+clip at 99.9%      error 0.00065  different values 242
+the outlier 8.0 comes back as 0.32
+```
+
+With the outlier, almost ten thousand weights share only 13 values, and the error is 20 times larger. If we choose the range from the 99.9th percentile, the others are fine again. But the outlier itself is now far too small. You accept one large error to keep all the others small, so always test the model afterwards.
+
+### One scale per row
+
+Often one neuron has small weights and another has large ones. With one scale for the whole layer, the small ones suffer. **Per-channel** quantization gives each neuron its own scale:
+
+```{.python filename="per_channel.py"}
+W = np.array([[0.010, -0.020, 0.015],                     # a neuron with small weights
+              [5.000, -3.000, 2.000]])                    # a neuron with large weights
+one_scale = round_trip_symmetric(W)
+row_scales = np.array([round_trip_symmetric(row) for row in W])
+print(one_scale.round(3))
+print(row_scales.round(3))
+
+big = np.zeros((1000, 1000), dtype=np.float32)
+print(big.nbytes, "bytes ->", big.astype(np.int8).nbytes, "bytes + 1000 scales")
+```
+
+```{.text filename="Output"}
+[[ 0.    -0.039  0.   ]
+ [ 5.    -2.992  2.008]]
+[[ 0.01  -0.02   0.015]
+ [ 5.    -2.992  2.008]]
+4000000 bytes -> 1000000 bytes + 1000 scales
+```
+
+With one scale, the first neuron is destroyed. With its own scale it survives, and the extra cost is one number per row.
+
+## Common mistakes
+
+- **Forgetting to clip.** 130 does not fit into 8 bits with a sign. NumPy's `astype(np.int8)` turns it into −126 without a warning. Clip first, then convert.
+- **A range without 0.** If all numbers lie between 3 and 5, extend the range to 0 to 5. Zeros are everywhere in a network and must be exact.
+- **Storing only $q$.** Without $s$ and $z$ nobody can calculate back. Save them with the weights.
+- **Trusting the average error.** A few important weights can be badly hit. Compare the accuracy of the model before and after.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [One outlier ruins it](https://www.deep-ml.com/intuition/one-outlier-ruins-it)
+- [Uniform Quantization: Scale and Zero-Point](https://www.deep-ml.com/math-problems/45): on paper
+- [Implement INT8 Quantization](https://www.deep-ml.com/problems/294)
+- [Quantization Scale Calibration (AbsMax and Percentile)](https://www.deep-ml.com/problems/1255)
+
+## Sources
+
+- [Lecture 5: Quantization, Part I](https://www.youtube.com/watch?v=ymAzUz3qlIA), MIT 6.5940, Fall 2024
+- [Course page with slides](https://hanlab.mit.edu/courses/2024-fall-65940)
+- [Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference](https://arxiv.org/abs/1712.05877), Jacob and others, 2017

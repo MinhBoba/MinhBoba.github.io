@@ -1,0 +1,206 @@
+---
+title: "Teaching a Model to Help: SFT, Rewards and DPO"
+subtitle: "LLMs · Lecture 15"
+lecture: 15
+route: 460
+date: "2026-12-24"
+description: "Show a model good answers, then teach it which of two answers people like more."
+categories: ["LLMs", Alignment, DPO]
+---
+
+{{< video https://www.youtube.com/watch?v=qPN_XZcJf_s title="StatQuest: Reinforcement Learning with Human Feedback (RLHF), Clearly Explained" >}}
+
+Full lecture: [CS336 Lecture 15 on YouTube](https://www.youtube.com/watch?v=Dfu7vC9jo4w) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
+
+**After this page you can** write the three losses that turn a text predictor into an assistant: the masked loss for good examples, the reward loss for pairs, and the DPO loss.
+
+**Read first:** [Softmax and cross-entropy](../deep-learning-book/lecture06-02-softmax-cross-entropy.qmd) and [logistic regression](../cs229/lecture03-logistic-regression.qmd).
+
+## The idea
+
+A model that read half of the internet can continue any text. Ask it "What is the capital of France?" and it may continue with "What is the capital of Spain?", because lists of questions exist on the internet. It predicts text. It does not help yet.
+
+Think of a new waiter. You teach the job in two steps:
+
+1. **Show good examples.** "When a guest asks this, say that." For a model this is **supervised fine-tuning (SFT)**: train on pairs of question and good answer.
+2. **Compare.** For many situations there is no single perfect answer. But if you show two answers, most people can say which one is better. These **preferences** are the second kind of training data.
+
+Preferences can be used in two ways. You can train a **reward model** that gives each answer a grade, and then use reinforcement learning (the [next page](lecture16-ppo-grpo.qmd)). Or you skip the grade and train the model directly on the pairs. That is **DPO** (direct preference optimization).
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### SFT: learn only from the answer
+
+$$\mathcal{L}_{\text{SFT}} = -\frac{\sum_{t} m_t \log p_t}{\sum_{t} m_t}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p_t$ | Chance that the model gave to the true token at place $t$ |
+| $m_t$ | The mask: 0 for tokens of the question, 1 for tokens of the answer |
+| $\sum_t m_t$ | Number of answer tokens |
+
+:::
+
+::: {.formula-part}
+
+### Reward model: which answer wins? (Bradley-Terry)
+
+$$\begin{gathered}
+P(A \succ B) = \sigma(r_A - r_B) \\[0.6em]
+\mathcal{L}_{\text{RM}} = -\log \sigma(r_w - r_l)
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $A \succ B$ | People prefer $A$ over $B$ |
+| $r_A$, $r_B$ | The grades (rewards) of the two answers; any number |
+| $\sigma$ | Sigmoid: difference 0 gives 0.5, a large difference gives almost 1 |
+| $w$, $l$ | The answer that won, the answer that lost |
+
+:::
+
+::: {.formula-part}
+
+### DPO: the model itself is the judge
+
+$$\begin{gathered}
+\mathcal{L}_{\text{DPO}} = -\log \sigma\big(\beta \, (\Delta_w - \Delta_l)\big) \\[0.6em]
+\Delta_w = \log \pi_w - \log \pi^{\text{ref}}_w \\[0.6em]
+\Delta_l = \log \pi_l - \log \pi^{\text{ref}}_l
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\log \pi_w$ | Log chance of the whole winning answer: the sum over its tokens |
+| $\pi^{\text{ref}}$ | A frozen copy of the model from before this training |
+| $\Delta_w$, $\Delta_l$ | Change of the log chance since then, for the winner and for the loser |
+| $\beta$ | How strongly the model is held near the old copy. Often about 0.1 |
+
+Compare it with the reward loss. It is the same formula, with $r = \beta \Delta$ as the grade.
+
+:::
+
+:::
+
+## Worked example
+
+**SFT.** Five tokens. The model gave the true tokens these chances: question 0.1 and 0.2, answer 0.5, 0.25 and 0.8. The mask is (0, 0, 1, 1, 1).
+
+$$-\frac{\log 0.5 + \log 0.25 + \log 0.8}{3} = \frac{0.693 + 1.386 + 0.223}{3} = \mathbf{0.768}$$
+
+**Reward.** The winner has grade 2, the loser has 1. So $P = \sigma(1) = \mathbf{0.731}$, and the loss is $-\log 0.731 = \mathbf{0.313}$.
+
+**DPO** with $\beta = 0.5$ (large, to keep the numbers easy):
+
+| Answer | $\log \pi^{\text{ref}}$ | $\log \pi$ now | Change $\Delta$ |
+|:------|------:|------:|------:|
+| winner | −5 | −4 | +1 |
+| loser | −5 | −6 | −1 |
+
+The inside is $\beta (\Delta_w - \Delta_l) = 0.5 \cdot (1 - (-1)) = 1$. So the loss is $-\log \sigma(1) = \mathbf{0.313}$, the same as above. Before training there is no change at all, and the loss is $-\log \sigma(0) = \log 2 = \mathbf{0.693}$.
+
+## Write the code
+
+### The three losses
+
+```{.python filename="losses.py"}
+import numpy as np
+
+def sft_loss(p_true, mask):
+    """Mean cross-entropy over the answer tokens."""
+    return -(mask * np.log(p_true)).sum() / mask.sum()
+
+def preference_loss(r_win, r_lose):
+    """-log sigmoid(r_win - r_lose), safe for large numbers."""
+    return np.logaddexp(0, -(r_win - r_lose))         # = log(1 + e^-(difference))
+
+def dpo_loss(logp_win, logp_lose, ref_win, ref_lose, beta):
+    """The reward loss, with the model's own change as the grade."""
+    return preference_loss(beta * (logp_win - ref_win), beta * (logp_lose - ref_lose))
+
+p_true = np.array([0.1, 0.2, 0.5, 0.25, 0.8])
+mask = np.array([0, 0, 1, 1, 1])                      # question, question, answer x 3
+print("SFT       ", round(sft_loss(p_true, mask), 3))
+print("reward    ", round(preference_loss(2.0, 1.0), 3))
+print("DPO       ", round(dpo_loss(-4, -6, -5, -5, beta=0.5), 3))
+print("DPO, start", round(dpo_loss(-5, -5, -5, -5, beta=0.5), 3))
+```
+
+```{.text filename="Output"}
+SFT        0.768
+reward     0.313
+DPO        0.313
+DPO, start 0.693
+```
+
+All four numbers match.
+
+### Train a toy model with DPO
+
+One question, three possible answers. The old model likes the vague answer most. People prefer clear over vague, vague over rude, and clear over rude.
+
+The slope is short. With $s$ = the inside of the sigmoid, it is $-\beta(1 - \sigma(s))$ for the score of the winner and $+\beta(1 - \sigma(s))$ for the score of the loser. So each pair pushes the winner up and the loser down, and it pushes less when the pair is already right.
+
+```{.python filename="train_dpo.py"}
+answers = ["clear", "vague", "rude"]
+pairs = [(0, 1), (1, 2), (0, 2)]                      # (winner, loser)
+ref = np.log(np.array([0.3, 0.5, 0.2]))               # log chances of the old model
+beta, scores = 0.5, ref.copy()
+
+def log_softmax(z):
+    return z - np.log(np.exp(z).sum())
+
+for step in range(101):
+    logp = log_softmax(scores)
+    if step % 25 == 0:
+        loss = np.mean([dpo_loss(logp[w], logp[l], ref[w], ref[l], beta) for w, l in pairs])
+        print(step, dict(zip(answers, np.exp(logp).round(2).tolist())), "loss", loss.round(3))
+    slope = np.zeros(3)
+    for w, l in pairs:
+        s = beta * ((logp[w] - ref[w]) - (logp[l] - ref[l]))
+        push = beta * (1 - 1 / (1 + np.exp(-s))) / len(pairs)
+        slope[w] -= push
+        slope[l] += push
+    scores = scores - 0.3 * slope                     # step downhill
+```
+
+```{.text filename="Output"}
+0 {'clear': 0.3, 'vague': 0.5, 'rude': 0.2} loss 0.693
+25 {'clear': 0.59, 'vague': 0.36, 'rude': 0.05} loss 0.418
+50 {'clear': 0.75, 'vague': 0.23, 'rude': 0.02} loss 0.294
+75 {'clear': 0.84, 'vague': 0.16, 'rude': 0.01} loss 0.227
+100 {'clear': 0.89, 'vague': 0.11, 'rude': 0.0} loss 0.186
+```
+
+The loss starts at 0.693, as calculated by hand. The clear answer becomes the favourite, although nobody ever gave it a grade.
+
+In a real model, `logp` is the sum over all tokens of an answer, and autograd finds the slopes of all parameters.
+
+## Common mistakes
+
+- **Learning from the question too.** Without the mask, the model also learns to write questions. Set the mask to 0 there.
+- **Forgetting the end token.** The special token that ends the answer needs mask 1. Otherwise the model never learns to stop.
+- **Training the reference.** $\pi^{\text{ref}}$ stays frozen. If it moves too, the difference is always 0 and the loss stays at 0.693.
+- **Believing that preferred means true.** People also like long, friendly or confident answers. The model learns what they chose, with their mistakes.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Which answer do people prefer?](https://www.deep-ml.com/intuition/which-answer-preferred)
+- [Bradley-Terry Preference Model](https://www.deep-ml.com/math-problems/51): on paper
+- [Masked Cross-Entropy Loss for Supervised Finetuning](https://www.deep-ml.com/problems/795)
+- [Reward Model Loss from Pairwise Human Preferences](https://www.deep-ml.com/problems/484)
+- [Direct Preference Optimization (DPO) Loss](https://www.deep-ml.com/problems/382)
+
+## Sources
+
+- [Lecture 15: Alignment, SFT and RLHF](https://www.youtube.com/watch?v=Dfu7vC9jo4w), Stanford CS336, Spring 2025
+- [Course page with slides](https://cs336.stanford.edu/spring2025/)
+- [Reinforcement Learning with Human Feedback](https://www.youtube.com/watch?v=qPN_XZcJf_s), StatQuest
+- [Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155), Ouyang and others, 2022
+- [Direct Preference Optimization](https://arxiv.org/abs/2305.18290), Rafailov and others, 2023

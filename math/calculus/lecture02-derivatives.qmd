@@ -1,0 +1,231 @@
+---
+title: "Derivatives and the Downhill Step"
+subtitle: "Calculus · Lecture 2"
+lecture: 2
+route: 21
+date: "2026-12-24"
+description: "Measure how steep a function is, then use the slope to walk to its lowest point."
+categories: ["Calculus", Derivatives, Gradient descent]
+---
+
+{{< video https://www.youtube.com/watch?v=T_I-CUOc_bk title="Big Picture: Derivatives (MIT OpenCourseWare)" >}}
+
+**After this page you can** find a slope by hand and by nudging, compute a gradient for several inputs, and write gradient descent, the loop that trains most models.
+
+## The idea
+
+You are in a hotel shower. The tap has no numbers on it. At position $w = 5$ the water is too hot. How far should you turn it, and which way?
+
+Suppose your discomfort is $f(w) = (w - 3)^2$. The best position is 3, but you do not know that. You only feel how uncomfortable you are now.
+
+You could try every position, but with many taps that takes forever. Instead, turn the tap **a tiny bit** and feel what changes:
+
+- If discomfort goes up, turn the other way.
+- If it changes a lot, you are probably far away, so take a big step.
+- If it hardly changes, you are probably close, so take a small step.
+
+"How much does the output change when I nudge the input?" is the **derivative**, or slope. Stepping against the slope again and again is **gradient descent**. A neural network learns in the same way, with millions of taps.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Derivative
+
+$$f'(x) = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $h$ | A tiny nudge of the input |
+| $f(x+h) - f(x)$ | How much the output changed (rise) |
+| $\div\, h$ | Change per unit of input (rise over run) |
+| $\lim_{h \to 0}$ | The value it settles to when the nudge gets smaller and smaller |
+
+:::
+
+::: {.formula-part}
+
+### Slope on a computer
+
+$$f'(x) \approx \frac{f(x + h) - f(x - h)}{2h}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x + h,\; x - h$ | Nudge both ways; this is much more exact than one way |
+| $2h$ | Distance between the two points |
+| $h$ | Small, but not too small: about $10^{-5}$ |
+
+:::
+
+::: {.formula-part}
+
+### Gradient
+
+$$\nabla f(\mathbf{x}) = \left( \frac{\partial f}{\partial x_1}, \dots, \frac{\partial f}{\partial x_n} \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\frac{\partial f}{\partial x_i}$ | Partial derivative: nudge only $x_i$ and keep the others still |
+| $\nabla f$ | All slopes in one list; it points uphill, in the steepest direction |
+
+:::
+
+::: {.formula-part}
+
+### Gradient descent
+
+$$\mathbf{x} \leftarrow \mathbf{x} - \alpha\, \nabla f(\mathbf{x})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $-$ | Go against the slope, so downhill |
+| $\alpha$ | Learning rate: how big the steps are |
+| $\leftarrow$ | Replace the old position, then repeat |
+
+:::
+
+:::
+
+**Three rules** give the exact slope of any polynomial:
+
+| Rule | Formula | Example |
+|:------|:-------------------|:-------------------|
+| Power | $(x^n)' = n x^{n-1}$ | $(x^3)' = 3x^2$ |
+| Constant | $(c f)' = c f'$, and a number alone has slope 0 | $(5x^2)' = 10x$ |
+| Sum | $(f + g)' = f' + g'$ | $(x^2 + 7x)' = 2x + 7$ |
+
+## Worked example
+
+**The slope at $w = 5$, by nudging.** Here $f(5) = 2^2 = 4$.
+
+| Nudge $h$ | $f(5 + h)$ | Rise | Rise / $h$ |
+|------:|------:|------:|------:|
+| 1 | $3^2 = 9$ | 5 | 5 |
+| 0.1 | $2.1^2 = 4.41$ | 0.41 | 4.1 |
+| 0.01 | $2.01^2 = 4.0401$ | 0.0401 | 4.01 |
+
+It settles to **4**.
+
+**The same slope, by rule.** $f(w) = (w-3)^2 = w^2 - 6w + 9$, so $f'(w) = 2w - 6 = 2(w - 3)$. At $w = 5$ that is $\mathbf{4}$.
+
+**Walk downhill** with $\alpha = 0.1$:
+
+- step 1: $5 - 0.1 \cdot 4 = \mathbf{4.6}$
+- step 2: the slope is now $2 \cdot 1.6 = 3.2$, so $4.6 - 0.32 = \mathbf{4.28}$
+- step 3: the slope is $2.56$, so $4.28 - 0.256 = \mathbf{4.024}$
+
+The steps get smaller by themselves, because the slope gets smaller near the bottom.
+
+**Two taps.** Let $f(w, b) = (w-3)^2 + 2(b+1)^2$. The slope for $w$ is $2(w-3)$ and the slope for $b$ is $4(b+1)$. At $(5, 0)$ the gradient is $\mathbf{(4, 4)}$.
+
+## Write the code
+
+### The slope by nudging
+
+```{.python filename="slope.py"}
+import numpy as np
+
+def f(w):
+    return (w - 3) ** 2
+
+for h in (1, 0.1, 0.01, 0.001):
+    print(h, round((f(5 + h) - f(5)) / h, 4))
+
+def slope(f, x, h=1e-5):
+    """Nudge both ways and divide by the distance."""
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+print("both ways:", round(slope(f, 5), 4))
+```
+
+```{.text filename="Output"}
+1 5.0
+0.1 4.1
+0.01 4.01
+0.001 4.001
+both ways: 4.0
+```
+
+### Walk downhill
+
+```{.python filename="descent.py"}
+def descend(f, x, alpha, steps):
+    """Return every position on the way down."""
+    path = [x]
+    for _ in range(steps):
+        x = x - alpha * slope(f, x)      # against the slope
+        path.append(x)
+    return path
+
+path = descend(f, 5.0, alpha=0.1, steps=30)
+print([round(x, 3) for x in path[:4]], "... ends at", round(path[-1], 3))
+
+for alpha in (0.01, 0.5, 1.1):
+    end = descend(f, 5.0, alpha, steps=30)[-1]
+    print("alpha", alpha, "->", round(end, 2))
+```
+
+```{.text filename="Output"}
+[5.0, 4.6, 4.28, 4.024] ... ends at 3.002
+alpha 0.01 -> 4.09
+alpha 0.5 -> 3.0
+alpha 1.1 -> 477.75
+```
+
+The first positions match the ones by hand. The learning rate matters: 0.01 is too slow, 0.5 is perfect for this function, and 1.1 jumps over the valley and lands higher every time.
+
+### Many inputs
+
+Nudge one input at a time and collect the slopes. Then the same loop works for any number of taps:
+
+```{.python filename="gradient.py"}
+def gradient(f, x, h=1e-5):
+    """One slope per input. x: (n,)"""
+    g = np.zeros(len(x))
+    for i in range(len(x)):
+        step = np.zeros(len(x))
+        step[i] = h                      # nudge only input i
+        g[i] = (f(x + step) - f(x - step)) / (2 * h)
+    return g
+
+def f2(x):
+    w, b = x
+    return (w - 3) ** 2 + 2 * (b + 1) ** 2
+
+x = np.array([5.0, 0.0])
+print("gradient at the start:", gradient(f2, x).round(3))
+for _ in range(100):
+    x = x - 0.1 * gradient(f2, x)
+print("lowest point:", x.round(3))
+```
+
+```{.text filename="Output"}
+gradient at the start: [4. 4.]
+lowest point: [ 3. -1.]
+```
+
+Nudging is slow for a big model: a million inputs need two million calls for one step. In practice you use exact formulas, which you get from the [chain rule](lecture08-chain-rule.qmd). Nudging stays useful to **check** those formulas. This is called gradient checking.
+
+## Common mistakes
+
+- **Adding the slope.** $x + \alpha f'(x)$ walks uphill. Loss goes down only with a minus.
+- **A learning rate that is too big.** If the loss grows or becomes `nan`, divide $\alpha$ by 10 and try again.
+- **A nudge that is too small.** With `h = 1e-15`, rounding errors are as big as the change you want to measure. Use about `1e-5`.
+- **Updating one input before computing the other slope.** Compute the whole gradient first, then move all inputs together.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Walk downhill](https://www.deep-ml.com/intuition/walk-downhill): invent the update rule
+- [Derivatives and Gradients](https://www.deep-ml.com/math-problems/1): by hand
+- [Gradient Descent Updates](https://www.deep-ml.com/math-problems/5): a few steps by hand
+- [Derivative of a Polynomial](https://www.deep-ml.com/problems/116): the three rules in code
+- [Numerical Gradient Checking](https://www.deep-ml.com/problems/313): nudge every input both ways
+
+## Sources
+
+- [Big Picture: Derivatives](https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/big-picture-derivatives/), Gilbert Strang, MIT OCW RES.18-005
+- [Deep Learning, chapter 4](https://www.deeplearningbook.org/contents/numerical.html), Goodfellow, Bengio and Courville, section 4.3

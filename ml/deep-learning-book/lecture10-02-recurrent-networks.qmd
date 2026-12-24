@@ -1,0 +1,228 @@
+---
+title: "Recurrent Networks: Reading One Step at a Time"
+subtitle: "Deep Learning Theory · Section 10.2"
+lecture: 10.2
+route: 330
+date: "2026-12-24"
+description: "Read a sequence step by step with a small memory, and see why that memory fades."
+categories: ["Deep Learning Theory", Neural networks, Sequences]
+---
+
+{{< video https://www.youtube.com/watch?v=AsNTP8Kwu80 title="StatQuest: Recurrent Neural Networks (RNNs), Clearly Explained" >}}
+
+These notes follow sections 10.2, 10.7 and 10.10 of the Deep Learning book. The book has no lecture of its own, so the video is a companion from StatQuest.
+
+**After this page you can** run a recurrent network by hand, show with numbers why it forgets, and write an RNN and an LSTM step in NumPy.
+
+**Read first:** [Neurons and activation functions](lecture06-03-neurons-activations.qmd) and [Backpropagation](lecture06-05-backpropagation.qmd).
+
+## The idea
+
+Read these two messages: "not bad, good" and "not good, bad". They have the same three words, but they mean the opposite. The **order** matters.
+
+A normal layer has two problems with sentences. It needs an input of fixed length, and it has separate weights for word 1, word 2 and so on, so it must learn "good" again for every place.
+
+You read in another way. You take one word at a time and keep a short note in your head. After each word you update the note. At the end, the note holds the meaning of the message.
+
+A **recurrent neural network** (RNN) does this. The note is a list of numbers called the **hidden state**. At each step the network mixes two things: the new word and the old note. It uses **the same weights at every step**, so it can read a message of any length.
+
+The weak point is the note. It is rewritten at every step, so early words fade. An **LSTM** adds a second, protected memory and small **gates** that decide what to keep.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### One step of an RNN
+
+$$\mathbf{h}_t = \tanh\left( \mathbf{U} \mathbf{x}_t + \mathbf{W} \mathbf{h}_{t-1} + \mathbf{b} \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}_t$ | Input at step $t$, such as one word as numbers |
+| $\mathbf{h}_{t-1}$ | Old note; $\mathbf{h}_0$ is all zeros |
+| $\mathbf{U}$ | Weights for the new input |
+| $\mathbf{W}$ | Weights for the old note |
+| $\tanh$ | Bend that keeps every number between -1 and 1 |
+
+:::
+
+::: {.formula-part}
+
+### How much the first step still counts
+
+$$\frac{\partial h_T}{\partial h_1} = \prod_{t=2}^{T} w \left( 1 - h_t^2 \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $h_t$ | Note at step $t$, here with one number only |
+| $w$ | Weight of the old note |
+| $1 - h_t^2$ | Slope of tanh, never above 1 |
+| $\prod$ | One factor per step (chain rule). Many factors below 1 give almost 0: the **vanishing gradient** |
+
+:::
+
+::: {.formula-part}
+
+### LSTM: three gates
+
+$$\mathbf{f}_t,\ \mathbf{i}_t,\ \mathbf{o}_t = \sigma\left( \mathbf{W}_g \begin{bmatrix} \mathbf{x}_t \\ \mathbf{h}_{t-1} \end{bmatrix} + \mathbf{b}_g \right), \quad g \in \{f, i, o\}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{f}_t$ | Forget gate: how much of the old memory to keep (1 = keep all) |
+| $\mathbf{i}_t$ | Input gate: how much new content to write |
+| $\mathbf{o}_t$ | Output gate: how much of the memory to show |
+| $\mathbf{W}_g,\ \mathbf{b}_g$ | Each gate $g$ has its own weights and bias |
+| $\sigma$ | Sigmoid, so each gate is between 0 and 1 |
+
+:::
+
+::: {.formula-part}
+
+### LSTM: update the memory
+
+$$\tilde{\mathbf{c}}_t = \tanh\left( \mathbf{W}_c \begin{bmatrix} \mathbf{x}_t \\ \mathbf{h}_{t-1} \end{bmatrix} + \mathbf{b}_c \right), \quad \mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t, \quad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\tilde{\mathbf{c}}_t$ | New content that could be written |
+| $\mathbf{c}_t$ | Memory cell: old memory times $\mathbf{f}_t$, **plus** new content. With $\mathbf{f}_t$ close to 1, the memory hardly fades |
+| $\mathbf{h}_t$ | Hidden state: the part of the memory that is shown |
+
+:::
+
+:::
+
+## Worked example
+
+The smallest RNN: one input number, a note of one number, $u = 1$, $w = 0.5$, $b = 0$. The input is **1, 0, 0**: something happens at step 1, then nothing.
+
+| Step | Input $x_t$ | $u x_t + w h_{t-1}$ | Note $h_t$ | Slope $w(1 - h_t^2)$ |
+|:---:|:---:|:------------|:------------|:------------|
+| 1 | 1 | $1 + 0.5 \cdot 0 = 1$ | $\tanh(1) = \mathbf{0.7616}$ | |
+| 2 | 0 | $0 + 0.5 \cdot 0.7616 = 0.3808$ | $\tanh(0.3808) = \mathbf{0.3634}$ | $0.5 (1 - 0.1321) = 0.434$ |
+| 3 | 0 | $0 + 0.5 \cdot 0.3634 = 0.1817$ | $\tanh(0.1817) = \mathbf{0.1797}$ | $0.5 (1 - 0.0323) = 0.484$ |
+
+The note still remembers step 1, but it is about half as strong after each step.
+
+If $h_1$ changes a little, $h_3$ changes by $0.434 \cdot 0.484 = \mathbf{0.210}$ of that. After 20 steps, 19 such factors leave only about 0.000002. Training then gets almost no signal about early words.
+
+## Write the code
+
+### Read a sequence
+
+```{.python filename="rnn.py"}
+import numpy as np
+
+def rnn(xs, U, W, b):
+    """xs: (T, d) inputs. Returns the note after every step: (T, m)."""
+    h = np.zeros(len(b))                    # empty note
+    notes = []
+    for x in xs:                            # one step at a time
+        h = np.tanh(U @ x + W @ h + b)      # same U, W, b at every step
+        notes.append(h)
+    return np.array(notes)
+
+U, W, b = np.array([[1.0]]), np.array([[0.5]]), np.zeros(1)
+print(rnn(np.array([[1.0], [0.0], [0.0]]), U, W, b).ravel().round(4))
+print(rnn(np.array([[0.0], [0.0], [1.0]]), U, W, b).ravel().round(4))
+```
+
+```{.text filename="Output"}
+[0.7616 0.3634 0.1797]
+[0.     0.     0.7616]
+```
+
+The first line matches the table. The second line has the same inputs in another order and ends with another note: the network sees the order.
+
+### Watch the memory fade
+
+```{.python filename="fading.py"}
+def effect_of_first_step(T, w):
+    """d h_T / d h_1 for the input 1, 0, 0, ..., 0."""
+    xs = np.zeros((T, 1))
+    xs[0] = 1.0
+    h = rnn(xs, U, np.array([[w]]), b).ravel()
+    return np.prod(w * (1 - h[1:] ** 2))    # one factor per step after the first
+
+for T in [3, 10, 20]:
+    print(T, f"{effect_of_first_step(T, w=0.5):.7f}")
+```
+
+```{.text filename="Output"}
+3 0.2099763
+10 0.0016229
+20 0.0000016
+```
+
+The opposite can happen too. When the factors are larger than 1, for example 1.5, twenty of them give $1.5^{20} \approx 3{,}325$. This is the **exploding gradient**. A common fix is clipping: if the gradient is longer than a limit, scale it back to that limit.
+
+### An LSTM step
+
+The three gates and the new content all have the same form, so one large matrix computes the four scores at once:
+
+```{.python filename="lstm.py"}
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def lstm_step(x, h, c, W, b):
+    """x: (d,), h and c: (m,), W: (4m, d + m), b: (4m,)."""
+    scores = W @ np.concatenate([x, h]) + b
+    f, i, o, new = np.split(scores, 4)           # four blocks of length m
+    f, i, o = sigmoid(f), sigmoid(i), sigmoid(o)
+    c = f * c + i * np.tanh(new)                 # keep the old, add the new
+    h = o * np.tanh(c)                           # show a part of it
+    return h, c
+
+# weights chosen by hand; columns: input x, old note h
+W_lstm = np.array([[0.0, 0.0],     # forget gate: does not look at the input
+                   [10.0, 0.0],    # input gate: opens when x = 1
+                   [0.0, 0.0],     # output gate
+                   [2.0, 0.0]])    # new content
+b_lstm = np.array([5.0, -5.0, 5.0, 0.0])   # forget and output gates nearly 1
+
+h, c = np.zeros(1), np.zeros(1)
+for t in range(1, 21):
+    x = np.array([1.0 if t == 1 else 0.0])
+    h, c = lstm_step(x, h, c, W_lstm, b_lstm)
+    if t in (1, 2, 3, 20):
+        print(f"step {t:2d}  LSTM memory {c[0]:.3f}")
+
+xs = np.zeros((20, 1))
+xs[0] = 1.0
+print(f"step 20  RNN note    {rnn(xs, U, W, b)[-1, 0]:.7f}")
+```
+
+```{.text filename="Output"}
+step  1  LSTM memory 0.958
+step  2  LSTM memory 0.951
+step  3  LSTM memory 0.945
+step 20  LSTM memory 0.843
+step 20  RNN note    0.0000014
+```
+
+The forget gate is $\sigma(5) = 0.993$, so the LSTM loses only 0.7% of its memory per step. After 20 steps it still holds 0.843, while the note of the RNN is almost 0.
+
+In practice, training finds these weights. The slopes come from [backpropagation](lecture06-05-backpropagation.qmd) through all the steps, as if the network had one layer per step.
+
+## Common mistakes
+
+- **New weights for every step.** There is one $\mathbf{U}$, one $\mathbf{W}$ and one $\mathbf{b}$. Their slopes are added up over all steps.
+- **Forgetting to reset the note.** Start each new sequence with $\mathbf{h}_0 = \mathbf{0}$, or the last message leaks into the next one.
+- **Mixing up $\mathbf{h}$ and $\mathbf{c}$ in an LSTM.** The memory $\mathbf{c}$ travels from step to step; $\mathbf{h}$ is what the next layer sees.
+- **Expecting an LSTM to remember forever.** It forgets much more slowly, but it still reads one step at a time and has a memory of fixed size. [Attention](../nlp/lecture04-attention.qmd) lets every word look at every other word directly.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Implementing a Simple RNN](https://www.deep-ml.com/problems/54)
+- [Recurrent Networks, Weight Sharing and Vanishing Gradients](https://www.deep-ml.com/math-problems/117)
+- [Implement Long Short-Term Memory (LSTM) Network](https://www.deep-ml.com/problems/59)
+
+## Sources
+
+- [Deep Learning, chapter 10](https://www.deeplearningbook.org/contents/rnn.html), Goodfellow, Bengio and Courville, sections 10.2, 10.7 and 10.10
+- [Recurrent Neural Networks (RNNs), Clearly Explained](https://www.youtube.com/watch?v=AsNTP8Kwu80), StatQuest

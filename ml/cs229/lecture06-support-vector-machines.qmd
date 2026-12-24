@@ -1,0 +1,234 @@
+---
+title: "Support Vector Machines"
+subtitle: "Classical ML · Lecture 6"
+lecture: 6
+route: 170
+date: "2026-12-24"
+description: "Separate two classes with the widest possible street, and bend it with a kernel."
+categories: ["Classical ML", Classification, Kernels]
+---
+
+{{< video https://www.youtube.com/watch?v=efR1C6CvhmE title="StatQuest: Support Vector Machines, Main Ideas" >}}
+
+Full lecture: [CS229 Lecture 6 on YouTube](https://www.youtube.com/watch?v=lDwow4aOrtg) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
+
+**After this page you can** compute a margin and the hinge loss by hand, train a support vector machine from scratch, and explain what a kernel does.
+
+**Read first:** [Logistic regression](lecture03-logistic-regression.qmd) and [Norms](../../math/mit18065/lecture08-norms.qmd).
+
+## The idea
+
+Two villages lie next to each other, and a straight street must run between them. Many streets are possible. If the street passes right next to a house, the next house built there may end up on the wrong side. So choose the street that is **as wide as possible**. Its middle line is the safest border.
+
+Only the houses at the edge of the street decide where it goes. Move a house far away from the street and nothing changes. The houses at the edge are the **support vectors**, and the method is a **support vector machine** (SVM).
+
+Real data is messy: one house may stand very close to the other village. A strict rule would give a tiny street because of one house. So allow houses on the street, but charge a price for each one. The number $C$ sets the price.
+
+## The formulas
+
+The two classes are $y = +1$ and $y = -1$ (not 1 and 0). The score of a point is $f(\mathbf{x}) = \mathbf{w}^\top \mathbf{x} + b$. The middle line is where the score is 0; the edges of the street are where it is $+1$ and $-1$.
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Margin and street width
+
+$$m^{(i)} = y^{(i)} \left( \mathbf{w}^\top \mathbf{x}^{(i)} + b \right), \qquad \text{width} = \frac{2}{\lVert \mathbf{w} \rVert_2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $m^{(i)}$ | Margin of point $i$: 1 or more is off the street on the right side; between 0 and 1 is on the street; below 0 is on the wrong side |
+| $\lVert \mathbf{w} \rVert_2$ | Length of $\mathbf{w}$. Small weights give a wide street |
+
+:::
+
+::: {.formula-part}
+
+### Hinge loss
+
+$$\ell^{(i)} = \max\left( 0,\ 1 - m^{(i)} \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $m^{(i)} \ge 1$ | Loss 0: the point is safe and has no say |
+| $m^{(i)} < 1$ | Loss grows in a straight line, the deeper the point is in the street or beyond it |
+
+:::
+
+::: {.formula-part}
+
+### What the SVM minimises
+
+$$J(\mathbf{w}, b) = \frac{1}{2} \lVert \mathbf{w} \rVert_2^2 + C \sum_{i=1}^{n} \ell^{(i)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\frac{1}{2} \lVert \mathbf{w} \rVert_2^2$ | Wish for a wide street |
+| $C$ | Price of a point on the street. Large $C$: strict, narrow street. Small $C$: relaxed, wide street |
+
+:::
+
+::: {.formula-part}
+
+### RBF kernel
+
+$$k(\mathbf{x}, \mathbf{x}') = \exp\left( -\gamma \lVert \mathbf{x} - \mathbf{x}' \rVert_2^2 \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $k(\mathbf{x}, \mathbf{x}')$ | Similarity of two points: 1 when equal, close to 0 when far apart |
+| $\gamma$ | How fast similarity fades. Large $\gamma$: only very near points count |
+
+:::
+
+:::
+
+## Worked example
+
+Take $\mathbf{w} = (0.5, 0.5)$, $b = -2$ and $C = 1$. The street width is $2 / \sqrt{0.5^2 + 0.5^2} = 2 / 0.707 = \mathbf{2.83}$.
+
+| House | Village $y$ | Score $0.5 x_1 + 0.5 x_2 - 2$ | Margin $m$ | Hinge loss | Where |
+|:------|---:|---:|---:|---:|:------------|
+| (1, 1) | -1 | -1 | 1 | 0 | on the edge |
+| (3, 3) | +1 | 1 | 1 | 0 | on the edge |
+| (4, 3) | +1 | 1.5 | 1.5 | 0 | safe |
+| (2, 2.5) | +1 | 0.25 | 0.25 | **0.75** | inside the street |
+
+$J = \frac{1}{2}(0.25 + 0.25) + 1 \cdot 0.75 = \mathbf{1.0}$
+
+The distance from (1, 1) to (3, 3) is $\sqrt{8} = 2.83$, the same as the street width: the street fills the whole gap between these two houses.
+
+## Write the code
+
+### Margins and loss
+
+```{.python filename="svm_loss.py"}
+import numpy as np
+
+def svm_loss(X, y, w, b, C):
+    """X: (n, d), y: (n,) with +1 and -1. Returns the total loss J."""
+    margins = y * (X @ w + b)
+    hinge = np.maximum(0, 1 - margins)
+    return 0.5 * w @ w + C * hinge.sum()
+
+X = np.array([[1.0, 1.0], [3.0, 3.0], [4.0, 3.0], [2.0, 2.5]])
+y = np.array([-1, 1, 1, 1])
+w, b = np.array([0.5, 0.5]), -2.0
+
+print("margins:", y * (X @ w + b))
+print("width:  ", round(2 / np.linalg.norm(w), 2))
+print("loss:   ", round(svm_loss(X, y, w, b, C=1.0), 2))
+```
+
+```{.text filename="Output"}
+margins: [1.   1.   1.5  0.25]
+width:   2.83
+loss:    1.0
+```
+
+### Train it
+
+Go downhill, as in linear regression. Only points with a margin below 1 push:
+
+- slope for $\mathbf{w}$: $\mathbf{w} - C \sum_{i:\, m^{(i)} < 1} y^{(i)} \mathbf{x}^{(i)}$
+- slope for $b$: $-C \sum_{i:\, m^{(i)} < 1} y^{(i)}$
+
+The hinge has a corner at $m = 1$, where the slope is not defined. We use 0 there; this is called a **subgradient**. Because of the corners, the step size must shrink over time.
+
+```{.python filename="svm_train.py"}
+def train_svm(X, y, C, steps=20000):
+    """Subgradient descent with shrinking steps."""
+    w, b = np.zeros(X.shape[1]), 0.0
+    for t in range(1, steps + 1):
+        close = y * (X @ w + b) < 1                # on the street or wrong side
+        dw = w - C * (y[close] @ X[close])         # adds up y times x
+        db = -C * y[close].sum()
+        step = 1 / (t + 10)
+        w, b = w - step * dw, b - step * db
+    return w, b
+
+# three houses of each village, plus one odd house at (1.5, 2)
+X = np.array([[1, 1], [0, 1], [1, 0], [3, 3], [4, 3], [3, 4], [1.5, 2.0]])
+y = np.array([-1, -1, -1, 1, 1, 1, 1])
+
+for C in [0.2, 5.0]:
+    w, b = train_svm(X, y, C)
+    print(f"C = {C}: w = {w.round(1)}, b = {b:.1f}, width = {2 / np.linalg.norm(w):.1f}")
+    print("   margins:", (y * (X @ w + b)).round(1))
+```
+
+```{.text filename="Output"}
+C = 0.2: w = [0.4 0.4], b = -1.4, width = 3.5
+   margins: [0.6 1.  1.  1.  1.4 1.4 0. ]
+C = 5.0: w = [0.8 1.6], b = -3.4, width = 1.1
+   margins: [1.  1.8 2.6 3.8 4.6 5.4 1. ]
+```
+
+- **Low price, $C = 0.2$:** the street stays wide (3.5). The odd house, the last margin, stands on the middle line with margin 0, and the SVM accepts that.
+- **High price, $C = 5$:** every margin is at least 1, but the street shrinks to 1.1 because of one single house.
+
+### Bend the street with a kernel
+
+Now one village forms a ring around the other. No straight street can work. But the trained $\mathbf{w}$ is always a weighted sum of the training points, $\mathbf{w} = \sum_i c_i \mathbf{x}^{(i)}$, so the score needs only dot products:
+
+$$f(\mathbf{x}) = \sum_{i=1}^{n} c_i \, \mathbf{x}^{(i)\top} \mathbf{x} + b$$
+
+Replace the dot product with another similarity $k(\mathbf{x}^{(i)}, \mathbf{x})$, and the border can bend. This is the **kernel trick**. The training loop stays the same; it now updates one number $c_i$ per house.
+
+```{.python filename="kernel_svm.py"}
+def rbf(A, B, gamma):
+    """Similarity of every row of A with every row of B: (n, m)."""
+    squared = ((A[:, None, :] - B[None, :, :]) ** 2).sum(axis=2)
+    return np.exp(-gamma * squared)
+
+def train_kernel_svm(K, y, C, steps=20000):
+    """K: (n, n) similarities. Same steps as before, with c instead of w."""
+    c, b = np.zeros(len(y)), 0.0
+    for t in range(1, steps + 1):
+        close = y * (K @ c + b) < 1
+        step = 1 / (t + 10)
+        c = c - step * (c - C * y * close)
+        b = b + step * C * (y * close).sum()
+    return c, b
+
+inside = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]
+ring = [[3, 0], [0, 3], [-3, 0], [0, -3]]
+X = np.array(inside + ring, dtype=float)
+y = np.array([1] * 5 + [-1] * 4)
+
+c, b = train_kernel_svm(rbf(X, X, 0.5), y, C=1.0)
+new = np.array([[0.5, 0.5], [2.5, 2.5], [-3.0, 1.0]])
+print("training right:", np.mean(np.sign(rbf(X, X, 0.5) @ c + b) == y))
+print("new houses:    ", np.sign(rbf(new, X, 0.5) @ c + b))
+```
+
+```{.text filename="Output"}
+training right: 1.0
+new houses:     [ 1. -1. -1.]
+```
+
+The first new house belongs to the inner village, the other two to the ring. A straight line could never do this.
+
+## Common mistakes
+
+- **Labels 0 and 1.** The formulas need $-1$ and $+1$. Convert with `2 * y - 1`.
+- **Features of very different size.** The street is measured in distances, so a feature with large numbers decides everything. Rescale first.
+- **Reading the score as a chance.** A score of 2 means "well past the edge", not a probability. Use logistic regression if you need chances.
+- **Guessing $C$ and $\gamma$.** Both change the result a lot, and a large $\gamma$ overfits. Choose them with [cross-validation](lecture08-overfitting-regularization.qmd).
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Leave room](https://www.deep-ml.com/intuition/leave-room): why the widest gap is the safest
+- [Implement Hinge Loss for SVM](https://www.deep-ml.com/problems/283)
+- [Implement RBF (Gaussian) Kernel Function](https://www.deep-ml.com/problems/280)
+- [Margins and Soft-Margin SVMs](https://www.deep-ml.com/math-problems/42)
+- [Pegasos Kernel SVM Implementation](https://www.deep-ml.com/problems/21): a well-known version of this training loop
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapters 5 and 6 (kernel methods, support vector machines)
+- [CS229 Lecture 6: Support Vector Machines](https://www.youtube.com/watch?v=lDwow4aOrtg), Stanford, autumn 2018
+- [Support Vector Machines Part 1: Main Ideas](https://www.youtube.com/watch?v=efR1C6CvhmE), StatQuest

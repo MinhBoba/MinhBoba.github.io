@@ -1,0 +1,223 @@
+---
+title: "Convolution: The Same Rule Everywhere"
+subtitle: "Deep Learning Theory · Section 9.1"
+lecture: 9.1
+route: 320
+date: "2026-12-24"
+description: "Slide one small filter over an image to find the same pattern in every place."
+categories: ["Deep Learning Theory", Convolution, Computer vision]
+---
+
+{{< video https://www.youtube.com/watch?v=HGwBXDKFk9I title="StatQuest: Neural Networks Part 8, Image Classification with Convolutional Neural Networks" >}}
+
+These notes follow sections 9.1 to 9.3 of the Deep Learning book. The book has no lecture of its own, so the video is a companion from StatQuest.
+
+**After this page you can** slide a filter over an image by hand, predict the size of the output, and write a convolution layer and max pooling in NumPy.
+
+**Read first:** [Dot products](../../math/mit1806/lecture03-matrix-multiplication.qmd) and [Neurons and activation functions](lecture06-03-neurons-activations.qmd).
+
+## The idea
+
+You look for a door in a photo of a wall. A door has a dark side and a bright side, so you look for places where dark turns to bright. You cut a small window in a card, slide it over the photo, and apply **the same rule** at every place: "is the right side brighter than the left side?"
+
+That is a **convolution**. The rule is a small table of weights, the **filter** (or kernel). At each place you multiply the filter with the pixels under it and add up. A large result means "the pattern is here".
+
+Why not connect every pixel to every neuron, as in a normal layer?
+
+- **Too many weights.** Take a 28 × 28 image and an output of 26 × 26. A normal layer needs $784 \cdot 676 + 676 = 530{,}660$ numbers. One 3 × 3 filter with a bias needs **10**.
+- **No sharing.** A normal layer that learned a door on the left must learn it again for the right. A filter finds it anywhere.
+
+You do not choose the filter by hand in a real network. Its numbers are weights, and training finds them.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Convolution
+
+$$Y_{ij} = \sum_{a=0}^{k-1} \sum_{b=0}^{k-1} K_{ab} \, X_{i+a,\, j+b} + c$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}$ | Image, one number per pixel |
+| $\mathbf{K}$ | Filter with $k \times k$ weights |
+| $X_{i+a,\, j+b}$ | Pixel under filter cell $(a, b)$ when the filter's top left corner is at $(i, j)$ |
+| $c$ | Bias, one number for the whole filter |
+| $Y_{ij}$ | How well the pattern fits at place $(i, j)$ |
+
+:::
+
+::: {.formula-part}
+
+### Output size
+
+$$n_{\text{out}} = \left\lfloor \frac{n + 2p - k}{s} \right\rfloor + 1$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $n$ | Height or width of the image |
+| $p$ | Padding: rings of zeros added around the image |
+| $k$ | Height or width of the filter |
+| $s$ | Stride: how many pixels the filter moves each time |
+| $\lfloor \cdot \rfloor$ | Round down: a step that does not fit is dropped |
+
+:::
+
+:::
+
+In mathematics, "convolution" flips the filter first, and the formula above is called **cross-correlation**. Deep learning uses the version without the flip and still says convolution. Because the filter is learned, the flip makes no difference.
+
+## Worked example
+
+A tiny image, 4 × 5 pixels: dark (0) on the left, bright (9) on the right. The filter asks "right minus left".
+
+$$
+\mathbf{X} = \begin{bmatrix} 0 & 0 & 0 & 9 & 9 \\ 0 & 0 & 0 & 9 & 9 \\ 0 & 0 & 0 & 9 & 9 \\ 0 & 0 & 0 & 9 & 9 \end{bmatrix}, \qquad
+\mathbf{K} = \begin{bmatrix} -1 & 0 & 1 \\ -1 & 0 & 1 \\ -1 & 0 & 1 \end{bmatrix}
+$$
+
+**Size first.** Height: $4 - 3 + 1 = 2$. Width: $5 - 3 + 1 = 3$. So the output is **2 × 3**.
+
+**Then slide**, starting in the top row:
+
+| Filter covers columns | One row of pixels | One row of the sum | Three equal rows |
+|:---:|:---:|:------------|---:|
+| 1 to 3 | 0, 0, 0 | $-0 + 0 = 0$ | **0** |
+| 2 to 4 | 0, 0, 9 | $-0 + 9 = 9$ | **27** |
+| 3 to 5 | 0, 9, 9 | $-0 + 9 = 9$ | **27** |
+
+The second output row is the same, because the image looks the same one row lower:
+
+$$\mathbf{Y} = \begin{bmatrix} 0 & 27 & 27 \\ 0 & 27 & 27 \end{bmatrix}$$
+
+Large numbers where dark turns to bright, 0 where nothing changes.
+
+**With padding and stride.** For $n = 5$, $k = 3$, $p = 1$, $s = 2$: $\lfloor (5 + 2 - 3) / 2 \rfloor + 1 = \mathbf{3}$.
+
+## Write the code
+
+### Slide the filter
+
+```{.python filename="conv2d.py"}
+import numpy as np
+
+def conv2d(X, K, bias=0.0, padding=0, stride=1):
+    """X: (height, width), K: (k, k). Returns the map of matches."""
+    X = np.pad(X, padding)                          # zeros all around
+    k = K.shape[0]
+    rows = (X.shape[0] - k) // stride + 1           # the size formula
+    cols = (X.shape[1] - k) // stride + 1
+    Y = np.zeros((rows, cols))
+    for i in range(rows):
+        for j in range(cols):
+            top, left = i * stride, j * stride
+            window = X[top:top + k, left:left + k]  # pixels under the filter
+            Y[i, j] = np.sum(window * K) + bias
+    return Y
+
+image = np.array([[0, 0, 0, 9, 9]] * 4)
+right_minus_left = np.array([[-1, 0, 1]] * 3)
+
+print(conv2d(image, right_minus_left))
+print(conv2d(image, right_minus_left, padding=1, stride=2).shape)
+```
+
+```{.text filename="Output"}
+[[ 0. 27. 27.]
+ [ 0. 27. 27.]]
+(2, 3)
+```
+
+The first result is the matrix from the worked example. The second shape follows from the size formula: 2 rows for a height of 4, and 3 columns for a width of 5.
+
+### Move the edge, and the answer moves too
+
+```{.python filename="shifted_edge.py"}
+shifted = np.array([[0, 0, 0, 0, 0, 9, 9]] * 4)          # the edge is further right
+print(conv2d(shifted, right_minus_left)[0])
+
+flat = np.full((4, 7), 9)                                # bright everywhere, no edge
+print(conv2d(flat, right_minus_left)[0])
+```
+
+```{.text filename="Output"}
+[ 0.  0.  0. 27. 27.]
+[0. 0. 0. 0. 0.]
+```
+
+Same filter, no new weights. It reacts to the edge and not to brightness.
+
+### Many channels, many filters
+
+A colour photo has three **channels**: red, green and blue. Each filter then has one $k \times k$ table per input channel and adds everything up. Several filters give several output maps.
+
+```{.python filename="conv_layer.py"}
+def conv_layer(X, K, bias, padding=0, stride=1):
+    """X: (c_in, h, w), K: (c_out, c_in, k, k), bias: (c_out,)."""
+    return np.array([
+        sum(conv2d(X[c], K[f, c], 0.0, padding, stride) for c in range(len(X))) + bias[f]
+        for f in range(len(K))])
+
+rng = np.random.default_rng(0)
+photo = rng.normal(size=(3, 32, 32))                     # 3 channels, 32 x 32 pixels
+K, bias = rng.normal(size=(8, 3, 5, 5)), np.zeros(8)     # 8 filters, 5 x 5
+
+print("output: ", conv_layer(photo, K, bias, padding=2).shape)
+print("weights:", K.size + bias.size)
+```
+
+```{.text filename="Output"}
+output:  (8, 32, 32)
+weights: 608
+```
+
+Check it: the size is $(32 + 4 - 5) / 1 + 1 = 32$, and the weights are $8 \cdot (3 \cdot 5 \cdot 5 + 1) = 608$.
+
+### Max pooling
+
+After a convolution, a network often makes the maps smaller. **Max pooling** cuts a map into small squares and keeps the largest number of each. It says "the pattern is somewhere here" and forgets the exact pixel. It has no weights.
+
+```{.python filename="max_pool.py"}
+def max_pool(Y, size=2):
+    """Keep the largest value of every size x size square."""
+    rows, cols = Y.shape[0] // size, Y.shape[1] // size
+    squares = Y[:rows * size, :cols * size].reshape(rows, size, cols, size)
+    return squares.max(axis=(1, 3))
+
+Y = np.array([[1, 3, 0, 2],
+              [4, 2, 1, 0],
+              [0, 1, 7, 5],
+              [2, 0, 6, 8]])
+print(max_pool(Y))
+```
+
+```{.text filename="Output"}
+[[4 2]
+ [2 8]]
+```
+
+A small convolutional network repeats: convolution, ReLU, pooling. At the end, a normal layer turns the last maps into class scores.
+
+## Common mistakes
+
+- **Guessing the output size.** Use the formula before you write the loops. To keep the size with stride 1 and an odd filter, use $p = (k - 1) / 2$.
+- **Forgetting the input channels.** A 5 × 5 filter on a colour photo has 75 weights, not 25.
+- **No activation after the convolution.** A convolution is a weighted sum, so stacked convolutions without a bend are worth one convolution.
+- **Expecting it to handle everything.** A filter finds a pattern at any place, but not at any size or angle. For that, the network needs more filters and varied training images.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Same rule everywhere](https://www.deep-ml.com/intuition/same-rule-everywhere): why one filter is enough
+- [Find the edges](https://www.deep-ml.com/intuition/find-the-edges): build an edge filter
+- [Output size](https://www.deep-ml.com/intuition/output-size): padding and stride
+- [Simple Convolutional 2D Layer](https://www.deep-ml.com/problems/41)
+- [Implement Global Average Pooling](https://www.deep-ml.com/problems/114)
+
+## Sources
+
+- [Deep Learning, chapter 9](https://www.deeplearningbook.org/contents/convnets.html), Goodfellow, Bengio and Courville, sections 9.1 to 9.3
+- [Neural Networks Part 8: Image Classification with Convolutional Neural Networks](https://www.youtube.com/watch?v=HGwBXDKFk9I), StatQuest

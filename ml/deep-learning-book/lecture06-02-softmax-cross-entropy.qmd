@@ -1,0 +1,192 @@
+---
+title: "Softmax and Cross-Entropy"
+subtitle: "Deep Learning Theory · Section 6.2"
+lecture: 6.2
+route: 101
+date: "2026-12-24"
+description: "Turn any scores into chances that add up to 1, then measure how wrong they are."
+categories: ["Deep Learning Theory", Classification, Loss functions]
+---
+
+{{< video https://www.youtube.com/watch?v=KpKog-L9veg title="StatQuest: Neural Networks Part 5, ArgMax and SoftMax" >}}
+
+These notes follow section 6.2 of the Deep Learning book. The book has no lecture of its own, so the video is a short companion from StatQuest.
+
+**After this page you can** turn a model's scores into chances, measure the error with one number, and write both in NumPy.
+
+**Read first:** [Logistic regression](../cs229/lecture03-logistic-regression.qmd), which does the same job for two classes.
+
+## The idea
+
+A model looks at a photo and gives three scores: cat 2.0, dog 1.0, bird 0.1. You want to say "I am 66% sure it is a cat". Scores are not chances yet: they can be negative, and they do not add up to 1.
+
+**Softmax** fixes this in two steps:
+
+1. Make every score positive with $e^{\text{score}}$. A bigger score stays bigger.
+2. Divide by the total, so the results add up to 1.
+
+Then you need to know how wrong the model was. Look only at the chance it gave to the **right** answer. If the photo is a cat and the model said 66%, that is a small mistake. If it said 1%, that is a big one. **Cross-entropy** turns that chance into a penalty: close to 0 when the model is right and sure, very large when it is wrong and sure.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Softmax
+
+$$p_i = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $z_i$ | Score (logit) of class $i$; any number |
+| $e^{z_i}$ | The score made positive |
+| $\sum_{j=1}^{K}$ | Total over all $K$ classes |
+| $p_i$ | Chance of class $i$; all of them add up to 1 |
+
+:::
+
+::: {.formula-part}
+
+### Cross-entropy
+
+$$\mathcal{L} = -\sum_{i=1}^{K} y_i \log p_i = -\log p_c$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $y_i$ | 1 for the right class, 0 for the others |
+| $\log$ | Natural logarithm |
+| $c$ | The right class; only its term is left |
+| $-\log p_c$ | 0 when $p_c = 1$, and it grows without limit as $p_c$ goes to 0 |
+
+:::
+
+:::
+
+## Worked example
+
+Scores: cat 2.0, dog 1.0, bird 0.1. The photo is a cat.
+
+| Class | Score $z$ | $e^{z}$ | Divide by the total | Chance $p$ |
+|:------|------:|------:|:------|------:|
+| cat | 2.0 | 7.389 | 7.389 / 11.212 | **0.659** |
+| dog | 1.0 | 2.718 | 2.718 / 11.212 | **0.242** |
+| bird | 0.1 | 1.105 | 1.105 / 11.212 | **0.099** |
+| total | | 11.212 | | 1.000 |
+
+The right answer is cat, so the loss is $-\log 0.659 = \mathbf{0.417}$.
+
+If the photo were a bird, the loss would be $-\log 0.099 = \mathbf{2.317}$. Same chances, but now the model is wrong and pays much more.
+
+## Write the code
+
+Start with the formula, word for word:
+
+```{.python filename="softmax.py"}
+import numpy as np
+
+def softmax(z):
+    """Scores -> chances that add up to 1."""
+    positive = np.exp(z)              # step 1: make every score positive
+    return positive / positive.sum()  # step 2: divide by the total
+
+def cross_entropy(p, c):
+    """Penalty when the right class is number c."""
+    return -np.log(p[c])
+
+scores = np.array([2.0, 1.0, 0.1])    # cat, dog, bird
+p = softmax(scores)
+print(p.round(3))
+print(round(cross_entropy(p, 0), 3))  # the photo is a cat
+print(round(cross_entropy(p, 2), 3))  # the photo is a bird
+```
+
+```{.text filename="Output"}
+[0.659 0.242 0.099]
+0.417
+2.317
+```
+
+The numbers match the table. This version breaks on big scores, because $e^{1000}$ is too large for a computer. The fix: subtract the biggest score first. Every $e^{z_i}$ shrinks by the same factor, so the division gives the same answer.
+
+The next version also handles many photos at once, one per row:
+
+```{.python filename="softmax_batch.py"}
+def softmax(Z):
+    """Z: (n, K) scores, one row per example."""
+    shifted = Z - Z.max(axis=1, keepdims=True)    # biggest score becomes 0
+    positive = np.exp(shifted)
+    return positive / positive.sum(axis=1, keepdims=True)
+
+def cross_entropy(P, y):
+    """P: (n, K) chances, y: (n,) right class of each row. Returns the mean loss."""
+    right = P[np.arange(len(y)), y]               # pick one chance from each row
+    return -np.log(right).mean()
+
+Z = np.array([[2.0, 1.0, 0.1],
+              [1000.0, 1001.0, 1002.0]])          # would overflow without the shift
+y = np.array([0, 2])
+P = softmax(Z)
+print(P.round(3))
+print(round(cross_entropy(P, y), 3))
+```
+
+```{.text filename="Output"}
+[[0.659 0.242 0.099]
+ [0.09  0.245 0.665]]
+0.412
+```
+
+### The slope is simple
+
+To train a model you need to know how the loss changes when a score changes. For softmax followed by cross-entropy, almost everything cancels:
+
+$$\frac{\partial \mathcal{L}}{\partial z_i} = p_i - y_i$$
+
+In words: **chance given minus chance wanted**. You can check it by nudging each score a tiny bit:
+
+```{.python filename="check_slope.py"}
+z = np.array([[2.0, 1.0, 0.1]])
+y = np.array([0])
+formula = softmax(z)[0] - np.array([1, 0, 0])
+
+h = 1e-5
+nudged = np.zeros(3)
+for i in range(3):
+    step = np.zeros((1, 3))
+    step[0, i] = h
+    up = cross_entropy(softmax(z + step), y)
+    down = cross_entropy(softmax(z - step), y)
+    nudged[i] = (up - down) / (2 * h)
+
+print(formula.round(3))
+print(nudged.round(3))
+```
+
+```{.text filename="Output"}
+[-0.341  0.242  0.099]
+[-0.341  0.242  0.099]
+```
+
+The cat score has a negative slope: raise it and the loss goes down. The other two have positive slopes: lower them.
+
+## Common mistakes
+
+- **Summing over the wrong axis.** With one example per row, use `axis=1` and `keepdims=True`. Check that every row of `P` adds up to 1.
+- **Skipping the shift.** `np.exp(1000)` is `inf`, and `inf / inf` is `nan`.
+- **Doing softmax twice.** Many library losses, such as PyTorch's `CrossEntropyLoss`, expect raw scores and apply softmax themselves.
+- **Reading 0.66 as "right 66% of the time".** It is what the model claims. Whether the claim is honest is a separate question, called calibration.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Scores into chances](https://www.deep-ml.com/intuition/scores-into-chances): invent softmax yourself
+- [Softmax Activation Function Implementation](https://www.deep-ml.com/problems/23)
+- [Derivative of Cross-Entropy Loss w.r.t. Logits](https://www.deep-ml.com/problems/220)
+- [Numerically Stable Cross-Entropy](https://www.deep-ml.com/problems/914): fix the overflow inside the loss
+
+## Sources
+
+- [Deep Learning, chapter 6](https://www.deeplearningbook.org/contents/mlp.html), Goodfellow, Bengio and Courville, section 6.2.2
+- [Neural Networks Part 5: ArgMax and SoftMax](https://www.youtube.com/watch?v=KpKog-L9veg), StatQuest

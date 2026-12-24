@@ -1,0 +1,242 @@
+---
+title: "Momentum, RMSProp and Adam"
+subtitle: "Deep Learning Theory · Section 8.5"
+lecture: 8.5
+route: 280
+date: "2026-12-24"
+description: "Better ways to step downhill: remember the direction, and give each weight its own step size."
+categories: ["Deep Learning Theory", Optimization]
+---
+
+{{< video https://www.youtube.com/watch?v=NE88eqLngkg title="DeepBean: Optimization for Deep Learning (Momentum, RMSprop, AdaGrad, Adam)" >}}
+
+These notes follow sections 8.3.2 and 8.5 of the Deep Learning book. The book has no lecture of its own, so the video is a companion from the channel DeepBean.
+
+**After this page you can** explain what momentum, RMSProp and Adam change in gradient descent, compute their first steps by hand, and write all three in NumPy.
+
+**Read first:** [Derivatives and the downhill step](../../math/calculus/lecture02-derivatives.qmd).
+
+## The idea
+
+You walk down a long, narrow valley in thick fog. A lake lies at the far end. The side walls are steep, and the floor goes down only a little toward the lake. You can feel only the slope under your feet.
+
+Plain gradient descent follows that slope. The walls are steep, so it takes large steps from wall to wall. The floor is almost flat, so it takes tiny steps toward the lake. This is the **zig-zag problem**. A larger step size does not help: on the walls, each jump then lands higher than the one before.
+
+Two ideas fix this:
+
+1. **Momentum: remember the direction.** Be like a heavy ball. Pushes from wall to wall change sign, so they cancel. Pushes toward the lake always agree, so they add up.
+2. **RMSProp: one step size per direction.** Keep track of how large the slopes usually are in each direction, and divide by that. Steep directions get smaller steps, flat ones get larger steps.
+
+**Adam** does both.
+
+## The formulas
+
+In all of them, $\mathbf{w}$ holds the weights, $\mathbf{g}$ is the slope of the loss at the current $\mathbf{w}$, and $\alpha$ is the learning rate. Squares, roots and divisions are done number by number.
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Momentum
+
+$$\mathbf{v} \leftarrow \beta \mathbf{v} + \mathbf{g}, \qquad \mathbf{w} \leftarrow \mathbf{w} - \alpha \mathbf{v}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{v}$ | Velocity: a running sum of past slopes; starts at 0 |
+| $\beta$ | How much of the old velocity stays, often 0.9; 0 gives plain gradient descent |
+
+:::
+
+::: {.formula-part}
+
+### RMSProp
+
+$$\mathbf{s} \leftarrow \rho \mathbf{s} + (1 - \rho) \mathbf{g}^2, \qquad \mathbf{w} \leftarrow \mathbf{w} - \alpha \frac{\mathbf{g}}{\sqrt{\mathbf{s}} + \epsilon}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{s}$ | Running average of the squared slopes; starts at 0 |
+| $\rho$ | How slowly the average changes, often 0.9 |
+| $\epsilon$ | Tiny number, such as $10^{-8}$, so we never divide by 0 |
+
+:::
+
+::: {.formula-part}
+
+### Adam: two running averages
+
+$$\mathbf{m} \leftarrow \beta_1 \mathbf{m} + (1 - \beta_1) \mathbf{g}, \qquad \mathbf{s} \leftarrow \beta_2 \mathbf{s} + (1 - \beta_2) \mathbf{g}^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{m}$ | Average slope (the momentum idea), $\beta_1 = 0.9$ |
+| $\mathbf{s}$ | Average squared slope (the RMSProp idea), $\beta_2 = 0.999$. Many texts call it $\mathbf{v}$ |
+
+:::
+
+::: {.formula-part}
+
+### Adam: correct, then step
+
+$$\hat{\mathbf{m}} = \frac{\mathbf{m}}{1 - \beta_1^t}, \quad \hat{\mathbf{s}} = \frac{\mathbf{s}}{1 - \beta_2^t}, \quad \mathbf{w} \leftarrow \mathbf{w} - \alpha \frac{\hat{\mathbf{m}}}{\sqrt{\hat{\mathbf{s}}} + \epsilon}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t$ | Number of the step: 1, 2, 3, … |
+| $1 - \beta^t$ | Bias correction. Both averages start at 0, so they are too small at first; this scales them up. Later it is close to 1 |
+
+:::
+
+:::
+
+## Worked example
+
+Our valley is $\mathcal{L} = \frac{1}{2}\left(w_1^2 + 100\, w_2^2\right)$. Direction 1 is the flat floor, direction 2 the steep wall. The slope is $\mathbf{g} = (w_1,\ 100\, w_2)$ and the lake is at (0, 0). Start at $\mathbf{w} = (10, 1)$.
+
+**Plain gradient descent**, $\alpha = 0.018$:
+
+| Step | Slope $\mathbf{g}$ | New $\mathbf{w}$ |
+|:---:|:------------|:------------|
+| 1 | (10, 100) | (10 - 0.18, 1 - 1.8) = **(9.82, -0.80)** |
+| 2 | (9.82, -80) | (9.82 - 0.177, -0.80 + 1.44) = **(9.64, 0.64)** |
+
+$w_2$ jumps from wall to wall: 1, -0.80, 0.64. $w_1$ hardly moves.
+
+**Momentum**, $\alpha = 0.018$ and $\beta = 0.8$:
+
+| Step | Slope $\mathbf{g}$ | Velocity $\mathbf{v}$ | New $\mathbf{w}$ |
+|:---:|:------------|:------------|:------------|
+| 1 | (10, 100) | (10, 100) | **(9.82, -0.80)** |
+| 2 | (9.82, -80) | (8 + 9.82, 80 - 80) = (17.82, 0) | **(9.50, -0.80)** |
+
+In step 2 the two pushes across the valley cancel, and the pushes along the floor add up to 17.82.
+
+**Adam**, $\alpha = 0.5$, first step:
+
+- $\mathbf{m} = 0.1 \cdot (10, 100) = (1, 10)$, and corrected: $(1, 10) / (1 - 0.9) = (10, 100)$
+- $\mathbf{s} = 0.001 \cdot (100, 10000) = (0.1, 10)$, and corrected: $(0.1, 10) / (1 - 0.999) = (100, 10000)$
+- step: $0.5 \cdot (10 / \sqrt{100},\ 100 / \sqrt{10000}) = (0.5, 0.5)$
+- new $\mathbf{w} = \mathbf{(9.5,\ 0.5)}$
+
+The slopes are 10 and 100, but both directions move by the same 0.5.
+
+## Write the code
+
+### One step of each
+
+Each function takes the old values and returns the new ones:
+
+```{.python filename="optimizers.py"}
+import numpy as np
+
+def momentum_step(w, v, g, lr, beta):
+    """Returns new weights and new velocity. beta=0 is plain gradient descent."""
+    v = beta * v + g
+    return w - lr * v, v
+
+def rmsprop_step(w, s, g, lr, rho=0.9, eps=1e-8):
+    """Returns new weights and new average of squared slopes."""
+    s = rho * s + (1 - rho) * g ** 2
+    return w - lr * g / (np.sqrt(s) + eps), s
+
+def adam_step(w, m, s, t, g, lr, b1=0.9, b2=0.999, eps=1e-8):
+    """t is the step number and starts at 1."""
+    m = b1 * m + (1 - b1) * g
+    s = b2 * s + (1 - b2) * g ** 2
+    m_hat = m / (1 - b1 ** t)          # bias correction
+    s_hat = s / (1 - b2 ** t)
+    return w - lr * m_hat / (np.sqrt(s_hat) + eps), m, s
+
+steepness = np.array([1.0, 100.0])
+
+def loss(w):
+    return 0.5 * np.sum(steepness * w ** 2)
+
+def slope(w):
+    return steepness * w
+
+start, zero = np.array([10.0, 1.0]), np.zeros(2)
+for name, beta in [("plain", 0.0), ("momentum", 0.8)]:
+    w1, v = momentum_step(start, zero, slope(start), lr=0.018, beta=beta)
+    w2, v = momentum_step(w1, v, slope(w1), lr=0.018, beta=beta)
+    print(f"{name:8s}", w1.round(2), w2.round(2))
+
+w1, m, s = adam_step(start, zero, zero, 1, slope(start), lr=0.5)
+print("adam    ", w1.round(2))
+```
+
+```{.text filename="Output"}
+plain    [ 9.82 -0.8 ] [9.64 0.64]
+momentum [ 9.82 -0.8 ] [ 9.5 -0.8]
+adam     [9.5 0.5]
+```
+
+### The race
+
+```{.python filename="race.py"}
+def race(name, steps):
+    """Loss after every step, starting from (10, 1)."""
+    w, v, s = start, zero, zero
+    losses = [loss(w)]
+    for t in range(1, steps + 1):
+        g = slope(w)
+        if name == "plain":
+            w, v = momentum_step(w, v, g, lr=0.018, beta=0.0)
+        elif name == "momentum":
+            w, v = momentum_step(w, v, g, lr=0.018, beta=0.8)
+        elif name == "rmsprop":
+            w, s = rmsprop_step(w, s, g, lr=0.3)
+        else:
+            w, v, s = adam_step(w, v, s, t, g, lr=0.5)
+        losses.append(loss(w))
+    return losses
+
+print("loss after step    0       10       50      200")
+for name in ["plain", "momentum", "rmsprop", "adam"]:
+    losses = race(name, 200)
+    print(f"{name:10s}", *[f"{losses[t]:8.3f}" for t in (0, 10, 50, 200)])
+```
+
+```{.text filename="Output"}
+loss after step    0       10       50      200
+plain       100.000   35.346    8.131    0.035
+momentum    100.000   18.000    0.002    0.000
+rmsprop     100.000   14.281    0.047    1.136
+adam        100.000   14.748    0.222    0.000
+```
+
+What the numbers say:
+
+- **Plain** gradient descent is slow. A larger step does not save it: above $\alpha = 0.02$ the jumps between the walls grow and the loss explodes.
+- **Momentum** wins here. This valley is smooth, and we chose good settings for it.
+- **RMSProp** is fast at first, then stops improving. It divides by the size of the slope, so its steps stay about $\alpha$ long, even next to the lake. Lower $\alpha$ during training to fix this.
+- **Adam** is not the fastest here, but it needs little tuning when a network has millions of directions of different steepness. That is why it is a common first choice.
+
+### AdamW
+
+Large weights often mean overfitting, so many training runs also pull every weight a little toward 0. This is **weight decay**. AdamW does the pull separately from the Adam step: $\mathbf{w} \leftarrow \mathbf{w} - \alpha \lambda \mathbf{w}$, with $\lambda$ around 0.01. If you add the pull to the slope instead, Adam divides it by $\sqrt{\hat{\mathbf{s}}}$, and weights with large slopes are hardly pulled at all.
+
+## Common mistakes
+
+- **Starting $t$ at 0 in Adam.** Then $1 - \beta^0 = 0$ and you divide by zero. The first step has $t = 1$.
+- **Making new averages at every step.** $\mathbf{v}$, $\mathbf{m}$ and $\mathbf{s}$ must live as long as the training, with the same shape as the weights.
+- **Copying the learning rate from one method to another.** A good $\alpha$ for plain gradient descent says nothing about Adam. For Adam, 0.001 is the usual first try.
+- **Mixing two versions of momentum.** Some texts write $\mathbf{v} \leftarrow \beta \mathbf{v} + \alpha \mathbf{g}$ and then subtract $\mathbf{v}$. With a fixed $\alpha$, both give the same path. Do not multiply by $\alpha$ twice.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The ball keeps rolling](https://www.deep-ml.com/intuition/ball-keeps-rolling): momentum without code
+- [One step size per direction](https://www.deep-ml.com/intuition/one-step-size-per-direction): the idea behind RMSProp
+- [Momentum Optimizer](https://www.deep-ml.com/problems/146)
+- [Implement Adam Optimization Algorithm](https://www.deep-ml.com/problems/49)
+- [Implement AdamW Optimizer Step](https://www.deep-ml.com/problems/169)
+
+## Sources
+
+- [Deep Learning, chapter 8](https://www.deeplearningbook.org/contents/optimization.html), Goodfellow, Bengio and Courville, sections 8.3.2 and 8.5
+- [Adam: A Method for Stochastic Optimization](https://arxiv.org/abs/1412.6980), Kingma and Ba
+- [Decoupled Weight Decay Regularization](https://arxiv.org/abs/1711.05101), Loshchilov and Hutter: AdamW
+- [Optimization for Deep Learning](https://www.youtube.com/watch?v=NE88eqLngkg), DeepBean

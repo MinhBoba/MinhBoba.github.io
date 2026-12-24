@@ -1,0 +1,210 @@
+---
+title: "Initialization: Keep the Signal Alive"
+subtitle: "Deep Learning Systems · Lecture 6"
+lecture: 6
+route: 250
+date: "2026-12-24"
+description: "Choose the size of the first random weights so the signal neither dies nor explodes in a deep network."
+categories: ["Deep Learning Systems", Initialization, Training]
+---
+
+{{< video https://www.youtube.com/watch?v=CukpVt-1PA4 title="CMU 10-414 Lecture 6: Fully connected networks, optimization, initialization" >}}
+
+**After this page you can** explain why starting weights must not be zero, too small or too big, and write Xavier and He initialization in NumPy.
+
+**Read first:** [Neurons and activation functions](../deep-learning-book/lecture06-03-neurons-activations.qmd) and [the normal curve](../../math/mit6041/lecture08-normal-distribution.qmd).
+
+## The idea
+
+Ten people stand in a line and pass on a message by voice. Each person repeats it at half the volume. After ten people the volume is $0.5^{10} \approx 0.001$: silence. If each person doubles the volume, it is $2^{10} = 1024$ times louder: only noise. The message survives only if each person repeats it at about the same volume.
+
+A deep network is such a line. Each layer multiplies the typical size of the numbers by some factor, and that factor depends on how big the random weights are. Before training starts, you choose it.
+
+What about starting with all weights at 0? Then every neuron in a layer calculates the same thing, gets the same correction, and stays a copy of its neighbours. Random weights make the neurons different.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### What one neuron does to the size
+
+$$\begin{gathered}
+\operatorname{Var}(z) = n_{\text{in}} \cdot \operatorname{Var}(w) \cdot \mathbb{E}[x^2] \\[0.6em]
+z = \sum_{j=1}^{n_{\text{in}}} w_j x_j
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $z$ | Weighted sum of one neuron, before the activation |
+| $n_{\text{in}}$ | Number of inputs of the neuron |
+| $\operatorname{Var}(w)$ | Spread of the random weights: their standard deviation, squared |
+| $\mathbb{E}[x^2]$ | Average squared input: how big the inputs are |
+
+The weights must be independent, with average 0.
+
+:::
+
+::: {.formula-part}
+
+### Xavier and He
+
+$$\begin{gathered}
+\operatorname{Var}(w)_{\text{Xavier}} = \frac{2}{n_{\text{in}} + n_{\text{out}}} \\[0.6em]
+\operatorname{Var}(w)_{\text{He}} = \frac{2}{n_{\text{in}}}
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $n_{\text{out}}$ | Number of neurons in the layer |
+| Xavier | For tanh and sigmoid; keeps the size steady forwards and backwards |
+| He | For ReLU |
+| The 2 in He | ReLU turns about half of the numbers into 0, so half of $\mathbb{E}[x^2]$ is lost; the 2 gives it back |
+
+Xavier is also called Glorot, after the same person: Xavier Glorot.
+
+:::
+
+:::
+
+The first formula tells you what to do. To keep the size the same, $n_{\text{in}} \cdot \operatorname{Var}(w)$ must be 1. So $\operatorname{Var}(w) = 1/n_{\text{in}}$, and Xavier and He are two versions of this rule.
+
+## Worked example
+
+A neuron has 4 inputs, all equal to 1. So $n_{\text{in}} = 4$ and $\mathbb{E}[x^2] = 1$. There is no activation yet.
+
+| Std of the weights | $\operatorname{Var}(w)$ | $\operatorname{Var}(z) = 4 \cdot \operatorname{Var}(w)$ | Std of $z$ | After 5 such layers |
+|------:|------:|------:|------:|:------------|
+| 0.1 | 0.01 | 0.04 | 0.2 | $0.2^5 = \mathbf{0.0003}$: dies |
+| 1.0 | 1.00 | 4.00 | 2.0 | $2^5 = \mathbf{32}$: explodes |
+| 0.5 | 0.25 | 1.00 | 1.0 | $1^5 = \mathbf{1}$: stays alive |
+
+The good value is $\sqrt{1/4} = 0.5$. With ReLU after each neuron it is He's rule: $\sqrt{2/4} = 0.707$.
+
+## Write the code
+
+### Check the table
+
+Draw the 4 weights many times and measure the spread of $z$:
+
+```{.python filename="one_neuron.py"}
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = np.ones(4)                                       # 4 inputs, all 1
+
+for weight_std in [0.1, 1.0, 0.5]:
+    W = rng.normal(0, weight_std, size=(200_000, 4))   # 200,000 random neurons
+    z = W @ x
+    print(weight_std, round(z.std(), 2), round(z.std() ** 5, 4))
+```
+
+```{.text filename="Output"}
+0.1 0.2 0.0003
+1.0 2.0 31.915
+0.5 1.0 1.0048
+```
+
+The standard deviations match the table. The last column is a random estimate, so it is close to 32 and not exactly 32.
+
+### Follow the signal through ten layers
+
+Now a real shape: 256 inputs, ten layers of 256 neurons, ReLU after each layer. We print the spread of $z$ in layers 1, 5 and 10.
+
+```{.python filename="deep_signal.py"}
+def layer_stds(weight_std, width=256, depth=10):
+    """Std of z in every layer of a random ReLU network."""
+    rng = np.random.default_rng(0)
+    a = rng.normal(size=(100, width))                # 100 examples
+    stds = []
+    for _ in range(depth):
+        W = rng.normal(0, weight_std, size=(width, width))
+        z = a @ W                                    # (100, width)
+        stds.append(z.std())
+        a = np.maximum(0, z)                         # ReLU
+    return stds
+
+he = np.sqrt(2 / 256)
+for name, weight_std in [("too small", 0.01), ("too big", 1.0), ("He", he)]:
+    s = layer_stds(weight_std)
+    print(f"{name:10} std={weight_std:.3f}  {s[0]:.3g}  {s[4]:.3g}  {s[9]:.3g}")
+```
+
+```{.text filename="Output"}
+too small  std=0.010  0.16  2.67e-05  5.76e-10
+too big    std=1.000  16  2.67e+05  5.76e+10
+He         std=0.088  1.41  1.44  1.68
+```
+
+With 0.01 the signal is almost gone after ten layers. With 1.0 it is billions of times too big. With He it keeps almost the same size. The slopes on the way back pass through the same weights, so they die or explode in the same way, and the network cannot learn.
+
+### Why not all the same number
+
+A small network has 2 inputs, 3 hidden ReLU neurons and 1 output. We calculate the slope of the squared error for the first weights:
+
+```{.python filename="same_weights.py"}
+def first_layer_slope(W1, W2, x, y):
+    """Slope of 0.5 * (output - y)^2 for the first weights."""
+    z = x @ W1                                       # (3,)
+    output = np.maximum(0, z) @ W2                   # one number
+    return np.outer(x, (output - y) * W2 * (z > 0))  # (2, 3): one column per neuron
+
+x, y = np.array([1.0, 2.0]), -1.0
+print(first_layer_slope(np.zeros((2, 3)), np.zeros(3), x, y))
+print(first_layer_slope(np.full((2, 3), 0.5), np.full(3, 0.5), x, y))
+```
+
+```{.text filename="Output"}
+[[0. 0. 0.]
+ [0. 0. 0.]]
+[[1.625 1.625 1.625]
+ [3.25  3.25  3.25 ]]
+```
+
+All zeros: no slope at all, so nothing moves. All 0.5: every column is the same, so the three neurons stay copies of each other forever.
+
+### The two functions
+
+```{.python filename="init.py"}
+def xavier(n_in, n_out, rng):
+    """Starting weights for a tanh or sigmoid layer."""
+    return rng.normal(0, np.sqrt(2 / (n_in + n_out)), size=(n_in, n_out))
+
+def he_init(n_in, n_out, rng):
+    """Starting weights for a ReLU layer."""
+    return rng.normal(0, np.sqrt(2 / n_in), size=(n_in, n_out))
+
+rng = np.random.default_rng(0)
+print(round(xavier(300, 100, rng).std(), 3), round(np.sqrt(2 / 400), 3))
+print(round(he_init(300, 100, rng).std(), 3), round(np.sqrt(2 / 300), 3))
+```
+
+```{.text filename="Output"}
+0.071 0.071
+0.082 0.082
+```
+
+The bias of each neuron can start at 0, because the random weights already make the neurons different.
+
+## Common mistakes
+
+- **Mixing up variance and standard deviation.** The formulas give the variance. `rng.normal` wants the standard deviation, so take the square root.
+- **Using Xavier with ReLU.** In a layer with equal width the size then drops by $\sqrt{2}$ each time. In ten layers it becomes about 32 times smaller.
+- **Swapping $n_{\text{in}}$ and $n_{\text{out}}$.** He needs the number of inputs of the layer. Check which axis of your weight matrix holds them.
+- **Expecting too much.** A good start does not keep the signal healthy during the whole training. [Normalization](lecture09-normalization-dropout.qmd) helps with that.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Keep the signal alive](https://www.deep-ml.com/intuition/keep-the-signal-alive): find the good size yourself
+- [Variance Preservation and He/Glorot Scaling](https://www.deep-ml.com/math-problems/131): the same rule on paper
+- [Implement Xavier/Glorot Weight Initialization](https://www.deep-ml.com/problems/289)
+
+## Sources
+
+- [Lecture 6: Fully connected networks, optimization, initialization](https://www.youtube.com/watch?v=CukpVt-1PA4), CMU 10-414 Deep Learning Systems
+- [Course page with slides](https://dlsyscourse.org/lectures/)
+- [Understanding the difficulty of training deep feedforward neural networks](https://proceedings.mlr.press/v9/glorot10a.html), Glorot and Bengio, 2010 (Xavier)
+- [Delving Deep into Rectifiers](https://arxiv.org/abs/1502.01852), He and others, 2015 (He)

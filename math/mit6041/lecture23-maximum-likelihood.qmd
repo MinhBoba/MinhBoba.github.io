@@ -1,0 +1,217 @@
+---
+title: "Maximum Likelihood"
+subtitle: "Probability · Lecture 23"
+lecture: 23
+route: 63
+date: "2026-12-24"
+description: "Choose the setting that makes your data least surprising: the rule behind most loss functions."
+categories: ["Probability", Likelihood, Loss functions]
+---
+
+{{< video https://www.youtube.com/watch?v=4UJc0S8APm4 title="MIT 6.041 Lecture 23: Classical Statistical Inference I" >}}
+
+**After this page you can** find the best setting of a simple model from data, work with log-likelihoods without number problems, and explain where the squared error comes from.
+
+**Read first:** [The normal curve](lecture08-normal-distribution.qmd), for the density of the bell.
+
+## The idea
+
+You find a coin on the street and flip it 10 times: 7 heads, 3 tails. You know that three kinds of coin exist. One lands on heads 50% of the time, one 70%, one 90%. Which one did you find?
+
+Any of the three **could** give 7 heads. So do not ask "which one is possible?". Ask: **which coin makes the thing I saw least surprising?**
+
+- With the 90% coin, 3 tails would be strange.
+- With the 50% coin, 7 heads is more than you expect.
+- With the 70% coin, 7 heads out of 10 is exactly what you expect.
+
+So you bet on the 70% coin. This is **maximum likelihood**: try every setting, compute the chance of the data you really saw, and keep the setting with the highest chance.
+
+The data stays fixed and the setting changes. That is why the number has its own name, **likelihood**, even though you compute it with the same formula as a chance.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Likelihood
+
+$$L(\theta) = \prod_{i=1}^{n} p(x_i \mid \theta)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\theta$ | The setting you look for (chance of heads) |
+| $x_i$ | Result number $i$ (one flip) |
+| $p(x_i \mid \theta)$ | Chance of that result if the setting is $\theta$ |
+| $\prod$ | Multiply them all; allowed because the flips do not affect each other |
+
+:::
+
+::: {.formula-part}
+
+### Log-likelihood
+
+$$\log L(\theta) = \sum_{i=1}^{n} \log p(x_i \mid \theta) \qquad \hat{\theta} = \arg\max_{\theta} \, \log L(\theta)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\log$ | Natural logarithm; it turns the product into a sum |
+| $\arg\max_{\theta}$ | "The $\theta$ that gives the largest value" |
+| $\hat{\theta}$ | Your answer; the hat means "estimated from data" |
+
+The log keeps the order: the largest $L$ is also the largest $\log L$.
+
+:::
+
+::: {.formula-part}
+
+### Two ready answers
+
+$$\hat{p} = \frac{k}{n} \qquad\qquad \hat{\mu} = \frac{1}{n}\sum_{i=1}^{n} x_i, \quad \hat{\sigma}^2 = \frac{1}{n}\sum_{i=1}^{n} (x_i - \hat{\mu})^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\hat{p}$ | Coin: number of heads $k$ divided by number of flips $n$ |
+| $\hat{\mu}$ | Normal curve: the average of the data |
+| $\hat{\sigma}^2$ | Normal curve: the variance, divided by $n$ and not $n-1$ |
+
+:::
+
+:::
+
+## Worked example
+
+7 heads and 3 tails. For a coin with chance of heads $p$, the likelihood is $p^7 (1-p)^3$, and the log-likelihood is $7 \log p + 3 \log(1-p)$.
+
+| Coin | $p^7$ | $(1-p)^3$ | Likelihood | Log-likelihood |
+|---:|---:|---:|---:|---:|
+| 0.5 | 0.0078 | 0.125 | 0.00098 | −6.93 |
+| 0.7 | 0.0824 | 0.027 | **0.00222** | **−6.11** |
+| 0.9 | 0.4783 | 0.001 | 0.00048 | −7.65 |
+
+The 70% coin wins. All the likelihoods are small, because any exact row of 10 flips is rare. Only the comparison matters.
+
+What if every $p$ between 0 and 1 is allowed? At the top of the hill the slope of the log-likelihood is 0:
+
+$$\frac{k}{p} - \frac{n-k}{1-p} = 0 \quad \Rightarrow \quad k(1-p) = (n-k)\,p \quad \Rightarrow \quad p = \frac{k}{n}$$
+
+Here that is $7/10 = \mathbf{0.7}$. The best guess is the share of heads you saw.
+
+## Write the code
+
+```{.python filename="coin.py"}
+import numpy as np
+
+def coin_log_likelihood(p, heads, tails):
+    """Log of the chance of seeing exactly these flips."""
+    return heads * np.log(p) + tails * np.log(1 - p)
+
+for p in [0.5, 0.7, 0.9]:
+    print(p, round(coin_log_likelihood(p, 7, 3), 2))
+
+settings = np.linspace(0.01, 0.99, 99)                   # try 0.01, 0.02, ..., 0.99
+scores = coin_log_likelihood(settings, 7, 3)
+print("best setting:", round(settings[np.argmax(scores)], 2))
+```
+
+```{.text filename="Output"}
+0.5 -6.93
+0.7 -6.11
+0.9 -7.65
+best setting: 0.7
+```
+
+The search over 99 settings finds the same answer as the formula $k/n$.
+
+### Why everybody uses the log
+
+Multiply 2,000 chances and the result is too small for a computer. It becomes exactly 0, for every setting, so you cannot compare anything. The sum of logs is fine:
+
+```{.python filename="why_log.py"}
+flips = np.array([1] * 1400 + [0] * 600)                 # 1 = heads, 0 = tails
+chance_of_each = np.where(flips == 1, 0.7, 0.3)
+print("product:    ", np.prod(chance_of_each))
+print("sum of logs:", round(np.sum(np.log(chance_of_each)), 1))
+```
+
+```{.text filename="Output"}
+product:     0.0
+sum of logs: -1221.7
+```
+
+### The normal curve
+
+Five cups from a coffee machine: 248, 252, 255, 245 and 250 ml. Which bell fits best? The log of the normal density has two parts. $-\frac{1}{2}\log(2\pi\sigma^2)$ punishes a bell that is too wide, and $-\frac{(x-\mu)^2}{2\sigma^2}$ punishes points far from the middle. Use the two ready formulas, then check that other widths score lower:
+
+```{.python filename="gaussian.py"}
+def gaussian_log_likelihood(x, mu, var):
+    """Sum of the log densities of a bell with mean mu and variance var."""
+    return np.sum(-0.5 * np.log(2 * np.pi * var) - (x - mu) ** 2 / (2 * var))
+
+def fit_gaussian(x):
+    """Maximum likelihood mean and variance."""
+    mu = x.mean()
+    return mu, np.mean((x - mu) ** 2)                    # divide by n
+
+cups = np.array([248.0, 252, 255, 245, 250])
+mu, var = fit_gaussian(cups)
+print("mean:", mu, " variance:", round(var, 2))
+for v in [5, 11.6, 14.5, 30]:
+    print(f"variance {v:4}: {gaussian_log_likelihood(cups, mu, v):.3f}")
+```
+
+```{.text filename="Output"}
+mean: 250.0  variance: 11.6
+variance    5: -14.418
+variance 11.6: -13.222
+variance 14.5: -13.280
+variance   30: -14.064
+```
+
+11.6 wins. The value 14.5 is the same sum divided by $n-1$: a fairer guess of the true variance on average, but not the one with the highest likelihood.
+
+### Where the squared error comes from
+
+Now fit a line. You believe that the waiting time is $w$ times the number of coffees ordered, plus noise that follows a bell with a fixed width $\sigma$. The log-likelihood of all the data is:
+
+$$\log L(w) = \text{constant} - \frac{1}{2\sigma^2} \sum_{i=1}^{n} \left(y^{(i)} - w\,x^{(i)}\right)^2$$
+
+The sum is the squared error, with a minus in front. So **the highest likelihood and the lowest squared error are the same line**.
+
+```{.python filename="least_squares.py"}
+coffees = np.array([1.0, 2, 3])
+minutes = np.array([2.1, 3.9, 6.2])
+slopes = np.linspace(1, 3, 2001)                         # try 1.000, 1.001, ..., 3.000
+
+squared_error = [np.sum((minutes - w * coffees) ** 2) for w in slopes]
+log_likelihood = [gaussian_log_likelihood(minutes, w * coffees, 1.0) for w in slopes]
+print("lowest squared error at w =", round(slopes[np.argmin(squared_error)], 3))
+print("highest likelihood at w   =", round(slopes[np.argmax(log_likelihood)], 3))
+```
+
+```{.text filename="Output"}
+lowest squared error at w = 2.036
+highest likelihood at w   = 2.036
+```
+
+The same trick gives other losses. If the answer is yes or no, minus the log-likelihood is the log loss of [logistic regression](../../ml/cs229/lecture03-logistic-regression.qmd). With many classes it is [cross-entropy](../../ml/deep-learning-book/lecture06-02-softmax-cross-entropy.qmd).
+
+## Common mistakes
+
+- **Reading the likelihood as "the chance that the coin is 0.7".** It is the chance of the **data** if the coin is 0.7. To get a chance for the coin itself you need [Bayes' rule](lecture02-conditioning-bayes.qmd) and a first belief.
+- **Trusting it with very little data.** After 3 heads in 3 flips, maximum likelihood says $p = 1$: tails can never happen. With little data, add a first belief or collect more.
+- **Forgetting the minus sign.** Optimisers search for a minimum. Give them the **negative** log-likelihood.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Which coin did they flip?](https://www.deep-ml.com/intuition/which-coin-did-they-flip)
+- [Maximum Likelihood Estimation for Gaussian Distribution](https://www.deep-ml.com/problems/337)
+- [Least Squares as Maximum Likelihood under Gaussian Noise](https://www.deep-ml.com/math-problems/156)
+
+## Sources
+
+- [Lecture 23: Classical Statistical Inference I](https://www.youtube.com/watch?v=4UJc0S8APm4), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, section 9.1

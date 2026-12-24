@@ -1,0 +1,232 @@
+---
+title: "The Chain Rule"
+subtitle: "Calculus · Lecture 8"
+lecture: 8
+route: 239
+date: "2026-12-24"
+description: "When one thing changes another, which changes a third, the rates multiply."
+categories: ["Calculus", Derivatives, Backpropagation]
+---
+
+{{< video https://www.youtube.com/watch?v=yQrKXo89nHA title="Chains f(g(x)) and the Chain Rule (MIT OpenCourseWare)" >}}
+
+**After this page you can** find the slope of a function inside a function, follow it through three or more steps, and check your answer in code.
+
+**Read first:** [Derivatives and the downhill step](lecture02-derivatives.qmd).
+
+## The idea
+
+On a bike, one turn of the pedals turns the wheel 3 times. One turn of the wheel moves you 2 metres. How far do you go with one turn of the pedals?
+
+A first try is to add: $3 + 2 = 5$. That is wrong. Every one of the 3 wheel turns gives 2 metres, so you go $3 \times 2 = 6$ metres. **Rates multiply.**
+
+That is the whole chain rule. The pedals change the wheel, the wheel changes the distance, and the slope from start to end is the product of the slopes on the way.
+
+Why does it matter? A model is a long chain: the weight changes the score, the score changes the chance, the chance changes the loss. To improve the weight, you need the slope of the **last** thing with respect to the **first**. You never need one giant formula for it. You need one small slope per step.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Two steps
+
+$$\frac{dy}{dx} = \frac{dy}{du} \cdot \frac{du}{dx}, \qquad y = f(u),\; u = g(x)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $u = g(x)$ | The step inside, done first |
+| $y = f(u)$ | The step outside, done last |
+| $\frac{du}{dx}$ | How fast the inside changes with $x$ |
+| $\frac{dy}{du}$ | How fast the outside changes with $u$, at the current value of $u$ |
+
+:::
+
+::: {.formula-part}
+
+### Many steps
+
+$$\frac{du_n}{du_0} = \prod_{i=1}^{n} \frac{du_i}{du_{i-1}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $u_0$ | The input |
+| $u_i$ | The value after step $i$ |
+| $u_n$ | The output |
+| $\prod_{i=1}^{n}$ | Multiply the slopes of all $n$ steps |
+
+:::
+
+::: {.formula-part}
+
+### Several paths
+
+$$\frac{dy}{dx} = \sum_{i=1}^{m} \frac{\partial y}{\partial u_i} \cdot \frac{du_i}{dx}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $u_1, \dots, u_m$ | Middle values that all use $x$ |
+| one term | Multiply along one path from $x$ to $y$ |
+| $\sum_{i=1}^{m}$ | Add the paths together |
+
+:::
+
+:::
+
+In short: **multiply along a path, add over the paths.**
+
+## Worked example
+
+A tiny model guesses whether a student passes. The student studied $x = 2$ hours and did pass, so the target is $y = 1$. The model has a weight $w = 1$ and a bias $b = -2$. It works in three steps:
+
+1. score: $z = wx + b$
+2. chance: $p = \sigma(z) = \frac{1}{1 + e^{-z}}$ (the sigmoid, which turns any score into a number between 0 and 1)
+3. loss: $\mathcal{L} = (p - y)^2$
+
+**Go forward** and write down each value: $z = 1 \cdot 2 - 2 = 0$, then $p = \sigma(0) = 0.5$, then $\mathcal{L} = (0.5 - 1)^2 = 0.25$.
+
+**Go back** and find the slope of each step:
+
+| Step | Slope | At our values |
+|:-----------|:------------------------|------:|
+| loss from chance | $\frac{d\mathcal{L}}{dp} = 2(p - y)$ | $-1$ |
+| chance from score | $\frac{dp}{dz} = p(1 - p)$ | $0.25$ |
+| score from weight | $\frac{\partial z}{\partial w} = x$ | $2$ |
+
+**Multiply:** $\frac{\partial\mathcal{L}}{\partial w} = -1 \cdot 0.25 \cdot 2 = \mathbf{-0.5}$.
+
+The slope is negative, so a bigger weight gives a smaller loss. That makes sense: the student passed, and the model was not sure enough.
+
+For the bias, only the last slope changes, because $\frac{\partial z}{\partial b} = 1$. So $\frac{\partial\mathcal{L}}{\partial b} = -1 \cdot 0.25 \cdot 1 = \mathbf{-0.25}$. The first two slopes are used again.
+
+**Where does $p(1-p)$ come from?** From the chain rule too. Write $p = u^{-1}$ with $u = 1 + e^{-z}$:
+
+$$\frac{dp}{dz} = -u^{-2} \cdot (-e^{-z}) = \frac{1}{1 + e^{-z}} \cdot \frac{e^{-z}}{1 + e^{-z}} = p\,(1 - p)$$
+
+## Write the code
+
+### Forward, back, multiply
+
+```{.python filename="chain_by_hand.py"}
+import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+x, y = 2.0, 1.0           # hours studied, passed
+w, b = 1.0, -2.0
+
+# forward: keep every value
+z = w * x + b
+p = sigmoid(z)
+loss = (p - y) ** 2
+
+# back: one slope per step
+dL_dp = 2 * (p - y)
+dp_dz = p * (1 - p)
+dL_dz = dL_dp * dp_dz     # shared by w and b
+print("loss", loss)
+print("dL/dw", dL_dz * x)
+print("dL/db", dL_dz * 1)
+```
+
+```{.text filename="Output"}
+loss 0.25
+dL/dw -0.5
+dL/db -0.25
+```
+
+### Check it by nudging
+
+Never trust a slope that you worked out by hand until you have tested it. Change the input a tiny bit and see what the loss does:
+
+```{.python filename="check.py"}
+def slope(f, x, h=1e-5):
+    """Nudge both ways and divide by the distance."""
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+def loss_of(w, b):
+    return (sigmoid(w * x + b) - y) ** 2
+
+print(round(slope(lambda w: loss_of(w, b), 1.0), 4))
+print(round(slope(lambda b: loss_of(w, b), -2.0), 4))
+```
+
+```{.text filename="Output"}
+-0.5
+-0.25
+```
+
+### A chain of any length
+
+Give each step as a pair: the function and its slope. Go forward and remember the inputs, then go back and multiply:
+
+```{.python filename="any_chain.py"}
+def run_chain(steps, x):
+    """steps: list of (function, slope of the function)."""
+    inputs = []
+    for f, _ in steps:                # forward
+        inputs.append(x)
+        x = f(x)
+    total = 1.0
+    for (_, df), value in zip(reversed(steps), reversed(inputs)):
+        total = total * df(value)     # back
+    return x, total
+
+model = [
+    (lambda w: w * 2 - 2,    lambda w: 2),                              # score
+    (sigmoid,                lambda z: sigmoid(z) * (1 - sigmoid(z))),  # chance
+    (lambda p: (p - 1) ** 2, lambda p: 2 * (p - 1)),                    # loss
+]
+value, total = run_chain(model, 1.0)
+print(float(value), float(total))
+```
+
+```{.text filename="Output"}
+0.25 -0.5
+```
+
+This is the heart of [backpropagation](../../ml/deep-learning-book/lecture06-05-backpropagation.qmd): one trip forward to keep the values, one trip back to multiply the slopes.
+
+### When the input takes two paths
+
+Take $f(x) = x^2 (x + 1)$ at $x = 2$. The input is used twice: in $u = x^2 = 4$ and in $v = x + 1 = 3$. Then $f = uv = 12$.
+
+- path through $u$: $\frac{\partial f}{\partial u} \cdot \frac{du}{dx} = v \cdot 2x = 3 \cdot 4 = 12$
+- path through $v$: $\frac{\partial f}{\partial v} \cdot \frac{dv}{dx} = u \cdot 1 = 4$
+- together: $12 + 4 = \mathbf{16}$
+
+```{.python filename="two_paths.py"}
+x0 = 2.0
+u, v = x0 ** 2, x0 + 1
+through_u = v * (2 * x0)
+through_v = u * 1
+print(through_u + through_v)
+print(round(slope(lambda x: x ** 2 * (x + 1), x0), 4))
+```
+
+```{.text filename="Output"}
+16.0
+16.0
+```
+
+## Common mistakes
+
+- **Using the slope at the wrong place.** The outside slope needs the **middle** value. For $(3x + 1)^2$ at $x = 1$, use $2u$ with $u = 4$, not with $x = 1$. The answer is $2 \cdot 4 \cdot 3 = 24$.
+- **Forgetting the inside slope.** The slope of $e^{-z}$ is $-e^{-z}$. The minus comes from the inside.
+- **Counting only one path.** If a value is used in two places, add both paths. In code this is `+=`, not `=`.
+- **Forgetting that small slopes shrink the product.** The sigmoid slope is at most 0.25. Ten of them in a row give at most $0.25^{10} \approx 0.000001$, so the first layers hardly learn. This is the vanishing gradient problem.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Neural Network Derivatives](https://www.deep-ml.com/math-problems/3): by hand
+- [Derivatives of Activation Functions](https://www.deep-ml.com/problems/217): sigmoid and friends
+- [Backpropagation and the Chain Rule](https://www.deep-ml.com/math-problems/4): a longer chain by hand
+
+## Sources
+
+- [Chains f(g(x)) and the Chain Rule](https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/chains-f-g-x-and-the-chain-rule/), Gilbert Strang, MIT OCW RES.18-005
+- [Visualizing the chain rule and product rule](https://www.youtube.com/watch?v=YG15m2VwSjA), 3Blue1Brown

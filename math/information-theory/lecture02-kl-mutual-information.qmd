@@ -1,0 +1,233 @@
+---
+title: "Cross-Entropy, KL Divergence and Mutual Information"
+subtitle: "Information Theory · Lecture 2"
+lecture: 2
+route: 150
+date: "2026-12-24"
+description: "Measure the price of believing the wrong chances, and how much one thing tells you about another."
+categories: ["Information Theory", KL divergence, Mutual information]
+---
+
+{{< video https://www.youtube.com/watch?v=dnEG3vYoMow title="Oxford Mathematics: Information Theory, Lecture 2: Basic Properties of Information" >}}
+
+**After this page you can** compute cross-entropy, KL divergence and mutual information, and explain why training with cross-entropy moves a model towards the truth.
+
+**Read first:** [Entropy](lecture01-entropy.qmd). This page continues the same weather game.
+
+## The idea
+
+You play the weather game again: find today's weather with yes/no questions. But you made your plan for the **wrong town**.
+
+| Weather | sunny | cloudy | rain | snow |
+|:------|---:|---:|---:|---:|
+| True chance in this town, $P$ | 1/2 | 1/4 | 1/8 | 1/8 |
+| What you believe, $Q$ (a mountain town) | 1/8 | 1/2 | 1/4 | 1/8 |
+
+Because of $Q$ you ask "Cloudy?" first, then "Rain?", then "Sunny?". So cloudy costs 1 question, rain 2, sunny and snow 3. But here it is sunny half of the time, and you always need 3 questions for that.
+
+- With the right plan you need 1.75 questions on average (the entropy).
+- With your plan you need $\frac{1}{2}\cdot 3 + \frac{1}{4}\cdot 1 + \frac{1}{8}\cdot 2 + \frac{1}{8}\cdot 3 = 2.375$.
+
+The second number is the **cross-entropy**: the average cost when the world follows $P$ and you plan for $Q$. The difference, $0.625$, is what your wrong belief costs you. This is the **KL divergence**. It is 0 only if your belief is exactly right.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Cross-entropy
+
+$$H(P, Q) = -\sum_{x} p(x) \log q(x)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(x)$ | True chance: how often $x$ really happens |
+| $q(x)$ | Your believed chance |
+| $-\log q(x)$ | The surprise you feel, based on your belief |
+
+:::
+
+::: {.formula-part}
+
+### KL divergence
+
+$$D_{\mathrm{KL}}(P \,\|\, Q) = \sum_{x} p(x) \log \frac{p(x)}{q(x)} = H(P, Q) - H(P)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\log \frac{p(x)}{q(x)}$ | Extra surprise for this result |
+| $H(P)$ | Entropy of $P$: the cost you cannot avoid |
+| $D_{\mathrm{KL}}$ | The extra cost; never negative |
+
+:::
+
+::: {.formula-part}
+
+### Mutual information
+
+$$I(x; y) = \sum_{x} \sum_{y} p(x, y) \log \frac{p(x, y)}{p(x)\, p(y)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(x, y)$ | Chance that both happen together |
+| $p(x)\, p(y)$ | What that chance would be if $x$ and $y$ had nothing to do with each other |
+| $I(x; y)$ | KL divergence between the two; 0 if they are independent |
+
+:::
+
+:::
+
+On this page the log is $\log_2$, so all answers are in bits. With the natural log you get nats.
+
+## Worked example
+
+**The wrong plan.** Use $\log_2 \frac{p}{q}$ for each kind of weather:
+
+| Weather | $p$ | $q$ | $p/q$ | $\log_2 (p/q)$ | $p \log_2 (p/q)$ |
+|:------|---:|---:|---:|---:|---:|
+| sunny | 1/2 | 1/8 | 4 | 2 | 1.000 |
+| cloudy | 1/4 | 1/2 | 1/2 | −1 | −0.250 |
+| rain | 1/8 | 1/4 | 1/2 | −1 | −0.125 |
+| snow | 1/8 | 1/8 | 1 | 0 | 0.000 |
+| total | | | | | **0.625** |
+
+One row can be negative, but the total never is. It matches $2.375 - 1.75 = \mathbf{0.625}$ bits.
+
+**An umbrella.** You see a neighbour leave the house with an umbrella. How much does that tell you about the rain? Here are the chances of all four cases:
+
+| | rain | no rain | total |
+|:------|---:|---:|---:|
+| umbrella | 3/8 | 1/8 | 1/2 |
+| no umbrella | 1/8 | 3/8 | 1/2 |
+| total | 1/2 | 1/2 | 1 |
+
+If the two had nothing to do with each other, every cell would be $\frac{1}{2} \times \frac{1}{2} = \frac{1}{4}$. Compare each cell with that:
+
+- the two cells with 3/8: $\frac{3}{8} \log_2 \frac{3/8}{1/4} = 0.375 \times 0.585 = 0.219$ each
+- the two cells with 1/8: $\frac{1}{8} \log_2 \frac{1/8}{1/4} = 0.125 \times (-1) = -0.125$ each
+
+Total: $2 \times 0.219 - 2 \times 0.125 = \mathbf{0.189}$ bits. Before you look, the rain is worth 1 bit of uncertainty. The umbrella removes 0.189 of it.
+
+## Write the code
+
+```{.python filename="kl.py"}
+import numpy as np
+
+def cross_entropy(p, q):
+    """Average surprise when the world is p and you believe q (bits)."""
+    seen = p > 0                              # results that never happen cost nothing
+    return -np.sum(p[seen] * np.log2(q[seen]))
+
+def kl(p, q):
+    """Extra cost of believing q when the world is p (bits)."""
+    return cross_entropy(p, q) - cross_entropy(p, p)     # H(P, P) is the entropy
+
+P = np.array([1/2, 1/4, 1/8, 1/8])            # sunny, cloudy, rain, snow
+Q = np.array([1/8, 1/2, 1/4, 1/8])
+print("entropy      ", cross_entropy(P, P))
+print("cross-entropy", cross_entropy(P, Q))
+print("KL(P || Q)   ", kl(P, Q))
+print("KL(Q || P)   ", kl(Q, P))
+```
+
+```{.text filename="Output"}
+entropy       1.75
+cross-entropy 2.375
+KL(P || Q)    0.625
+KL(Q || P)    0.5
+```
+
+The last two lines are different. **KL is not a distance**: being in town $P$ with the plan for $Q$ does not cost the same as the other way round.
+
+### Mutual information from a table
+
+The code repeats the hand calculation. `joint` holds the four cells, and the row and column totals come from sums:
+
+```{.python filename="mutual_information.py"}
+def mutual_information(joint):
+    """joint: (rows, columns) chances that add up to 1. Returns bits."""
+    row = joint.sum(axis=1, keepdims=True)    # (rows, 1)
+    col = joint.sum(axis=0, keepdims=True)    # (1, columns)
+    if_independent = row * col                # (rows, columns)
+    seen = joint > 0
+    return np.sum(joint[seen] * np.log2(joint[seen] / if_independent[seen]))
+
+umbrella_rain = np.array([[3/8, 1/8],
+                          [1/8, 3/8]])
+no_link = np.array([[1/4, 1/4],
+                    [1/4, 1/4]])
+print("umbrella and rain:", round(mutual_information(umbrella_rain), 3))
+print("no link:          ", round(mutual_information(no_link), 3))
+```
+
+```{.text filename="Output"}
+umbrella and rain: 0.189
+no link:           0.0
+```
+
+Mutual information is the same idea as the information gain on the entropy page: uncertainty before minus uncertainty after. Unlike [correlation](../mit6041/lecture11-covariance-correlation.qmd), it also sees links that are not a straight line.
+
+### Why models train with cross-entropy
+
+Training data gives you $P$, and the model gives $Q$. The entropy $H(P)$ does not depend on the model. So when training lowers the cross-entropy, it lowers the KL divergence by the same amount: the model's belief moves towards the truth.
+
+```{.python filename="train_view.py"}
+for step in [0.0, 0.5, 1.0]:
+    belief = (1 - step) * Q + step * P        # move the belief from Q to P
+    print(step, " cross-entropy", round(cross_entropy(P, belief), 3),
+          " KL", round(kl(P, belief), 3))
+```
+
+```{.text filename="Output"}
+0.0  cross-entropy 2.375  KL 0.625
+0.5  cross-entropy 1.87  KL 0.12
+1.0  cross-entropy 1.75  KL 0.0
+```
+
+At the end the KL is 0, but the cross-entropy is still 1.75: that part belongs to the weather, not to the model.
+
+### Two normal curves
+
+For two bells the sum becomes an integral, and it has a ready answer (in nats):
+
+$$D_{\mathrm{KL}}\big(\mathcal{N}(\mu_1, \sigma_1^2) \,\|\, \mathcal{N}(\mu_2, \sigma_2^2)\big) = \log\frac{\sigma_2}{\sigma_1} + \frac{\sigma_1^2 + (\mu_1 - \mu_2)^2}{2\sigma_2^2} - \frac{1}{2}$$
+
+Here $\mu_1, \sigma_1$ are the mean and standard deviation of the true bell, and $\mu_2, \sigma_2$ those of the believed one.
+
+```{.python filename="kl_normal.py"}
+def kl_normal(mu1, sigma1, mu2, sigma2):
+    """KL between two normal curves, in nats."""
+    return (np.log(sigma2 / sigma1)
+            + (sigma1 ** 2 + (mu1 - mu2) ** 2) / (2 * sigma2 ** 2) - 0.5)
+
+print("same curve:   ", kl_normal(0, 1, 0, 1))
+print("moved, wider: ", round(kl_normal(0, 1, 1, 2), 3))
+print("other way:    ", round(kl_normal(1, 2, 0, 1), 3))
+```
+
+```{.text filename="Output"}
+same curve:    0.0
+moved, wider:  0.443
+other way:     1.307
+```
+
+## Common mistakes
+
+- **Swapping P and Q.** The first one is the truth, and it does the weighting. Read $D_{\mathrm{KL}}(P \,\|\, Q)$ as "the world is $P$, I believe $Q$".
+- **Believing that something is impossible.** If $q(x) = 0$ but $x$ does happen, the KL is infinite. Give every result at least a tiny chance.
+- **Expecting cross-entropy to reach 0.** Its lowest value is the entropy of the data. With one right class per example that entropy is 0, but with noisy labels it is not.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Planning for the wrong world](https://www.deep-ml.com/intuition/wrong-world)
+- [Entropy & Cross-Entropy](https://www.deep-ml.com/problems/205)
+- [KL Divergence Between Two Normal Distributions](https://www.deep-ml.com/problems/56)
+- [Forward vs Reverse KL](https://www.deep-ml.com/math-problems/372): what changes when you swap $P$ and $Q$
+
+## Sources
+
+- [Information Theory, Lecture 2: Basic Properties of Information](https://www.youtube.com/watch?v=dnEG3vYoMow), Oxford Mathematics
+- [Information Theory, Inference, and Learning Algorithms](https://www.inference.org.uk/mackay/itila/), David MacKay, chapters 2 and 8 (free to read online)

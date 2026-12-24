@@ -1,0 +1,222 @@
+---
+title: "Learning Values from Experience: Monte Carlo and TD"
+subtitle: "Reinforcement Learning · Lecture 4"
+lecture: 4
+route: 550
+date: "2026-12-24"
+description: "Learn how good each state is by playing, either at the end of a game or after every single step."
+categories: ["Reinforcement Learning", Monte Carlo, Temporal difference]
+---
+
+{{< video https://www.youtube.com/watch?v=PnHCvfgC_ZA title="RL Course by David Silver, Lecture 4: Model-Free Prediction" >}}
+
+**After this page you can** estimate state values without knowing the rules, with two methods: Monte Carlo (wait for the end) and TD (update after every step).
+
+**Read first:** [Markov decision processes](lecture02-markov-decision-processes.qmd), for value and return.
+
+## The idea
+
+At a fair there is a game with three squares, A, B and C. A token starts on B. In every step a coin decides: one square left or one square right. If the token leaves the board on the right, you win 1 coin. If it leaves on the left, you get nothing.
+
+How much is each square worth? If you knew the rules, you could [solve the Bellman equation](lecture02-markov-decision-processes.qmd). Suppose you do not know them. You can only watch games and write down what happened. One complete game is called an **episode**.
+
+There are two ways to learn from what you see.
+
+- **Monte Carlo (MC): wait for the end.** After the game, go back to every square you visited and move its value towards the final result.
+- **Temporal difference (TD): do not wait.** After every step, look at the square where you are now. You already have a guess of its value. Move the value of the **last** square towards that guess.
+
+Think of a drive home that usually takes 30 minutes. After 5 minutes you meet a traffic jam. MC changes its estimate only when you arrive. TD changes it now, because the new place already looks worse than expected.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Monte Carlo update
+
+$$V(s_t) \leftarrow V(s_t) + \alpha \big( G_t - V(s_t) \big)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $V(s_t)$ | Your current estimate for the state at step $t$ |
+| $G_t$ | Return: all later rewards of this episode, discounted; known only at the end |
+| $\alpha$ | Step size (learning rate): how far to move towards the target |
+| $\leftarrow$ | "Replace the left side with the right side" |
+
+:::
+
+::: {.formula-part}
+
+### TD(0) update
+
+$$V(s_t) \leftarrow V(s_t) + \alpha \, \delta_t \qquad \delta_t = R_{t+1} + \gamma V(s_{t+1}) - V(s_t)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $R_{t+1}$ | Reward of this one step |
+| $\gamma V(s_{t+1})$ | Your own guess for the rest of the game, discounted |
+| $R_{t+1} + \gamma V(s_{t+1})$ | The target; if the game is over, $V(s_{t+1}) = 0$ |
+| $\delta_t$ | **TD error**: how much better or worse it went than expected |
+
+:::
+
+:::
+
+Both methods say: **new estimate = old estimate + step size × (target − old estimate)**. Only the target is different.
+
+## Worked example
+
+Start with 0.5 for every square and use $\alpha = 0.5$ and $\gamma = 1$. You watch two games:
+
+1. B, C, out on the right: reward 1
+2. B, A, out on the left: reward 0
+
+**Monte Carlo.** Game 1 ends with 1, so the return is 1 for both visited squares. Game 2 ends with 0.
+
+- Game 1: $V(B) = 0.5 + 0.5\,(1 - 0.5) = 0.75$, and the same for $V(C) = 0.75$
+- Game 2: $V(B) = 0.75 + 0.5\,(0 - 0.75) = 0.375$, and $V(A) = 0.5 + 0.5\,(0 - 0.5) = 0.25$
+
+**TD.** One update per step:
+
+| Step | Reward | Next value | TD error $\delta$ | Update |
+|:------|---:|---:|---:|:------|
+| B to C | 0 | 0.5 | $0 + 0.5 - 0.5 = 0$ | $V(B) = 0.5$ |
+| C to out | 1 | 0 | $1 + 0 - 0.5 = 0.5$ | $V(C) = 0.75$ |
+| B to A | 0 | 0.5 | $0 + 0.5 - 0.5 = 0$ | $V(B) = 0.5$ |
+| A to out | 0 | 0 | $0 + 0 - 0.5 = -0.5$ | $V(A) = 0.25$ |
+
+| | A | B | C |
+|:------|---:|---:|---:|
+| Monte Carlo | 0.25 | **0.375** | 0.75 |
+| TD | 0.25 | **0.5** | 0.75 |
+| True value | 0.25 | 0.5 | 0.75 |
+
+The same two games, but different answers for B. MC moved B down because game 2 was lost. TD left B alone, because both neighbours still looked average. That TD hits the true values exactly is luck here: with such a large $\alpha$ the numbers keep jumping.
+
+## Write the code
+
+Store an episode as a list of steps `(state, reward, next_state)`. The squares A, B, C are 0, 1, 2, and `None` means "the game is over".
+
+```{.python filename="two_updates.py"}
+import numpy as np
+
+def mc_update(V, episode, alpha, gamma=1.0):
+    """Wait for the end, then move every visited state towards its return."""
+    V, G, first_return = V.copy(), 0.0, {}
+    for s, r, _ in reversed(episode):            # from the last step to the first
+        G = r + gamma * G
+        first_return[s] = G                      # the earliest visit is written last
+    for s, G in first_return.items():
+        V[s] += alpha * (G - V[s])
+    return V
+
+def td_update(V, episode, alpha, gamma=1.0):
+    """After every step, move the state towards reward + value of the next state."""
+    V = V.copy()
+    for s, r, s2 in episode:
+        next_value = 0.0 if s2 is None else V[s2]
+        delta = r + gamma * next_value - V[s]    # TD error
+        V[s] += alpha * delta
+    return V
+
+A, B, C = 0, 1, 2
+games = [[(B, 0, C), (C, 1, None)],
+         [(B, 0, A), (A, 0, None)]]
+V_mc = V_td = np.full(3, 0.5)
+for game in games:
+    V_mc = mc_update(V_mc, game, alpha=0.5)
+    V_td = td_update(V_td, game, alpha=0.5)
+print("MC:", V_mc)
+print("TD:", V_td)
+```
+
+```{.text filename="Output"}
+MC: [0.25  0.375 0.75 ]
+TD: [0.25 0.5  0.75]
+```
+
+Both rows match the table. In a long game the token can visit a square twice. `mc_update` then uses the return from the **first** visit, so this version is called first-visit Monte Carlo.
+
+A real TD program does not need the finished list. It can update while the game is still running. That is the point of TD, and it also works for tasks that never end.
+
+### Learn from many games
+
+Now let the computer play, on a longer board with five squares. The true values are 1/6, 2/6, 3/6, 4/6, 5/6.
+
+```{.python filename="random_walk.py"}
+def play_game(squares, rng):
+    """A token starts in the middle and moves left or right by a fair coin."""
+    s, episode = squares // 2, []
+    while True:
+        s2 = s + (1 if rng.random() < 0.5 else -1)
+        if s2 < 0 or s2 == squares:              # out on the left or on the right
+            return episode + [(s, float(s2 == squares), None)]
+        episode.append((s, 0.0, s2))
+        s = s2
+
+rng = np.random.default_rng(0)
+V = np.full(5, 0.5)
+for _ in range(2000):
+    V = td_update(V, play_game(5, rng), alpha=0.02)
+print("learned:", V.round(2))
+print("true:   ", (np.arange(1, 6) / 6).round(2))
+```
+
+```{.text filename="Output"}
+learned: [0.17 0.33 0.51 0.65 0.83]
+true:    [0.17 0.33 0.5  0.67 0.83]
+```
+
+TD never saw the rules, and it still finds values close to the true ones.
+
+### Which one learns faster?
+
+Give both methods the same 100 games, repeat this 100 times, and measure the average error (root of the mean squared error over the five squares):
+
+```{.python filename="compare.py"}
+def error_after(update, alpha, seed, games=100):
+    """Error of the learned values after some games."""
+    rng = np.random.default_rng(seed)
+    V = np.full(5, 0.5)
+    for _ in range(games):
+        V = update(V, play_game(5, rng), alpha)
+    return np.sqrt(np.mean((V - np.arange(1, 6) / 6) ** 2))
+
+print("alpha    MC     TD")
+for alpha in [0.02, 0.05, 0.1]:
+    mc = np.mean([error_after(mc_update, alpha, seed) for seed in range(100)])
+    td = np.mean([error_after(td_update, alpha, seed) for seed in range(100)])
+    print(f"{alpha:5.2f} {mc:6.3f} {td:6.3f}")
+```
+
+```{.text filename="Output"}
+alpha    MC     TD
+ 0.02  0.076  0.069
+ 0.05  0.064  0.036
+ 0.10  0.090  0.057
+```
+
+On this game TD is better for all three step sizes. The reason: the MC target is the result of one whole game, and that is very noisy. The TD target depends on only one coin flip. The price is that TD learns from its own guesses, and these are wrong at the start. There is no proof that TD always wins, but it often does in practice.
+
+## Common mistakes
+
+- **Using the value of a finished game.** After the last step there is no next state. Use 0, not `V[s2]`.
+- **Computing the return from first to last.** Go backwards with `G = r + gamma * G`. It is shorter, and it avoids powers of $\gamma$.
+- **A step size that is too large.** With $\alpha = 0.5$ the values follow the last few games. Use a small $\alpha$, or $1/N(s)$ for a true average (with $N(s)$ = number of visits).
+- **Expecting a better policy.** Both methods only **measure** the policy that plays. To improve it you need [Sarsa or Q-learning](lecture05-q-learning.qmd).
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Don't wait for the end](https://www.deep-ml.com/intuition/dont-wait-for-the-end)
+- [First-Visit Monte Carlo Prediction](https://www.deep-ml.com/problems/272)
+- [Full TD(0) Prediction for Value Estimation](https://www.deep-ml.com/problems/475)
+- [TD Error as a Sampled Bellman Residual](https://www.deep-ml.com/math-problems/57)
+
+## Sources
+
+- [Lecture 4: Model-Free Prediction](https://www.youtube.com/watch?v=PnHCvfgC_ZA), David Silver, UCL
+- [Course page with slides](https://davidstarsilver.wordpress.com/teaching/), David Silver
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, sections 5.1, 6.1 and 6.2 (free online)

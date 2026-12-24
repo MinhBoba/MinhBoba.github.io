@@ -1,0 +1,220 @@
+---
+title: "Determinants: How Much a Matrix Stretches"
+subtitle: "Linear Algebra · Lecture 18"
+lecture: 18
+route: 13
+date: "2026-12-24"
+description: "One number that says how much a matrix makes areas grow, and when it squashes them flat."
+categories: ["Linear Algebra", Determinants, Matrices]
+---
+
+{{< video https://www.youtube.com/watch?v=srxexLishgY title="Lecture 18: Properties of Determinants (MIT 18.06)" >}}
+
+**After this page you can** compute a determinant by hand and in two ways in code, and read from it whether a matrix stretches, flips or flattens.
+
+**Read first:** [Solving linear systems by elimination](lecture02-elimination.qmd), because it gives the fast way to compute a determinant.
+
+## The idea
+
+A photo editor lets you drag the corners of a picture. Your picture is a square, 1 by 1. You drag its bottom right corner to (3, 1) and its top left corner to (1, 2). The square becomes a tilted shape with corners (0, 0), (3, 1), (4, 3) and (1, 2).
+
+How much bigger is the picture now?
+
+A first try: 3 wide times 2 tall is 6. That is too much, because the sides are tilted. Put the shape in a box that is 4 wide and 3 tall, with area 12. Then cut off what is outside the shape:
+
+- two triangles with legs 3 and 1: together 3
+- two triangles with legs 1 and 2: together 2
+- two small squares, 1 by 1: together 2
+
+So the area is $12 - 7 = 5$. The picture became **5 times** bigger.
+
+Dragging corners is what a matrix does. Its columns say where the two corners go. The **determinant** is the growth factor, without drawing anything.
+
+It also has a sign. Plus means that the picture kept its side up. Minus means that it was flipped, as in a mirror. Zero means that it was squashed flat into a line, so the area is gone.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### 2 by 2
+
+$$\det \begin{bmatrix} a & b \\ c & d \end{bmatrix} = ad - bc$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $(a, c)$ | First column: where the corner (1, 0) goes |
+| $(b, d)$ | Second column: where the corner (0, 1) goes |
+| $ad$ | Area if there were no tilt |
+| $bc$ | What the tilt takes away |
+
+:::
+
+::: {.formula-part}
+
+### Any size, by elimination
+
+$$\det(\mathbf{A}) = (-1)^{s} \prod_{i=1}^{n} U_{ii}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{U}$ | The triangle left after elimination |
+| $U_{ii}$ | Pivot number $i$ |
+| $\prod_{i=1}^{n}$ | Multiply all $n$ pivots |
+| $s$ | How many times you swapped two rows; each swap changes the sign |
+
+:::
+
+::: {.formula-part}
+
+### Any size, by smaller pieces (Laplace)
+
+$$\det(\mathbf{A}) = \sum_{j=1}^{n} (-1)^{1+j} A_{1j} \det(\mathbf{M}_{1j})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $A_{1j}$ | Number $j$ of the first row |
+| $\mathbf{M}_{1j}$ | What is left when you delete row 1 and column $j$ |
+| $(-1)^{1+j}$ | Signs that alternate: plus, minus, plus, ... |
+
+:::
+
+::: {.formula-part}
+
+### Two steps in a row
+
+$$\det(\mathbf{A}\mathbf{B}) = \det(\mathbf{A}) \det(\mathbf{B})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}\mathbf{B}$ | First do $\mathbf{B}$, then $\mathbf{A}$ |
+| right side | The growth factors multiply |
+
+:::
+
+:::
+
+## Worked example
+
+**The photo.** The columns are (3, 1) and (1, 2):
+
+$$\det \begin{bmatrix} 3 & 1 \\ 1 & 2 \end{bmatrix} = 3 \cdot 2 - 1 \cdot 1 = \mathbf{5}$$
+
+This is the same 5 as with the box.
+
+**Swap the two corners.** $1 \cdot 1 - 3 \cdot 2 = \mathbf{-5}$. The size is the same, but the picture is flipped.
+
+**Put both corners on one line.** With columns (2, 1) and (4, 2): $2 \cdot 2 - 4 \cdot 1 = \mathbf{0}$. The picture is flat. Many points landed on the same place, so you cannot undo it: a matrix with determinant 0 has no inverse.
+
+**A 3 by 3 matrix.** Clear column 1, then swap rows 2 and 3:
+
+$$\begin{bmatrix} 2 & 1 & 1 \\ 2 & 1 & 3 \\ 4 & 3 & 1 \end{bmatrix}
+\;\to\;
+\begin{bmatrix} 2 & 1 & 1 \\ 0 & 0 & 2 \\ 0 & 1 & -1 \end{bmatrix}
+\;\to\;
+\begin{bmatrix} 2 & 1 & 1 \\ 0 & 1 & -1 \\ 0 & 0 & 2 \end{bmatrix}$$
+
+The pivots are 2, 1 and 2, with one swap. So the determinant is $(-1)^1 \cdot 2 \cdot 1 \cdot 2 = \mathbf{-4}$: volumes grow 4 times and the shape is flipped.
+
+## Write the code
+
+### The small formula
+
+```{.python filename="det2.py"}
+import numpy as np
+
+def det2(A):
+    """Growth of area for a 2 by 2 matrix."""
+    (a, b), (c, d) = A
+    return a * d - b * c
+
+photo = np.array([[3, 1], [1, 2]])
+print(det2(photo))                          # stretch
+print(det2(np.array([[1, 3], [2, 1]])))     # the two corners swapped
+print(det2(np.array([[2, 4], [1, 2]])))     # both corners on one line
+```
+
+```{.text filename="Output"}
+5
+-5
+0
+```
+
+### Any size, two ways
+
+Laplace follows the formula word for word. The function calls itself on smaller matrices until one number is left:
+
+```{.python filename="det_any_size.py"}
+def det_laplace(A):
+    """Split along the first row."""
+    if len(A) == 1:
+        return A[0, 0]
+    total = 0
+    for j in range(len(A)):
+        minor = np.delete(A[1:], j, axis=1)       # drop row 0 and column j
+        total += (-1) ** j * A[0, j] * det_laplace(minor)
+    return total
+
+def det_elimination(A):
+    """Multiply the pivots; change the sign at every swap."""
+    U = A.astype(float)
+    det = 1.0
+    for j in range(len(U)):
+        best = j + np.argmax(np.abs(U[j:, j]))
+        if U[best, j] == 0:
+            return 0.0                            # whole column is 0: flat
+        if best != j:
+            U[[j, best]] = U[[best, j]]
+            det = -det
+        det *= U[j, j]
+        for i in range(j + 1, len(U)):
+            U[i] = U[i] - U[i, j] / U[j, j] * U[j]
+    return det
+
+A = np.array([[2, 1, 1], [2, 1, 3], [4, 3, 1]])
+print(det_laplace(A), det_elimination(A), round(np.linalg.det(A), 3))
+```
+
+```{.text filename="Output"}
+-4 -4.0 -4.0
+```
+
+The code counts from 0, so $(-1)^{1+j}$ becomes `(-1) ** j`. The signs are the same: plus, minus, plus.
+
+Both ways agree, but not in speed. For a 20 by 20 matrix, Laplace needs more than $20!$ multiplications, about $2.4 \times 10^{18}$. Elimination needs a few thousand. Use Laplace to learn and elimination to work.
+
+### Two steps multiply
+
+Stretch the photo first with $\mathbf{B}$, 2 times wider and 3 times taller. That makes it 6 times bigger. Then apply the photo matrix, 5 times:
+
+```{.python filename="det_product.py"}
+B = np.array([[2, 0], [0, 3]])
+print(det2(photo), det2(B), det2(photo @ B))
+print(det2(photo + B))                      # adding does not follow a rule
+```
+
+```{.text filename="Output"}
+5 6 30
+24
+```
+
+## Common mistakes
+
+- **Losing the sign at a swap.** Every row swap changes the sign. Count the swaps.
+- **Writing $\det(2\mathbf{A}) = 2\det(\mathbf{A})$.** Every side doubles, so an $n$ by $n$ matrix grows by $2^n$. For the photo: $\det(2\mathbf{A}) = 4 \cdot 5 = 20$.
+- **Adding determinants.** $\det(\mathbf{A} + \mathbf{B})$ is not $\det(\mathbf{A}) + \det(\mathbf{B})$. Only products follow a simple rule.
+- **Reading a tiny determinant as "almost flat".** $0.1\,\mathbf{I}$ in 10 dimensions has determinant $10^{-10}$ and is easy to undo. To see how close a matrix is to flat, use `np.linalg.cond`.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How much does it stretch?](https://www.deep-ml.com/intuition/how-much-stretch): find $ad - bc$ yourself
+- [Matrix Determinant & Trace](https://www.deep-ml.com/problems/195)
+- [Determinant of a 4x4 Matrix using Laplace's Expansion (hard)](https://www.deep-ml.com/problems/13): the function that calls itself
+
+## Sources
+
+- [Lecture 18: Properties of Determinants](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-18-properties-of-determinants/), Gilbert Strang, MIT 18.06
+- [Lecture 20: Cramer's Rule, Inverse Matrix, and Volume](https://www.youtube.com/watch?v=QNpj-gOXW9M), Gilbert Strang: the determinant as a volume

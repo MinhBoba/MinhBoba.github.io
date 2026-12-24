@@ -1,0 +1,236 @@
+---
+title: "Naive Bayes and Gaussian Classifiers"
+subtitle: "Classical ML · Lecture 5"
+lecture: 5
+route: 120
+date: "2026-12-24"
+description: "Learn what each class looks like, then use Bayes' rule to classify a new example."
+categories: ["Classical ML", Classification, Probability]
+---
+
+{{< video https://www.youtube.com/watch?v=O2L2Uv9pdDA title="StatQuest: Naive Bayes, Clearly Explained" >}}
+
+Full lecture: [CS229 Lecture 5 on YouTube](https://www.youtube.com/watch?v=nt63k3bfXS0) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
+
+**After this page you can** build a text classifier by counting words, do the same for numbers with bell curves, and write both in NumPy.
+
+**Read first:** [Conditional probability and Bayes' rule](../../math/mit6041/lecture02-conditioning-bayes.qmd).
+
+## The idea
+
+A shop gets emails. Some are praise, some are complaints, and complaints need a fast answer. You have 10 old emails, sorted by hand: 8 praise and 2 complaints.
+
+[Logistic regression](lecture03-logistic-regression.qmd) looks for a boundary between the classes. A **generative** classifier works the other way round. It first learns what each class looks like:
+
+- How common is the class? Praise: 8 of 10.
+- Which words appear in it? "late" is common in complaints, "love" is common in praise.
+
+For a new email, ask of each class: "if the email came from this class, how likely would these words be?" Multiply by how common the class is. The class with the larger result wins. This is Bayes' rule.
+
+With many words there are too many combinations to count: 20 words already give more than a million. **Naive Bayes** takes a shortcut. It treats the words as independent inside each class, so you count one word at a time and multiply. This is not really true ("late" and "delivery" go together), but the winner is often right anyway.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Naive Bayes
+
+$$P(y = c \mid \mathbf{x}) = \frac{P(y = c) \prod_{j=1}^{d} P(x_j \mid y = c)}{\sum_{k} P(y = k) \prod_{j=1}^{d} P(x_j \mid y = k)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $P(y = c)$ | Prior: how common class $c$ is |
+| $x_j$ | Clue $j$: here 1 if word $j$ is in the email, else 0 |
+| $P(x_j \mid y = c)$ | Chance of this clue inside class $c$ |
+| $\prod_{j=1}^{d}$ | Multiply over all $d$ clues; this is the naive step |
+| Bottom | Total over all classes, so the chances add up to 1 |
+
+:::
+
+::: {.formula-part}
+
+### Counting with smoothing
+
+$$P(x_j = 1 \mid y = c) = \frac{n_{jc} + 1}{n_c + 2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $n_c$ | Number of training emails in class $c$ |
+| $n_{jc}$ | How many of them contain word $j$ |
+| $+1,\ +2$ | Laplace smoothing: pretend you saw one more email with the word and one without it. No chance is ever exactly 0 |
+
+:::
+
+::: {.formula-part}
+
+### For numbers: a bell curve per class
+
+$$p(x_j \mid y = c) = \frac{1}{\sqrt{2 \pi \sigma_{jc}^2}} \exp\left( -\frac{(x_j - \mu_{jc})^2}{2 \sigma_{jc}^2} \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mu_{jc}$ | Mean of feature $j$ in class $c$ |
+| $\sigma_{jc}^2$ | Its variance in class $c$ (divide by $n_c$) |
+| Use | Put this in place of $P(x_j \mid y = c)$. The result is Gaussian Naive Bayes |
+
+:::
+
+::: {.formula-part}
+
+### In logs
+
+$$\hat{y} = \arg\max_{c} \left[ \log P(y = c) + \sum_{j=1}^{d} \log P(x_j \mid y = c) \right]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\log$ | Turns the product into a sum; the order of the classes stays the same |
+| $\arg\max_c$ | The class with the largest value |
+| Why | Hundreds of small chances multiplied become 0 in a computer; their logs add without trouble |
+
+:::
+
+:::
+
+## Worked example
+
+Count two words in the 10 old emails:
+
+| Class | Emails | with "late" | with "love" | $P(\text{late})$, smoothed | $P(\text{love})$, smoothed |
+|:----------|---:|---:|---:|:---|:---|
+| praise | 8 | 0 | 5 | $(0+1)/(8+2) = 0.10$ | $(5+1)/(8+2) = 0.60$ |
+| complaint | 2 | 2 | 0 | $(2+1)/(2+2) = 0.75$ | $(0+1)/(2+2) = 0.25$ |
+
+**Email A: "Why is it so late?"** It has "late" and not "love". A missing word is also a clue, with chance $1 - P$.
+
+- praise: $0.8 \cdot 0.10 \cdot (1 - 0.60) = 0.032$
+- complaint: $0.2 \cdot 0.75 \cdot (1 - 0.25) = 0.1125$
+- $P(\text{complaint}) = 0.1125 / (0.032 + 0.1125) = \mathbf{0.779}$
+
+Complaints are rare, but the word "late" is strong enough to win.
+
+**Email B: "I love it, but it came late."** It has both words.
+
+- praise: $0.8 \cdot 0.10 \cdot 0.60 = 0.048$
+- complaint: $0.2 \cdot 0.75 \cdot 0.25 = 0.0375$
+- $P(\text{complaint}) = 0.0375 / (0.048 + 0.0375) = \mathbf{0.439}$
+
+Without smoothing, email B breaks the method. No praise email had "late" and no complaint had "love", so both classes get exactly 0.
+
+## Write the code
+
+### Naive Bayes for words
+
+```{.python filename="bernoulli_nb.py"}
+import numpy as np
+
+def fit_words(X, y):
+    """X: (n, d) of 0s and 1s, y: (n,) class numbers 0..K-1."""
+    classes = range(y.max() + 1)
+    prior = np.array([np.mean(y == c) for c in classes])                  # (K,)
+    p_word = np.array([(X[y == c].sum(axis=0) + 1) / (np.sum(y == c) + 2)
+                       for c in classes])                                 # (K, d)
+    return prior, p_word
+
+def to_chances(log_score):
+    """(n, K) log scores -> chances; each row adds up to 1."""
+    shifted = np.exp(log_score - log_score.max(axis=1, keepdims=True))
+    return shifted / shifted.sum(axis=1, keepdims=True)
+
+def predict_words(X, prior, p_word):
+    """Chance of each class for each email, shape (n, K)."""
+    log_score = (np.log(prior)
+                 + X @ np.log(p_word).T               # words that are there
+                 + (1 - X) @ np.log(1 - p_word).T)    # words that are missing
+    return to_chances(log_score)
+
+# columns: has "late", has "love"
+X = np.array([[0, 1]] * 5 + [[0, 0]] * 3 + [[1, 0]] * 2)
+y = np.array([0] * 8 + [1] * 2)                       # 0 = praise, 1 = complaint
+
+prior, p_word = fit_words(X, y)
+print(prior)
+print(p_word)
+print(predict_words(np.array([[1, 0], [1, 1]]), prior, p_word).round(3))
+```
+
+```{.text filename="Output"}
+[0.8 0.2]
+[[0.1  0.6 ]
+ [0.75 0.25]]
+[[0.221 0.779]
+ [0.561 0.439]]
+```
+
+The last column is the chance of a complaint: 0.779 for email A and 0.439 for email B, as by hand.
+
+`to_chances` subtracts the largest log first, so that at least one value stays at $e^0 = 1$ and the row never becomes all zeros.
+
+### Gaussian Naive Bayes for numbers
+
+Now a clue that is a number: how many days the parcel took. Only the "chance of the clue" part changes.
+
+```{.python filename="gaussian_nb.py"}
+def fit_gaussian(X, y):
+    """Prior, mean and variance of every feature in every class."""
+    classes = range(y.max() + 1)
+    prior = np.array([np.mean(y == c) for c in classes])
+    mean = np.array([X[y == c].mean(axis=0) for c in classes])           # (K, d)
+    var = np.array([X[y == c].var(axis=0) for c in classes]) + 1e-9      # never 0
+    return prior, mean, var
+
+def predict_gaussian(X, prior, mean, var):
+    """Chance of each class, shape (n, K)."""
+    diff = X[:, None, :] - mean                                          # (n, K, d)
+    log_density = -0.5 * (np.log(2 * np.pi * var) + diff ** 2 / var)
+    return to_chances(np.log(prior) + log_density.sum(axis=2))           # add up the clues
+
+days = np.array([[1.0], [2.0], [3.0], [4.0], [6.0], [8.0]])
+y = np.array([0, 0, 0, 1, 1, 1])
+prior, mean, var = fit_gaussian(days, y)
+
+print("means    ", mean.ravel())
+print("variances", var.ravel().round(3))
+print(predict_gaussian(np.array([[2.0], [4.0], [5.0]]), prior, mean, var).round(3))
+```
+
+```{.text filename="Output"}
+means     [2. 6.]
+variances [0.667 2.667]
+[[0.976 0.024]
+ [0.174 0.826]
+ [0.003 0.997]]
+```
+
+Check the second row by hand. A parcel took 4 days, and both classes are equally common:
+
+- praise: $\frac{1}{\sqrt{2\pi \cdot 0.667}}\, e^{-(4-2)^2 / (2 \cdot 0.667)} = 0.489 \cdot 0.050 = 0.024$
+- complaint: $\frac{1}{\sqrt{2\pi \cdot 2.667}}\, e^{-(4-6)^2 / (2 \cdot 2.667)} = 0.244 \cdot 0.472 = 0.115$
+- $P(\text{complaint}) = 0.115 / (0.024 + 0.115) = \mathbf{0.83}$
+
+4 days is equally far from both means, but complaints are more spread out, so 4 days is less surprising for them.
+
+**Gaussian discriminant analysis (GDA)**, from the lecture, is a close relative. It gives each class a full bell-shaped cloud, so features may move together, and all classes share one covariance matrix. The boundary is then a straight line.
+
+## Common mistakes
+
+- **No smoothing.** One word that a class never had sets the whole product to 0, whatever the other words say.
+- **Multiplying chances for long texts.** Use sums of logs.
+- **Trusting the exact chance.** Words that go together are counted twice, so naive Bayes is often far too sure. The winner may be right while "99.9%" is not.
+- **Reading a density as a chance.** The bell curve gives a height, which can be above 1. It becomes a chance only after you divide by the total over the classes.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Two clues](https://www.deep-ml.com/intuition/two-clues): put two clues together
+- [Naive Bayes and the Conditional Independence Assumption](https://www.deep-ml.com/math-problems/106)
+- [Bernoulli Naive Bayes Classifier](https://www.deep-ml.com/problems/140)
+- [Gaussian Naive Bayes Classifier](https://www.deep-ml.com/problems/261)
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapter 4 (generative learning algorithms)
+- [CS229 Lecture 5: GDA and Naive Bayes](https://www.youtube.com/watch?v=nt63k3bfXS0), Stanford, autumn 2018
+- [Naive Bayes, Clearly Explained](https://www.youtube.com/watch?v=O2L2Uv9pdDA), StatQuest

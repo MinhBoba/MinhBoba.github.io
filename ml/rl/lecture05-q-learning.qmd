@@ -1,0 +1,234 @@
+---
+title: "Sarsa and Q-Learning"
+subtitle: "Reinforcement Learning · Lecture 5"
+lecture: 5
+route: 551
+date: "2026-12-24"
+description: "Learn the best action in every state by trial and error, and see why two similar rules behave differently."
+categories: ["Reinforcement Learning", Q-learning, Control]
+---
+
+{{< video https://www.youtube.com/watch?v=0g4j2k_Ggc4 title="RL Course by David Silver, Lecture 5: Model Free Control" >}}
+
+**After this page you can** update a Q table by hand, write Sarsa and Q-learning, train a robot next to a cliff, and explain on-policy and off-policy.
+
+**Read first:** [Monte Carlo and TD](lecture04-monte-carlo-td.qmd), for the TD error, and [bandits](lecture09-bandits.qmd), for epsilon-greedy.
+
+## The idea
+
+A robot wants to walk from S to G. The cells marked `x` are a cliff.
+
+```text
+. . . . . .
+. . . . . .
+S x x x x G
+```
+
+Every step costs 1 point. Falling off the cliff costs 100 points and puts the robot back on S. The robot does not know any of this. It can only try.
+
+On the last page you learned the value of a **state**. That is not enough to act: "this cell is worth −7" does not say where to go, unless you know the rules. So learn a value for every **action in every state**. This list is the **Q table**. To act, look at your row and take the action with the highest number.
+
+But the robot must also explore, so in 10% of its steps it moves at random (epsilon-greedy). This raises a question. When you update the value of a step, what should you assume about the **next** step?
+
+- **Sarsa**: assume what I will really do, random mistakes included.
+- **Q-learning**: assume that I will do the best action from now on.
+
+Next to a cliff, this small difference changes the path.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Sarsa
+
+$$Q(s, a) \leftarrow Q(s, a) + \alpha \big[ r + \gamma \, Q(s', a') - Q(s, a) \big]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $s,\; a$ | State and action now |
+| $r,\; s'$ | Reward and next state |
+| $a'$ | The action that you **really take** in $s'$ |
+| $\alpha$ | Step size (learning rate) |
+| $\gamma$ | Discount |
+
+The name is the list of what it uses: $s, a, r, s', a'$.
+
+:::
+
+::: {.formula-part}
+
+### Q-learning
+
+$$Q(s, a) \leftarrow Q(s, a) + \alpha \big[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \big]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\max_{a'} Q(s', a')$ | Value of the **best** action in $s'$, even if you do another one |
+| $[\,\dots]$ | TD error: target minus old value |
+
+:::
+
+:::
+
+Sarsa is **on-policy**: it learns the value of the policy that is walking. Q-learning is **off-policy**: it walks with one policy (with random steps) and learns about another one (always the best).
+
+If $s'$ is the end of the episode, the target is only $r$.
+
+## Worked example
+
+You are in state $s$ and go right. Your table says $Q(s, \text{right}) = 2$. You get $r = -1$ and land in $s'$, where the table says:
+
+| Action in $s'$ | up | down | left | right |
+|:------|---:|---:|---:|---:|
+| $Q(s', \cdot)$ | 4 | 0 | 1 | **6** |
+
+Now epsilon-greedy picks a random action: **up**. Use $\alpha = 0.5$ and $\gamma = 0.9$.
+
+**Sarsa** uses the action that was picked, up:
+
+- target: $-1 + 0.9 \times 4 = 2.6$
+- new value: $2 + 0.5\,(2.6 - 2) = \mathbf{2.3}$
+
+**Q-learning** uses the best action, right:
+
+- target: $-1 + 0.9 \times 6 = 4.4$
+- new value: $2 + 0.5\,(4.4 - 2) = \mathbf{3.2}$
+
+If the robot had picked "right" in $s'$, both answers would be 3.2.
+
+## Write the code
+
+The two updates differ in one line:
+
+```{.python filename="updates.py"}
+import numpy as np
+
+def sarsa_target(Q, r, s2, a2, gamma):
+    """Reward plus the value of the action really taken next."""
+    return r + gamma * Q[s2][a2]
+
+def q_learning_target(Q, r, s2, a2, gamma):
+    """Reward plus the value of the best next action (a2 is not used)."""
+    return r + gamma * Q[s2].max()
+
+UP, DOWN, LEFT, RIGHT = 0, 1, 2, 3
+Q = np.array([[0.0, 0, 0, 2],                    # row 0: state s
+              [4.0, 0, 1, 6]])                   # row 1: state s'
+for rule in [sarsa_target, q_learning_target]:
+    target = rule(Q, r=-1, s2=1, a2=UP, gamma=0.9)
+    new_value = Q[0, RIGHT] + 0.5 * (target - Q[0, RIGHT])
+    print(f"{rule.__name__:18s} target {target:.1f}  new value {new_value:.1f}")
+```
+
+```{.text filename="Output"}
+sarsa_target       target 2.6  new value 2.3
+q_learning_target  target 4.4  new value 3.2
+```
+
+### The cliff
+
+The world is a function: give it a cell and an action, and it returns the next cell, the reward, and whether the walk is over.
+
+```{.python filename="cliff.py"}
+ROWS, COLS = 3, 6
+START, GOAL = (2, 0), (2, 5)
+MOVES = [(-1, 0), (1, 0), (0, -1), (0, 1)]       # up, down, left, right
+
+def step(cell, action):
+    """Returns next cell, reward, finished?"""
+    row = min(max(cell[0] + MOVES[action][0], 0), ROWS - 1)    # stay inside the grid
+    col = min(max(cell[1] + MOVES[action][1], 0), COLS - 1)
+    if row == 2 and 0 < col < 5:                 # fell off the cliff
+        return START, -100, False
+    return (row, col), -1, (row, col) == GOAL
+
+print(step(START, UP), step(START, RIGHT))
+```
+
+```{.text filename="Output"}
+((1, 0), -1, False) ((2, 0), -100, False)
+```
+
+### The training loop
+
+```{.python filename="train.py"}
+def choose(Q, cell, eps, rng):
+    """Epsilon-greedy: usually the best action, sometimes a random one."""
+    if rng.random() < eps:
+        return int(rng.integers(4))
+    return int(np.argmax(Q[cell]))
+
+def train(rule, episodes=500, alpha=0.1, gamma=1.0, eps=0.1, seed=0):
+    """Walk many times and update Q after every step."""
+    rng = np.random.default_rng(seed)
+    Q = np.zeros((ROWS, COLS, 4))                # one number per cell and action
+    totals = []
+    for _ in range(episodes):
+        cell, total, finished = START, 0, False
+        a = choose(Q, cell, eps, rng)
+        while not finished:
+            cell2, r, finished = step(cell, a)
+            a2 = choose(Q, cell2, eps, rng)
+            target = r if finished else rule(Q, r, cell2, a2, gamma)
+            Q[cell][a] += alpha * (target - Q[cell][a])
+            cell, a, total = cell2, a2, total + r
+        totals.append(total)
+    return Q, totals
+
+def draw_path(Q):
+    """Follow the best actions, without random steps, and mark the cells."""
+    grid = [list("......"), list("......"), list("SxxxxG")]
+    cell, finished, count = START, False, 0
+    while not finished and count < 50:
+        cell, _, finished = step(cell, int(np.argmax(Q[cell])))
+        count += 1
+        if not finished:
+            grid[cell[0]][cell[1]] = "*"
+    print("\n".join(" ".join(row) for row in grid))
+
+for rule in [sarsa_target, q_learning_target]:
+    Q, totals = train(rule)
+    print(rule.__name__, "| points per walk, last 200 walks:", round(np.mean(totals[-200:]), 1))
+    draw_path(Q)
+```
+
+```{.text filename="Output"}
+sarsa_target | points per walk, last 200 walks: -13.3
+* * * * * *
+* . . . . *
+S x x x x G
+q_learning_target | points per walk, last 200 walks: -25.1
+. . . . . .
+* * * * * *
+S x x x x G
+```
+
+Read the result slowly, because it looks strange at first:
+
+- **Q-learning found the shortest path**, right along the cliff: 7 steps. But it still makes 10% random steps while it trains, and next to the cliff some of them are fatal. So it earns fewer points per walk.
+- **Sarsa found the safe path**, one row higher. It knows that it sometimes stumbles, so cells next to the cliff look bad. It needs 9 steps, but it earns more points while training.
+
+Without random steps at the end, the path of Q-learning is the better one: −7 against −9. If you make $\varepsilon$ smaller during training, Sarsa also moves towards the shortest path.
+
+## Common mistakes
+
+- **Using the next value after the end.** When the walk is finished, the target is $r$ alone.
+- **Never exploring.** With $\varepsilon = 0$ a robot can settle for the first path that works and miss a better one. On this small grid the zeros at the start hide the problem: an action that was never tried looks better than one that already cost something.
+- **Choosing a new action after the update in Sarsa.** The $a'$ in the target must be the same action that you do in the next step. The line `cell, a, total = cell2, a2, total + r` takes care of that.
+- **A table for a huge world.** One row per state works for 18 cells, not for camera images. There a neural network takes the place of the table (deep Q-learning).
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Implement Q-Learning Algorithm for MDPs](https://www.deep-ml.com/problems/133)
+- [Implement the SARSA Algorithm on policy](https://www.deep-ml.com/problems/175)
+- [Cliff Walking: Sarsa vs Q-Learning](https://www.deep-ml.com/problems/518): the same experiment on a larger grid
+
+## Sources
+
+- [Lecture 5: Model Free Control](https://www.youtube.com/watch?v=0g4j2k_Ggc4), David Silver, UCL
+- [Course page with slides](https://davidstarsilver.wordpress.com/teaching/), David Silver
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, sections 6.4 and 6.5, with the cliff in example 6.6 (free online)

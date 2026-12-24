@@ -1,0 +1,253 @@
+---
+title: "Value Iteration: Planning When You Know the Rules"
+subtitle: "Reinforcement Learning · Lecture 3"
+lecture: 3
+route: 541
+date: "2026-12-24"
+description: "Find the best action in every state by letting good news spread backwards from the goal."
+categories: ["Reinforcement Learning", Planning, Dynamic programming]
+---
+
+{{< video https://www.youtube.com/watch?v=Nd1-UUMVfz4 title="RL Course by David Silver, Lecture 3: Planning by Dynamic Programming" >}}
+
+**After this page you can** write value iteration in ten lines, read the best policy off the values, and solve a small grid world where the robot sometimes slips.
+
+**Read first:** [Markov decision processes](lecture02-markov-decision-processes.qmd), for value, discount and the Bellman equation.
+
+## The idea
+
+A robot stands in a corridor with four cells. The last one is the goal. In each cell it can go left or right. Reaching the goal pays 10, everything else pays 0.
+
+```text
+[ cell 0 ] [ cell 1 ] [ cell 2 ] [ GOAL ]
+```
+
+You know all the rules, so nothing has to be tried out. You only have to **plan**. But how? You could write down every possible plan and compare them. With 2 actions in 3 cells that is $2^3 = 8$ plans. With 4 actions in 100 cells it is $4^{100}$, which no computer can finish.
+
+Better: let the good news travel backwards.
+
+- Cell 2 is next to the goal, so it is worth 10.
+- Cell 1 is one step from cell 2. With a discount of 0.9 it is worth $0.9 \times 10 = 9$.
+- Cell 0 is one step from cell 1, so it is worth $0.9 \times 9 = 8.1$.
+
+Now the best action is easy to see in every cell: walk towards the higher number. You go over all cells again and again, until no number changes. That is **value iteration**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Value of an action
+
+$$q(s, a) = \sum_{s'} P(s' \mid s, a) \, \big[ r + \gamma \, v(s') \big]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $s,\; a,\; s'$ | State now, action, next state |
+| $P(s' \mid s, a)$ | Chance to land in $s'$; you know it |
+| $r$ | Reward for this move |
+| $\gamma$ | Discount |
+| $q(s, a)$ | How good it is to do $a$ in $s$ and continue from there |
+
+:::
+
+::: {.formula-part}
+
+### One sweep of value iteration
+
+$$v_{\text{new}}(s) = \max_{a} \, q(s, a)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\max_{a}$ | Take the best action, not the average over a policy |
+| $v_{\text{new}}$ | Computed for every state from the old $v$ |
+
+Stop when the largest change is tiny. Then $v$ solves the **Bellman optimality equation**, and it is the best value possible.
+
+:::
+
+::: {.formula-part}
+
+### Read off the policy
+
+$$\pi(s) = \arg\max_{a} \, q(s, a)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\arg\max_{a}$ | The action itself, not its value |
+| $\pi(s)$ | Best action in state $s$ |
+
+:::
+
+:::
+
+## Worked example
+
+The corridor with $\gamma = 0.9$. Start with zeros. The goal is the end, so its value stays 0; the 10 is paid for the **move** into it.
+
+| Sweep | Cell 0 | Cell 1 | Cell 2 | Why |
+|:------|---:|---:|---:|:------|
+| start | 0 | 0 | 0 | |
+| 1 | 0 | 0 | **10** | cell 2, right: $10 + 0.9 \cdot 0$ |
+| 2 | 0 | **9** | 10 | cell 1, right: $0 + 0.9 \cdot 10$ |
+| 3 | **8.1** | 9 | 10 | cell 0, right: $0 + 0.9 \cdot 9$ |
+| 4 | 8.1 | 9 | 10 | nothing changes, so stop |
+
+Read off the policy in cell 1: left gives $0.9 \times 8.1 = 7.29$, right gives $0.9 \times 10 = 9$. So go **right**.
+
+## Write the code
+
+Store the rules in two arrays. `P[a, s, s2]` is the chance to go from `s` to `s2` with action `a`, and `R[a, s]` is the average reward. Then one sweep is one line:
+
+```{.python filename="value_iteration.py"}
+import numpy as np
+
+def value_iteration(P, R, gamma, tol=1e-6, show=False):
+    """P: (A, S, S), R: (A, S). Returns the best values and the best actions."""
+    v = np.zeros(P.shape[1])
+    while True:
+        q = R + gamma * P @ v                    # (A, S): value of every action
+        new = q.max(axis=0)                      # (S,): keep the best action
+        if show:
+            print(new.round(2))
+        if np.abs(new - v).max() < tol:          # nothing changed: done
+            return new, q.argmax(axis=0)
+        v = new
+
+LEFT, RIGHT, GOAL = 0, 1, 3
+P = np.zeros((2, 4, 4))
+R = np.zeros((2, 4))
+for s in range(3):
+    P[LEFT, s, max(s - 1, 0)] = 1                # the wall on the left stops you
+    P[RIGHT, s, s + 1] = 1
+P[:, GOAL, GOAL] = 1                             # the goal leads only to itself
+R[RIGHT, 2] = 10                                 # the move into the goal
+
+v, policy = value_iteration(P, R, gamma=0.9, show=True)
+print("best action (1 = right):", policy[:3])
+```
+
+```{.text filename="Output"}
+[ 0.  0. 10.  0.]
+[ 0.  9. 10.  0.]
+[ 8.1  9.  10.   0. ]
+[ 8.1  9.  10.   0. ]
+best action (1 = right): [1 1 1]
+```
+
+The four printed lines are the four sweeps of the table.
+
+### A grid with a pit
+
+Now a map: `G` is the goal (+10), `X` is a pit (−10), `#` is a wall. The floor is wet: with chance `slip` the robot moves to one side of where it wanted to go. This function turns the map into `P` and `R`:
+
+```{.python filename="grid.py"}
+MOVES = [(-1, 0), (0, 1), (1, 0), (0, -1)]       # up, right, down, left
+PRIZE = {"G": 10.0, "X": -10.0}
+
+def build(grid, slip):
+    """Turn a map into P: (4, S, S) and R: (4, S)."""
+    rows, cols = len(grid), len(grid[0])
+    P, R = np.zeros((4, rows * cols, rows * cols)), np.zeros((4, rows * cols))
+    for s in range(rows * cols):
+        r, c = divmod(s, cols)
+        if grid[r][c] != ".":                    # goal, pit, wall: stay for ever
+            P[:, s, s] = 1
+            continue
+        for a in range(4):
+            sides = [(a, 1 - slip), ((a + 1) % 4, slip / 2), ((a - 1) % 4, slip / 2)]
+            for move, chance in sides:
+                r2, c2 = r + MOVES[move][0], c + MOVES[move][1]
+                if not (0 <= r2 < rows and 0 <= c2 < cols) or grid[r2][c2] == "#":
+                    r2, c2 = r, c                # bump: stay where you are
+                P[a, s, r2 * cols + c2] += chance
+                R[a, s] += chance * PRIZE.get(grid[r2][c2], 0.0)
+    return P, R
+
+def arrows(grid, policy):
+    """Print the best action in every floor cell."""
+    cols = len(grid[0])
+    for r, line in enumerate(grid):
+        print(" ".join("^>v<"[policy[r * cols + c]] if cell == "." else cell
+                       for c, cell in enumerate(line)))
+
+grid = ["...G",
+        ".#.X",
+        "...."]
+for slip in [0.0, 0.2]:
+    P, R = build(grid, slip)
+    v, policy = value_iteration(P, R, gamma=0.9)
+    print("slip =", slip)
+    print(v.reshape(3, 4).round(1))
+    arrows(grid, policy)
+```
+
+```{.text filename="Output"}
+slip = 0.0
+[[ 8.1  9.  10.   0. ]
+ [ 7.3  0.   9.   0. ]
+ [ 6.6  7.3  8.1  7.3]]
+> > > G
+^ # ^ X
+^ > ^ <
+slip = 0.2
+[[7.2 8.3 9.4 0. ]
+ [6.3 0.  6.4 0. ]
+ [5.5 4.8 5.3 3.1]]
+> > > G
+^ # ^ X
+^ < ^ <
+```
+
+The arrows show the plan. On the dry floor every cell takes a shortest way to the goal. On the wet floor all values fall, most of all next to the pit. One arrow also turns: the second cell of the bottom row now goes **left**. That way needs 6 moves in place of 4, but it stays away from the pit. Nobody told the robot to be careful. It follows from the chances and the rewards.
+
+### A second way: policy iteration
+
+Value iteration improves the values a little in each sweep. **Policy iteration** takes bigger steps: compute the exact values of the current policy (the `solve` from the last page), switch every state to its best action, and repeat until no action changes.
+
+```{.python filename="policy_iteration.py"}
+def policy_iteration(P, R, gamma):
+    """Evaluate the policy exactly, improve it, repeat until it stays the same."""
+    states = np.arange(P.shape[1])
+    policy = np.zeros(len(states), dtype=int)
+    rounds = 0
+    while True:
+        P_now, r_now = P[policy, states], R[policy, states]      # rules under this policy
+        v = np.linalg.solve(np.eye(len(states)) - gamma * P_now, r_now)
+        better = (R + gamma * P @ v).round(8).argmax(axis=0)     # round: ties stay ties
+        rounds += 1
+        if np.array_equal(better, policy):
+            return v, policy, rounds
+        policy = better
+
+v2, policy2, rounds = policy_iteration(P, R, gamma=0.9)
+print("rounds:", rounds, " same values:", np.allclose(v, v2, atol=1e-4))
+```
+
+```{.text filename="Output"}
+rounds: 3  same values: True
+```
+
+Both ways need the full rules, `P` and `R`. In most real tasks you do not have them. Then you must learn from experience, which is the topic of the [next page](lecture04-monte-carlo-td.qmd).
+
+## Common mistakes
+
+- **Taking the average over actions.** That gives the value of a random policy. For the best policy use `max`.
+- **Returning the values as the answer.** The robot needs actions: use `argmax` at the end.
+- **Counting the prize twice.** Pay the 10 on the move into the goal, and let the goal itself have value 0. If you also give the goal a value of 10, all numbers are too large.
+- **A discount of 1 with an endless task.** The values may grow for ever and the loop never stops. Use $\gamma < 1$.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Bellman Optimality and the Greedy Policy](https://www.deep-ml.com/math-problems/56)
+- [Implement the Bellman Equation for Value Iteration](https://www.deep-ml.com/problems/157)
+- [Policy Iteration for Markov Decision Processes](https://www.deep-ml.com/problems/467)
+
+## Sources
+
+- [Lecture 3: Planning by Dynamic Programming](https://www.youtube.com/watch?v=Nd1-UUMVfz4), David Silver, UCL
+- [Course page with slides](https://davidstarsilver.wordpress.com/teaching/), David Silver
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, chapter 4 (free online)

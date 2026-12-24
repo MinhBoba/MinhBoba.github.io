@@ -25,7 +25,8 @@ listing:
       kind: index
     type: custom
     template: ../_templates/ledger.ejs
-    sort: "date desc"
+    # Same date: follow `route`, the order of the Deep-ML Essentials route
+    sort: ["date desc", "route"]
     template-params:
       root: "../"
       label: "Machine Learning lectures, newest first."

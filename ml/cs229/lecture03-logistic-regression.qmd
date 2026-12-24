@@ -1,0 +1,218 @@
+---
+title: "Logistic Regression"
+subtitle: "Classical ML · Lecture 3"
+lecture: 3
+route: 100
+date: "2026-12-24"
+description: "Turn a score into the chance of yes, and train the model from scratch."
+categories: ["Classical ML", Classification]
+---
+
+{{< video https://www.youtube.com/watch?v=yIYKR4sgzI8 title="StatQuest: Logistic Regression" >}}
+
+Full lecture: [CS229 Lecture 3 on YouTube](https://www.youtube.com/watch?v=het9HFqo1TQ) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
+
+**After this page you can** predict the chance of a yes or no answer, explain the log loss, and write the whole training loop in NumPy.
+
+**Read first:** [Linear regression](lecture02-linear-regression.qmd).
+
+## The idea
+
+A teacher has notes on past students: how many hours each one studied, and whether they passed (1) or failed (0). A new student studied 5 hours. What is the chance of passing?
+
+First try: fit a straight line through the zeros and ones. It fails. For 1 hour the line can say -0.1, and for 10 hours it can say 1.7. Those are not chances.
+
+**Logistic regression** keeps the line but bends its result:
+
+1. Compute a **score** $z$ with a straight line. It can be any number.
+2. Push the score through the **sigmoid**, an S-shaped curve. It turns any number into a chance between 0 and 1. Score 0 becomes 50%. A large positive score comes close to 100%, a large negative one close to 0%.
+
+If you need a yes or no, say yes when the chance is at least 50%, which means when the score is at least 0. The place where the score is exactly 0 is the **decision boundary**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Score to chance
+
+$$p = \sigma(z) = \frac{1}{1 + e^{-z}}, \qquad z = \sum_{j=1}^{d} w_j x_j + b$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_j$ | Feature $j$, such as hours of study |
+| $w_j$ | Weight: how much one unit of $x_j$ moves the score |
+| $b$ | Bias: the score when all features are 0 |
+| $p$ | Chance that the answer is 1 |
+
+:::
+
+::: {.formula-part}
+
+### Log loss
+
+$$J = -\frac{1}{n} \sum_{i=1}^{n} \left[ y^{(i)} \log p^{(i)} + (1 - y^{(i)}) \log (1 - p^{(i)}) \right]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $y^{(i)}$ | Real answer of example $i$: 1 or 0 |
+| $y \log p$ | Counts only when the answer is 1 |
+| $(1 - y) \log (1 - p)$ | Counts only when the answer is 0 |
+| $-\log$ | 0 when the model gave 100% to the right answer; very large when it gave almost 0% |
+
+:::
+
+::: {.formula-part}
+
+### Gradient
+
+$$\frac{\partial J}{\partial w_j} = \frac{1}{n} \sum_{i=1}^{n} \left( p^{(i)} - y^{(i)} \right) x_j^{(i)}, \qquad \frac{\partial J}{\partial b} = \frac{1}{n} \sum_{i=1}^{n} \left( p^{(i)} - y^{(i)} \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p^{(i)} - y^{(i)}$ | Error: chance given minus real answer |
+| $x_j^{(i)}$ | A larger feature takes a larger share of the blame |
+| Result | Same shape as in linear regression; only $p$ is computed in a new way |
+
+:::
+
+:::
+
+**Why this loss?** It is the [maximum likelihood](../../math/mit6041/lecture23-maximum-likelihood.qmd) choice: the best weights are the ones that make the real answers most likely.
+
+## Worked example
+
+Three students, starting with $w = 1$ and $b = -3$:
+
+| Hours $x$ | Passed $y$ | Score $z = x - 3$ | Chance $p$ | Loss | $p - y$ | $(p - y)\,x$ |
+|---:|---:|---:|---:|:------------|---:|---:|
+| 1 | 0 | -2 | 0.119 | $-\log(1 - 0.119) = 0.127$ | 0.119 | 0.119 |
+| 3 | 1 | 0 | 0.500 | $-\log 0.500 = 0.693$ | -0.500 | -1.500 |
+| 5 | 1 | 2 | 0.881 | $-\log 0.881 = 0.127$ | -0.119 | -0.596 |
+| mean | | | | **0.316** | **-0.167** | **-0.659** |
+
+One step downhill with learning rate $\alpha = 0.5$:
+
+- $w = 1 - 0.5 \cdot (-0.659) = \mathbf{1.33}$
+- $b = -3 - 0.5 \cdot (-0.167) = \mathbf{-2.92}$
+
+The student with 3 hours passed but got only 50%, so this student gives almost all of the push. With the new values the score for 3 hours is $1.33 \cdot 3 - 2.92 = 1.07$, and the chance rises to 74%.
+
+## Write the code
+
+### One step
+
+```{.python filename="logistic_step.py"}
+import numpy as np
+
+def sigmoid(z):
+    """Any score -> a chance between 0 and 1."""
+    return 1 / (1 + np.exp(-z))
+
+def log_loss(p, y):
+    """Average penalty; y holds 0s and 1s."""
+    return -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+def gradients(X, y, w, b):
+    """Slopes of the loss. X: (n, d), y: (n,), w: (d,), b: a number."""
+    error = sigmoid(X @ w + b) - y          # (n,)
+    return X.T @ error / len(y), error.mean()
+
+X = np.array([[1.0], [3.0], [5.0]])         # hours, one row per student
+y = np.array([0, 1, 1])
+w, b = np.array([1.0]), -3.0
+
+p = sigmoid(X @ w + b)
+dw, db = gradients(X, y, w, b)
+print(p.round(3), round(log_loss(p, y), 3))
+print(dw.round(3), round(db, 3))
+
+w, b = w - 0.5 * dw, b - 0.5 * db
+print(w.round(2), round(b, 2), round(log_loss(sigmoid(X @ w + b), y), 3))
+```
+
+```{.text filename="Output"}
+[0.119 0.5   0.881] 0.316
+[-0.659] -0.167
+[1.33] -2.92 0.168
+```
+
+All numbers match the table, and the loss went down from 0.316 to 0.168.
+
+### The full training loop
+
+Six students now. One passed with 3 hours and one failed with 4, so no boundary gets everybody right.
+
+```{.python filename="train_logistic.py"}
+def train(X, y, alpha=0.1, steps=20000):
+    """Gradient descent from zero weights."""
+    w, b = np.zeros(X.shape[1]), 0.0
+    for _ in range(steps):
+        dw, db = gradients(X, y, w, b)
+        w, b = w - alpha * dw, b - alpha * db
+    return w, b
+
+X = np.array([[1.0], [2.0], [3.0], [4.0], [5.0], [6.0]])
+y = np.array([0, 0, 1, 0, 1, 1])
+w, b = train(X, y)
+p = sigmoid(X @ w + b)
+
+print("w =", w.round(3), " b =", round(b, 3))
+print("chances: ", p.round(2))
+print("yes or no:", (p >= 0.5).astype(int))
+print("boundary: ", round(-b / w[0], 2), "hours")
+```
+
+```{.text filename="Output"}
+w = [1.214]  b = -4.249
+chances:  [0.05 0.14 0.35 0.65 0.86 0.95]
+yes or no: [0 0 0 1 1 1]
+boundary:  3.5 hours
+```
+
+A student with 5 hours has an 86% chance of passing. The boundary is at 3.5 hours, so the students with 3 and 4 hours are on the wrong side. That is fine: the model gives them 35% and 65%, which says "I am not sure".
+
+### A loss that never breaks
+
+`sigmoid(40)` is so close to 1 that the computer rounds it to 1. Then `np.log(1 - p)` is `log(0)`, which is minus infinity. Work with the score $z$ instead. The same loss can be written as $\log(1 + e^{z}) - y z$, and NumPy has a safe function for the first part:
+
+```{.python filename="stable_log_loss.py"}
+def log_loss_from_scores(z, y):
+    """Same loss, safe for large scores. logaddexp(0, z) = log(1 + e^z)."""
+    return np.mean(np.logaddexp(0, z) - y * z)
+
+z = X @ w + b
+print(round(log_loss(p, y), 4), round(log_loss_from_scores(z, y), 4))
+print(log_loss_from_scores(np.array([40.0]), np.array([0])))   # sure and wrong
+```
+
+```{.text filename="Output"}
+0.413 0.413
+40.0
+```
+
+## Common mistakes
+
+- **Using squared error on the chances.** The loss is then no longer one smooth bowl, and a model that is sure and wrong gets almost no push. Use the log loss.
+- **Reading $w$ as a change in chance.** One more hour adds $w$ to the **score**. How much the chance moves depends on where you are on the S curve.
+- **Data that a boundary splits perfectly.** Then larger weights always lower the loss a little more, and they grow forever. Add a [ridge](lecture08-overfitting-regularization.qmd) penalty or stop early.
+- **Expecting curved boundaries.** The boundary is always straight. For curves, add features such as $x^2$, or use another model.
+
+For more than two classes, go to [softmax and cross-entropy](../deep-learning-book/lecture06-02-softmax-cross-entropy.qmd).
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Yes or no chances](https://www.deep-ml.com/intuition/yes-or-no): from a score to a chance
+- [Sigmoid Activation Function Understanding](https://www.deep-ml.com/problems/22)
+- [Binary Classification with Logistic Regression](https://www.deep-ml.com/problems/104)
+- [Train Logistic Regression with Gradient Descent](https://www.deep-ml.com/problems/106)
+- [Logistic Regression as Maximum Likelihood](https://www.deep-ml.com/math-problems/40): where the loss comes from
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapter 2
+- [CS229 Lecture 3: Locally Weighted and Logistic Regression](https://www.youtube.com/watch?v=het9HFqo1TQ), Stanford, autumn 2018
+- [Logistic Regression](https://www.youtube.com/watch?v=yIYKR4sgzI8), StatQuest

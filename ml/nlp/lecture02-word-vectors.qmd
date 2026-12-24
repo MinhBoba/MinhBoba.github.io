@@ -1,0 +1,208 @@
+---
+title: "Turning Words into Numbers"
+subtitle: "NLP · Lecture 2"
+lecture: 2
+route: 220
+date: "2026-12-24"
+description: "From counting words to vectors where similar words are close to each other."
+categories: ["NLP", Word vectors, TF-IDF]
+---
+
+{{< video https://www.youtube.com/watch?v=F4ww_V6tA-w title="CMU Advanced NLP Fall 2024 (2): Representing Words" >}}
+
+**After this page you can** turn a sentence into numbers in three ways (counts, TF-IDF, word vectors) and measure how similar two sentences or words are.
+
+**Read first:** [Dot products and matrix multiplication](../../math/mit1806/lecture03-matrix-multiplication.qmd) and [norms](../../math/mit18065/lecture08-norms.qmd).
+
+## The idea
+
+You have three short messages and want to know which two are about the same thing:
+
+1. the cat sat
+2. the dog sat
+3. the cat ate fish
+
+A computer cannot compare words, only numbers. The first idea is to make a list of all words and count. This is a **bag of words**: "bag", because the order is lost.
+
+| | ate | cat | dog | fish | sat | the |
+|:------|--:|--:|--:|--:|--:|--:|
+| 1 | 0 | 1 | 0 | 0 | 1 | 1 |
+| 2 | 0 | 0 | 1 | 0 | 1 | 1 |
+| 3 | 1 | 1 | 0 | 1 | 0 | 1 |
+
+One word alone becomes a row with a single 1. That is called a **one-hot** vector.
+
+There is a problem: "the" counts as much as "fish", but it tells you nothing, because it is in every message. **TF-IDF** repairs this. A word gets a high number if it is frequent **here** and rare **elsewhere**.
+
+One problem stays. For counts, "cat" and "dog" are as different as "cat" and "the". Later on this page, **word vectors** repair that.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### TF-IDF
+
+$$\text{tfidf}(t, d) = \frac{\text{count}(t, d)}{\text{length}(d)} \cdot \log \frac{N}{\text{df}(t)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t$, $d$ | A word (term) and a document |
+| First factor (TF) | Share of the document that is this word |
+| $N$ | Number of documents |
+| $\text{df}(t)$ | Number of documents that contain the word |
+| $\log \frac{N}{\text{df}(t)}$ (IDF) | 0 if the word is everywhere, large if it is rare |
+
+:::
+
+::: {.formula-part}
+
+### Cosine similarity
+
+$$\cos(\mathbf{a}, \mathbf{b}) = \frac{\sum_{i} a_i b_i}{\sqrt{\sum_{i} a_i^2} \; \sqrt{\sum_{i} b_i^2}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\sum_i a_i b_i$ | Dot product: large when both are large in the same places |
+| $\sqrt{\sum_i a_i^2}$ | Length of the vector |
+| Result | 1: same direction. 0: nothing in common. −1: opposite |
+
+Dividing by the lengths means that a long text is not "more similar" only because it is long.
+
+:::
+
+:::
+
+## Worked example
+
+Message 1 is "the cat sat": 3 words, so each word has TF = 1/3. There are $N = 3$ messages.
+
+| Word | In how many messages | IDF | TF × IDF |
+|:------|------:|:------|------:|
+| the | 3 | $\log(3/3) = 0$ | **0** |
+| cat | 2 | $\log(3/2) = 0.405$ | **0.135** |
+| sat | 2 | $\log(3/2) = 0.405$ | **0.135** |
+
+In message 2, "dog" is in only one message: $\log(3/1) = 1.099$, times 1/3, gives **0.366**. The word "sat" gives 0.135 again.
+
+How similar are messages 1 and 2? They share only "sat" now:
+
+- Dot product: $0.135 \times 0.135 = 0.0183$
+- Lengths: $\sqrt{0.135^2 + 0.135^2} = 0.191$ and $\sqrt{0.366^2 + 0.135^2} = 0.390$
+- Cosine: $0.0183 / (0.191 \times 0.390) = \mathbf{0.245}$
+
+With plain counts the cosine is $2 / (\sqrt{3} \sqrt{3}) = 0.667$. Much of that came from "the".
+
+## Write the code
+
+### Count the words
+
+```{.python filename="bag_of_words.py"}
+import numpy as np
+
+messages = ["the cat sat", "the dog sat", "the cat ate fish"]
+docs = [m.split() for m in messages]
+vocab = sorted({word for doc in docs for word in doc})    # every word once
+
+def bag_of_words(doc, vocab):
+    """How often each word of the list appears in one document."""
+    return np.array([doc.count(word) for word in vocab])
+
+counts = np.array([bag_of_words(doc, vocab) for doc in docs])   # (3, 6)
+print(vocab)
+print(counts)
+print(bag_of_words(["cat"], vocab))                       # one word: one-hot
+```
+
+```{.text filename="Output"}
+['ate', 'cat', 'dog', 'fish', 'sat', 'the']
+[[0 1 0 0 1 1]
+ [0 0 1 0 1 1]
+ [1 1 0 1 0 1]]
+[0 1 0 0 0 0]
+```
+
+### TF-IDF and cosine
+
+```{.python filename="tfidf.py"}
+def tfidf(counts):
+    """counts: (documents, words) -> numbers of the same shape."""
+    tf = counts / counts.sum(axis=1, keepdims=True)       # share of the document
+    df = (counts > 0).sum(axis=0)                         # documents with this word
+    return tf * np.log(len(counts) / df)
+
+def cosine(a, b):
+    """Similarity of two directions, from -1 to 1."""
+    return a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
+
+T = tfidf(counts)
+print(T.round(3))
+print("counts:", round(cosine(counts[0], counts[1]), 3))
+print("tf-idf:", round(cosine(T[0], T[1]), 3))
+```
+
+```{.text filename="Output"}
+[[0.    0.135 0.    0.    0.135 0.   ]
+ [0.    0.    0.366 0.    0.135 0.   ]
+ [0.275 0.101 0.    0.275 0.    0.   ]]
+counts: 0.667
+tf-idf: 0.245
+```
+
+The numbers match the worked example. The column of "the" is 0 everywhere.
+
+### Vectors with meaning
+
+Counts see no link between "cat" and "dog". A **word vector** (embedding) gives every word a short list of numbers, and similar words get similar lists. Real models learn these lists from billions of words: words that appear in the same places get similar vectors. Real lists have hundreds of numbers, and no single number has a clear name.
+
+To see how it works, here is a toy version with two numbers that we choose by hand: how royal, and how male.
+
+```{.python filename="word_vectors.py"}
+vectors = {                       # [royal, male], made up by hand
+    "king":   np.array([0.9, 0.9]),
+    "queen":  np.array([0.9, 0.1]),
+    "man":    np.array([0.1, 0.9]),
+    "woman":  np.array([0.1, 0.1]),
+    "prince": np.array([0.7, 0.9]),
+}
+
+def nearest(target, vectors, skip):
+    """The word whose vector is closest to target."""
+    distance = {w: np.linalg.norm(v - target) for w, v in vectors.items() if w not in skip}
+    return min(distance, key=distance.get)
+
+target = vectors["king"] - vectors["man"] + vectors["woman"]
+print(target.round(2))
+print(nearest(target, vectors, skip={"king", "man", "woman"}))
+```
+
+```{.text filename="Output"}
+[0.9 0.1]
+queen
+```
+
+Read it in steps. King minus man removes "male" and leaves "royal". Add woman, and you land on **queen**. With real vectors the result is never exact, so you look for the nearest word.
+
+## Common mistakes
+
+- **Trusting plain counts.** Words like "the" make all texts look similar. Use TF-IDF, or remove these words.
+- **Mixing versions of IDF.** Books and libraries add 1 in different places. Read which version is asked for before you compare numbers.
+- **Not skipping the input words.** In real vectors, the word nearest to king − man + woman is often "king" itself. That is why `nearest` has `skip`.
+- **Dividing by zero.** A text with no known word has length 0, and the cosine becomes `nan`. Return 0 in that case.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Which words matter?](https://www.deep-ml.com/intuition/which-words-matter): find the idea of TF-IDF
+- [King − man + woman](https://www.deep-ml.com/intuition/king-minus-man): walk between words
+- [One-Hot Encoding of Nominal Values](https://www.deep-ml.com/problems/34)
+- [Calculate Cosine Similarity Between Vectors](https://www.deep-ml.com/problems/76)
+- [Implement TF-IDF (Term Frequency-Inverse Document Frequency)](https://www.deep-ml.com/problems/60)
+
+## Sources
+
+- [Lecture 2: Representing Words](https://www.youtube.com/watch?v=F4ww_V6tA-w), CMU 11-711 Advanced NLP, Fall 2024
+- [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/), Jurafsky and Martin, the chapter on embeddings
+- [Efficient Estimation of Word Representations in Vector Space](https://arxiv.org/abs/1301.3781), Mikolov and others, 2013 (word2vec)

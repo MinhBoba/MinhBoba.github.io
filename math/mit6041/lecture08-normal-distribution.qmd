@@ -1,0 +1,199 @@
+---
+title: "Continuous Variables and the Normal Curve"
+subtitle: "Probability · Lecture 8"
+lecture: 8
+route: 60
+date: "2026-12-24"
+description: "Read chances as areas under a curve, and use the bell curve to say how unusual a value is."
+categories: ["Probability", Normal distribution, Density]
+---
+
+{{< video https://www.youtube.com/watch?v=mHfn_7ym6to title="MIT 6.041 Lecture 8: Continuous Random Variables" >}}
+
+**After this page you can** explain why a density is not a probability, write the normal curve from memory, and turn any value into a z-score to see how unusual it is.
+
+**Read first:** [Random variables, averages and spread](lecture05-random-variables.qmd), for the mean and the standard deviation.
+
+## The idea
+
+A coffee machine should pour 250 ml. It is never exact: the average is 250 ml and the standard deviation is 10 ml.
+
+What is the chance that a cup gets **exactly** 250 ml? Not 250.1, not 249.9999, but 250 with endless zeros. The answer is 0. There are endlessly many possible amounts, so no single one can have a chance of its own.
+
+So ask a better question: what is the chance that a cup gets **between 240 and 260 ml**? That has a real answer, about 68%.
+
+This is how continuous numbers work. You draw a curve that is high where values are common and low where they are rare. The height is called the **density**. A chance is always an **area under the curve**, between two points.
+
+Many measurements follow the same bell shape: high in the middle, equal on both sides, very low far away. This is the **normal curve**. It needs only two numbers: where the middle is, and how wide the bell is.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Chance is an area
+
+$$P(a \le X \le b) = \int_{a}^{b} p(x)\, dx$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(x)$ | Density: the height of the curve at $x$ |
+| $dx$ | A very thin slice of the x axis |
+| $p(x)\,dx$ | Area of one thin slice: height times width |
+| $\int_{a}^{b}$ | Add all the slices from $a$ to $b$ |
+
+The area under the whole curve is 1.
+
+:::
+
+::: {.formula-part}
+
+### z-score
+
+$$z = \frac{x - \mu}{\sigma}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mu$ | Mean: the middle of the bell |
+| $\sigma$ | Standard deviation: the width of the bell |
+| $z$ | How many standard deviations $x$ is from the middle |
+
+:::
+
+::: {.formula-part}
+
+### Normal density
+
+$$p(x) = \frac{1}{\sigma \sqrt{2\pi}} \; e^{-z^2 / 2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $z$ | The z-score of $x$, from the formula above |
+| $e^{-z^2/2}$ | The bell shape: 1 in the middle, close to 0 far away |
+| $z^2$ | The square makes left and right equal |
+| $\frac{1}{\sigma \sqrt{2\pi}}$ | A constant that makes the total area 1; a wider bell must be lower |
+
+:::
+
+:::
+
+## Worked example
+
+One cup got 265 ml. Is that unusual?
+
+1. **z-score:** $z = (265 - 250) / 10 = \mathbf{1.5}$. The cup is 1.5 standard deviations above the middle.
+2. **Bell shape:** $e^{-1.5^2/2} = e^{-1.125} = 0.3247$.
+3. **Constant:** $\frac{1}{10 \times 2.5066} = 0.0399$.
+4. **Density:** $0.0399 \times 0.3247 = \mathbf{0.0130}$.
+
+What does 0.0130 mean? It is a height: 0.0130 **per ml**. The chance of landing in the 1 ml slice from 264.5 to 265.5 is about $0.0130 \times 1 = 1.3\%$.
+
+A second machine pours large cups: mean 400 ml, standard deviation 20 ml. One of its cups got 424 ml. That is 24 ml too much, more than the 15 ml of the first cup. But $z = 24/20 = \mathbf{1.2}$, so for **its** machine it is less unusual. The z-score lets you compare things with different units and different spreads.
+
+## Write the code
+
+```{.python filename="normal.py"}
+import math
+import numpy as np
+
+def z_score(x, mu, sigma):
+    """How many standard deviations x is from the middle."""
+    return (x - mu) / sigma
+
+def normal_density(x, mu, sigma):
+    """Height of the bell curve at x."""
+    z = z_score(x, mu, sigma)
+    return np.exp(-z ** 2 / 2) / (sigma * np.sqrt(2 * np.pi))
+
+print("small cup z:", z_score(265, 250, 10))
+print("large cup z:", z_score(424, 400, 20))
+print("density at 265:", round(normal_density(265, 250, 10), 4))
+```
+
+```{.text filename="Output"}
+small cup z: 1.5
+large cup z: 1.2
+density at 265: 0.013
+```
+
+### From density to chance
+
+Cut the range into many thin slices, take height times width for each slice, and add. This follows the first formula word for word:
+
+```{.python filename="area.py"}
+def chance_between(a, b, mu, sigma, slices=10_000):
+    """Area under the bell curve from a to b, added slice by slice."""
+    width = (b - a) / slices
+    middles = a + width * (np.arange(slices) + 0.5)      # the middle of every slice
+    return np.sum(normal_density(middles, mu, sigma) * width)
+
+print("240 to 260 ml:", round(chance_between(240, 260, 250, 10), 4))
+print("264.5 to 265.5 ml:", round(chance_between(264.5, 265.5, 250, 10), 4))
+```
+
+```{.text filename="Output"}
+240 to 260 ml: 0.6827
+264.5 to 265.5 ml: 0.013
+```
+
+There is no simple formula for this area, but Python has a function made for it, `math.erf`. The chance of being **below** $x$ is:
+
+```{.python filename="chance_below.py"}
+def chance_below(x, mu, sigma):
+    """Area under the bell curve to the left of x."""
+    z = z_score(x, mu, sigma)
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+for k in [1, 2, 3]:
+    inside = chance_below(250 + k * 10, 250, 10) - chance_below(250 - k * 10, 250, 10)
+    print(f"within {k} standard deviation(s): {inside:.4f}")
+print("more than 265 ml:", round(1 - chance_below(265, 250, 10), 4))
+```
+
+```{.text filename="Output"}
+within 1 standard deviation(s): 0.6827
+within 2 standard deviation(s): 0.9545
+within 3 standard deviation(s): 0.9973
+more than 265 ml: 0.0668
+```
+
+The first three numbers are the **68-95-99.7 rule**. It holds for every normal curve, whatever its mean and width. Remember it and you can judge a z-score in your head: 1 is normal, 2 is rare, 3 is very rare.
+
+### Check it with random cups
+
+```{.python filename="simulate.py"}
+rng = np.random.default_rng(0)
+cups = rng.normal(250, 10, size=100_000)
+print("average:", round(cups.mean(), 1), " std:", round(cups.std(), 1))
+print("between 240 and 260:", round(np.mean((cups > 240) & (cups < 260)), 3))
+print("more than 265:", round(np.mean(cups > 265), 3))
+```
+
+```{.text filename="Output"}
+average: 250.0  std: 10.0
+between 240 and 260: 0.684
+more than 265: 0.066
+```
+
+The counted shares match the areas.
+
+## Common mistakes
+
+- **Reading the density as a chance.** A density can be larger than 1. With $\sigma = 0.1$ the top of the bell is at 3.99. Only areas are chances.
+- **Mixing up variance and standard deviation.** $\mathcal{N}(\mu, \sigma^2)$ on paper gives the variance, but `rng.normal(mu, sigma)` wants the standard deviation. For $\mathcal{N}(250, 100)$ write `rng.normal(250, 10)`.
+- **Assuming everything is normal.** Salaries, waiting times and file sizes are not: they have a long tail on one side. You can still compute a z-score, but the 68-95-99.7 rule does not hold there.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Who did better?](https://www.deep-ml.com/intuition/who-did-better)
+- [Normal Distribution PDF Calculator](https://www.deep-ml.com/problems/80)
+- [Common Distributions II: Normal, Poisson, Exponential](https://www.deep-ml.com/math-problems/22)
+
+## Sources
+
+- [Lecture 8: Continuous Random Variables](https://www.youtube.com/watch?v=mHfn_7ym6to), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, chapter 3

@@ -1,0 +1,214 @@
+---
+title: "Reinforcement Learning for LLMs: PPO and GRPO"
+subtitle: "LLMs · Lecture 16"
+lecture: 16
+route: 470
+date: "2026-12-24"
+description: "Let a model try several answers, check them, and make the good ones more likely in small, safe steps."
+categories: ["LLMs", Reinforcement learning, GRPO]
+---
+
+{{< video https://www.youtube.com/watch?v=XeUB4h1OO1g title="Luis Serrano Academy: GRPO, Group Relative Policy Optimization" >}}
+
+Full lecture: [CS336 Lecture 16 on YouTube](https://www.youtube.com/watch?v=46f2QTDB08Q) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
+
+**After this page you can** turn rewards into advantages, write the clipped PPO loss, and train a toy model with GRPO.
+
+**Read first:** [Policy gradients](../rl/lecture07-policy-gradient.qmd) and [SFT, rewards and DPO](lecture15-sft-preference-alignment.qmd).
+
+## The idea
+
+Ask a model: what is 17 + 25? Let it answer four times: 42, 41, 42, 32. Nobody has to write a perfect answer or compare two of them. A small program can check the result: 1 point if it is 42, else 0. This is a **verifiable reward**.
+
+Now make the good answers more likely and the bad ones less likely. Two problems come up:
+
+- **How good is 1 point?** If all four answers are right, the question was easy and there is nothing to learn. So we grade on a curve: compare each answer with the average of its group. The result is the **advantage**.
+- **How big is one step?** We have only four samples. If the model changes too much because of them, it can forget other things. So we stop the push when the chance of an answer has changed by about 20%. This is **clipping**.
+
+**PPO** (proximal policy optimization) introduced the clipping. It needs a second network that guesses the usual reward. **GRPO** (group relative policy optimization) keeps the clipping and uses the group average instead.
+
+In reinforcement learning, the model that chooses is called the **policy**, written $\pi$.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Advantage: better or worse than the group?
+
+$$\begin{gathered}
+A_i = \frac{r_i - \mu}{s + \epsilon_0} \\[0.6em]
+\mu = \frac{1}{G} \sum_{i=1}^{G} r_i
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $r_i$ | Reward of answer $i$ |
+| $G$ | Group size: how many answers to the same question |
+| $\mu$, $s$ | Mean and standard deviation of the rewards in the group. Here $s$ divides by $G$ |
+| $\epsilon_0$ | A tiny number, so we never divide by 0 |
+
+:::
+
+::: {.formula-part}
+
+### Ratio: how much did the model change?
+
+$$\rho_i = \frac{\pi_\theta(a_i)}{\pi_{\text{old}}(a_i)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a_i$ | Answer $i$ |
+| $\pi_{\text{old}}$ | The model that wrote the answers; fixed |
+| $\pi_\theta$ | The model that we are changing now |
+| $\rho_i$ | 1: no change. 1.5: the answer is now 50% more likely |
+
+:::
+
+::: {.formula-part}
+
+### Clipped objective (make it large)
+
+$$\begin{gathered}
+J(\theta) = \frac{1}{G} \sum_{i=1}^{G} \min\big(\rho_i A_i, \; \rho_i^{\text{clip}} A_i\big) \\[0.6em]
+\rho_i^{\text{clip}} = \text{clip}(\rho_i, \, 1 - \epsilon, \, 1 + \epsilon)
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\rho_i^{\text{clip}}$ | The ratio, pushed back into the range, for example 0.8 to 1.2 |
+| $\epsilon$ | Size of the allowed change, often 0.2 |
+| $\min$ | Take the lower value, so a big change brings no extra gain |
+
+A loss is something you make small, so in code the loss is $-J$.
+
+:::
+
+:::
+
+The full GRPO objective has one more part: a penalty (KL divergence) if the model moves too far from a reference model. Our toy leaves it out.
+
+## Worked example
+
+**Advantages.** The rewards of 42, 41, 42, 32 are $(1, 0, 1, 0)$. The mean is 0.5 and the standard deviation is 0.5. So the advantages are $\frac{1 - 0.5}{0.5} = \mathbf{+1}$ and $\frac{0 - 0.5}{0.5} = \mathbf{-1}$.
+
+**Clipping** with $\epsilon = 0.2$:
+
+| Case | $\rho$ | $A$ | $\rho A$ | clipped $\cdot A$ | min |
+|:------------------|----:|----:|-----:|-----:|-----:|
+| Good answer, already 50% more likely | 1.5 | +1 | 1.5 | 1.2 | **1.2** |
+| Bad answer, already half as likely | 0.5 | −1 | −0.5 | −0.8 | **−0.8** |
+| Bad answer that became more likely | 1.5 | −1 | −1.5 | −1.2 | **−1.5** |
+
+In the first two rows the clipped number wins. It does not depend on the model any more, so the slope is 0 and the push stops. In row 3 the model went in the wrong direction. There the full value stays, and the model is pushed back.
+
+The mean of the three is $(1.2 - 0.8 - 1.5) / 3 = \mathbf{-0.367}$.
+
+## Write the code
+
+### The two formulas
+
+```{.python filename="grpo.py"}
+import numpy as np
+
+def advantages(rewards):
+    """Better or worse than the group average?"""
+    return (rewards - rewards.mean()) / (rewards.std() + 1e-8)
+
+def clipped_objective(ratio, A, eps=0.2):
+    """PPO objective: a big change brings no extra gain."""
+    clipped = np.clip(ratio, 1 - eps, 1 + eps)
+    return np.minimum(ratio * A, clipped * A)
+
+print(advantages(np.array([1.0, 0, 1, 0])).round(3))      # 42, 41, 42, 32
+print(advantages(np.array([1.0, 1, 1, 1])).round(3))      # all right
+
+ratio, A = np.array([1.5, 0.5, 1.5]), np.array([1.0, -1, -1])
+values = clipped_objective(ratio, A)
+print(values, values.mean().round(3))
+```
+
+```{.text filename="Output"}
+[ 1. -1.  1. -1.]
+[0. 0. 0. 0.]
+[ 1.2 -0.8 -1.5] -0.367
+```
+
+The numbers match the example. In the second line all rewards are 1, so every advantage is 0: nothing to learn.
+
+### Train a one-token model
+
+Our toy model can give five answers, each with one score. At the start all five are equally likely. One round has three steps:
+
+1. The current model writes 8 answers. We save its chances as `p_old`.
+2. We check the answers and calculate the advantages.
+3. We take 4 small steps on the clipped objective, all with the same 8 answers.
+
+For a softmax model, raising the score of answer $j$ changes $\rho_i$ by $\rho_i \, (\mathbb{1}\{a_i = j\} - p_j)$. That gives the slope below. Clipped answers get no push.
+
+```{.python filename="train_grpo.py"}
+answers = ["42", "41", "32", "52", "40"]
+is_right = np.array([1.0, 0, 0, 0, 0])                    # the checker: 17 + 25 = 42
+
+def softmax(z):
+    positive = np.exp(z - z.max())
+    return positive / positive.sum()
+
+def slope(theta, p_old, picks, A, eps=0.2):
+    """Slope of the mean clipped objective for every score."""
+    p = softmax(theta)
+    ratio = p[picks] / p_old[picks]
+    active = ratio * A <= np.clip(ratio, 1 - eps, 1 + eps) * A   # not clipped
+    push = active * ratio * A / len(picks)
+    total = np.bincount(picks, weights=push, minlength=len(theta))   # push per answer
+    return total - push.sum() * p
+
+rng = np.random.default_rng(0)
+theta = np.zeros(5)                                       # all answers equally likely
+for round_number in range(41):
+    p_old = softmax(theta)
+    if round_number % 10 == 0:
+        print(round_number, dict(zip(answers, p_old.round(2).tolist())))
+    picks = rng.choice(5, size=8, p=p_old)                # 1. write 8 answers
+    A = advantages(is_right[picks])                       # 2. check and compare
+    for _ in range(4):                                    # 3. a few small steps
+        theta = theta + 0.2 * slope(theta, p_old, picks, A)   # uphill
+```
+
+```{.text filename="Output"}
+0 {'42': 0.2, '41': 0.2, '32': 0.2, '52': 0.2, '40': 0.2}
+10 {'42': 0.88, '41': 0.04, '32': 0.03, '52': 0.02, '40': 0.03}
+20 {'42': 0.95, '41': 0.01, '32': 0.01, '52': 0.01, '40': 0.01}
+30 {'42': 0.98, '41': 0.01, '32': 0.01, '52': 0.0, '40': 0.01}
+40 {'42': 0.99, '41': 0.0, '32': 0.0, '52': 0.0, '40': 0.0}
+```
+
+The model was never told that 42 is the right answer. It only learned which of its own answers got a point. If it never writes 42, it can never learn it: the model must be able to find a good answer sometimes.
+
+A real answer has many tokens. Then the ratio is calculated for each token, and all tokens of one answer share the same advantage.
+
+## Common mistakes
+
+- **Using `max` instead of `min`.** Then a big change is rewarded, and clipping does the opposite of its job. If you write a loss with a minus sign in front, `min` of the gains becomes `max` of the losses.
+- **Letting `p_old` move.** Save it once per round, before the small steps. Otherwise the ratio is always 1 and nothing is ever clipped.
+- **Mixing questions in one group.** The average only makes sense for answers to the same question.
+- **A reward with a hole.** The model learns what the checker accepts, not what you meant. If the checker only looks for the text "42" anywhere, the model may learn to write many numbers.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Grade on a curve](https://www.deep-ml.com/intuition/grade-on-a-curve): the group advantage
+- [PPO Clipped Surrogate Objective](https://www.deep-ml.com/math-problems/53): on paper
+- [Group Relative Advantage for GRPO](https://www.deep-ml.com/problems/224)
+- [PPO Clipped Surrogate Loss with Clip Diagnostics](https://www.deep-ml.com/problems/485)
+- [Implement the GRPO Objective Function](https://www.deep-ml.com/problems/101)
+
+## Sources
+
+- [Lecture 16: Alignment, RL 1](https://www.youtube.com/watch?v=46f2QTDB08Q), Stanford CS336, Spring 2025
+- [Course page with slides](https://cs336.stanford.edu/spring2025/)
+- [GRPO: Group Relative Policy Optimization](https://www.youtube.com/watch?v=XeUB4h1OO1g), Luis Serrano Academy
+- [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347), Schulman and others, 2017
+- [DeepSeekMath](https://arxiv.org/abs/2402.03300), Shao and others, 2024: introduces GRPO

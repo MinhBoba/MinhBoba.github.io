@@ -1,0 +1,206 @@
+---
+title: "Convex Functions: One Valley, No Traps"
+subtitle: "Convex Optimization · Lecture 3"
+lecture: 3
+route: 22
+date: "2026-12-24"
+description: "Why some losses have one lowest point that you always find, and how to test for it."
+categories: ["Convex Optimization", Convexity, Gradient descent]
+---
+
+{{< video https://www.youtube.com/watch?v=kcOodzDGV4c title="Lecture 3, Convex Optimization I (Stanford EE364A)" >}}
+
+**After this page you can** test whether a function is convex, by hand and in code, and say which machine learning losses are safe for gradient descent.
+
+**Read first:** [Derivatives and the downhill step](../calculus/lecture02-derivatives.qmd).
+
+## The idea
+
+Drop a marble into a bowl. It does not matter where you let go: it always rolls to the same lowest point. Now drop it into an egg box. It ends in one of the holes, and which one depends on where you started.
+
+Gradient descent is that marble. It only feels the slope under it, so it cannot see whether a deeper hole exists somewhere else.
+
+Two functions to compare:
+
+- the bowl: $f(x) = x^2$
+- the egg box: $g(x) = x^4 - 3x^2 + x$, which has two valleys
+
+A function with the shape of a bowl is called **convex**. There is a simple test. Pick two points on the curve and pull a string tight between them. For a bowl, the string is **never below** the curve, whichever two points you pick. For the egg box, there is a hill between the valleys, and the hill sticks out above the string.
+
+Why care? If your loss is convex, there are no traps: any valley you find is the lowest one.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The string test
+
+$$f(t\mathbf{x} + (1 - t)\mathbf{y}) \le t f(\mathbf{x}) + (1 - t) f(\mathbf{y})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}, \mathbf{y}$ | Any two inputs |
+| $t$ | Any number from 0 to 1: where you are between them |
+| left side | Height of the **curve** at that point |
+| right side | Height of the **string** at that point |
+
+:::
+
+::: {.formula-part}
+
+### The curvature test
+
+$$f''(x) \ge 0 \qquad \text{or} \qquad \text{all eigenvalues of } \nabla^2 f(\mathbf{x}) \ge 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f''(x)$ | Second derivative: how the slope changes; $\ge 0$ means the curve never bends down |
+| $\nabla^2 f(\mathbf{x})$ | Hessian: the table of all second derivatives, for several inputs |
+| eigenvalues | Curvature along the special directions |
+| for every $\mathbf{x}$ | The test must hold everywhere, not at one point |
+
+:::
+
+::: {.formula-part}
+
+### The promise
+
+$$\nabla f(\mathbf{x}^*) = \mathbf{0} \;\Rightarrow\; f(\mathbf{x}^*) \le f(\mathbf{x}) \text{ for all } \mathbf{x}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\nabla f(\mathbf{x}^*) = \mathbf{0}$ | The ground is flat at $\mathbf{x}^*$ |
+| $\Rightarrow$ | True when $f$ is convex |
+| right side | No other point is lower |
+
+:::
+
+:::
+
+## Worked example
+
+**The string test for the bowl.** Take $x = 0$, $y = 4$ and $t = 0.5$, the middle.
+
+- curve: $f(2) = 4$
+- string: $0.5 \cdot f(0) + 0.5 \cdot f(4) = 0 + 8 = 8$
+- $4 \le 8$. This pair passes.
+
+**The string test for the egg box.** Take $x = -1$, $y = 1$ and $t = 0.5$.
+
+- $g(-1) = 1 - 3 - 1 = -3$ and $g(1) = 1 - 3 + 1 = -1$, so the string is at $\frac{-3 - 1}{2} = -2$
+- curve: $g(0) = 0$
+- $0 \le -2$ is **false**. So $g$ is **not convex**. One pair that fails is enough.
+
+**The curvature test.**
+
+- $f''(x) = 2$, always positive. This proves that $f$ **is convex**: the string test can never check all pairs, but this can.
+- $g''(x) = 12x^2 - 6$. At $x = 0$ it is $-6$, so $g$ bends down there.
+
+## Write the code
+
+### The string test
+
+Try many random pairs and count how often the curve is above the string:
+
+```{.python filename="string_test.py"}
+import numpy as np
+
+def bowl(x):
+    return x ** 2
+
+def egg_box(x):
+    return x ** 4 - 3 * x ** 2 + x
+
+def count_failures(f, low, high, tries=10_000):
+    """How often is the curve above the string?"""
+    rng = np.random.default_rng(0)
+    x, y = rng.uniform(low, high, size=(2, tries))
+    t = rng.uniform(0, 1, size=tries)
+    curve = f(t * x + (1 - t) * y)
+    string = t * f(x) + (1 - t) * f(y)
+    return int((curve > string + 1e-9).sum())     # 1e-9: ignore rounding
+
+print("bowl:   ", count_failures(bowl, -3, 3))
+print("egg box:", count_failures(egg_box, -3, 3))
+```
+
+```{.text filename="Output"}
+bowl:    0
+egg box: 2092
+```
+
+One failure proves "not convex". Zero failures is only a good sign, not a proof.
+
+### Drop the marble from several places
+
+```{.python filename="marbles.py"}
+def descend(slope, x, alpha=0.05, steps=500):
+    """Gradient descent from the start x."""
+    for _ in range(steps):
+        x = x - alpha * slope(x)
+    return x
+
+for start in (-2.0, 0.0, 0.5, 2.0):
+    a = descend(lambda x: 2 * x, start)                    # slope of the bowl
+    b = descend(lambda x: 4 * x**3 - 6 * x + 1, start)     # slope of the egg box
+    print(f"start {start:4}: bowl {abs(a):.2f} | egg box {b:.2f}, height {egg_box(b):.2f}")
+```
+
+```{.text filename="Output"}
+start -2.0: bowl 0.00 | egg box -1.30, height -3.51
+start  0.0: bowl 0.00 | egg box -1.30, height -3.51
+start  0.5: bowl 0.00 | egg box 1.13, height -1.07
+start  2.0: bowl 0.00 | egg box 1.13, height -1.07
+```
+
+In the bowl, every start ends at 0. In the egg box, two starts end in the better valley at -1.30, and two are trapped at 1.13. Nothing in the slope warns you.
+
+### Test a real loss
+
+For linear regression, the loss is $J(\mathbf{w}) = \frac{1}{n}\lVert \mathbf{X}\mathbf{w} - \mathbf{y} \rVert_2^2$ and its Hessian is $\frac{2}{n}\mathbf{X}^\top\mathbf{X}$. It does not depend on $\mathbf{w}$, so one check covers everything:
+
+```{.python filename="regression_is_convex.py"}
+X = np.array([[1, 0], [1, 1], [1, 2]])       # ones, week
+hessian = 2 / len(X) * X.T @ X               # (2, 2)
+print(np.linalg.eigvalsh(hessian).round(3))
+```
+
+```{.text filename="Output"}
+[0.558 4.775]
+```
+
+Both are positive, so the loss is a bowl. This is true for every table $\mathbf{X}$: for any direction $\mathbf{v}$, the curvature is $\frac{2}{n}\lVert\mathbf{X}\mathbf{v}\rVert_2^2$, and a squared length is never negative.
+
+### Which losses are bowls?
+
+| Model and loss | Convex in the weights? |
+|:-----------------------------|:-------------------|
+| Linear regression, squared error | Yes |
+| Ridge and lasso regression | Yes |
+| Logistic regression, log loss | Yes |
+| Linear SVM, hinge loss | Yes |
+| K-means | No |
+| Neural network with a hidden layer | No |
+
+Here is why a network fails, with two weights in a row and the loss $(w_1 w_2 - 1)^2$. The weights $(1, 1)$ and $(-1, -1)$ both have loss 0. The point in the middle, $(0, 0)$, has loss 1. The curve is above the string. Networks still train well in practice, but nothing guarantees the best answer, so the start and the learning rate matter.
+
+## Common mistakes
+
+- **Testing one point.** $g''(2) = 42$ is positive, and $g$ is still not convex. The curvature test must hold everywhere.
+- **Thinking that convex means one single best point.** A flat valley floor has many equally good points. This happens in regression with repeated columns.
+- **Forgetting the learning rate.** Even in a bowl, steps that are too big jump out of it.
+- **Mixing up convex and concave.** A hill is concave. To find the top of $f$, minimise $-f$.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Gradient Descent Updates](https://www.deep-ml.com/math-problems/5): steps in a bowl, by hand
+- [Linear Regression Using Gradient Descent](https://www.deep-ml.com/problems/15): a convex loss, so any start works
+
+## Sources
+
+- [Lecture 3, Convex Optimization I](https://see.stanford.edu/Course/EE364A), Stephen Boyd, Stanford EE364A
+- [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/), Boyd and Vandenberghe, chapter 3 (free PDF)

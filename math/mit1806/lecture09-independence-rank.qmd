@@ -1,0 +1,190 @@
+---
+title: "Independence, Basis and Rank"
+subtitle: "Linear Algebra · Lecture 9"
+lecture: 9
+route: 12
+date: "2026-12-24"
+description: "Count how many columns of a table really bring something new."
+categories: ["Linear Algebra", Rank, Regression]
+---
+
+{{< video https://www.youtube.com/watch?v=yjBerM5jWsc title="Lecture 9: Independence, Basis, and Dimension (MIT 18.06)" >}}
+
+**After this page you can** find the columns of a table that repeat old information, compute the rank by hand and in code, and explain why a repeated column breaks a regression.
+
+**Read first:** [Solving linear systems by elimination](lecture02-elimination.qmd). Rank uses the same row steps.
+
+## The idea
+
+Four shops send you their sales (in thousands):
+
+| Shop | Weekday | Weekend | Total |
+|:------|------:|------:|------:|
+| A | 1 | 1 | 2 |
+| B | 2 | 1 | 3 |
+| C | 3 | 0 | 3 |
+| D | 0 | 2 | 2 |
+
+The table has three columns, but only two of them tell you something. If somebody deletes "Total", you can build it again: weekday + weekend. The third column is **dependent** on the others.
+
+Four words describe this:
+
+- **Independent** columns: no column can be built from the others.
+- **Span**: everything you can build by adding and scaling some columns.
+- **Basis**: a set of independent columns that builds all the others. Here: weekday and weekend.
+- **Rank**: how many columns a basis has. Here: 2.
+
+"Built from" means scaled and added, nothing else. Checking whether two columns are equal is not enough: "Total" looks different from both other columns and still brings nothing new.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Independence test
+
+$$\sum_{j=1}^{d} c_j\, \mathbf{a}_j = \mathbf{0} \quad \text{only when every } c_j = 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{a}_j$ | Column $j$ of the table |
+| $c_j$ | A number you choose to scale column $j$ |
+| $\mathbf{0}$ | A column of zeros |
+| only when | If other numbers $c_j$ also give $\mathbf{0}$, the columns are dependent |
+
+:::
+
+::: {.formula-part}
+
+### Rank
+
+$$\operatorname{rank}(\mathbf{A}) = \text{number of pivots} \le \min(n, d)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}$ | Table with $n$ rows and $d$ columns |
+| pivot | A number that is not 0 and clears the numbers below it during elimination |
+| $\min(n, d)$ | The rank is never bigger than the shorter side of the table |
+
+:::
+
+:::
+
+In the shop table, $1 \cdot \text{weekday} + 1 \cdot \text{weekend} - 1 \cdot \text{total} = \mathbf{0}$. The numbers $(1, 1, -1)$ are not all 0, so the columns are dependent.
+
+## Worked example
+
+Find the rank with row steps. The pivot of column 1 is the 1 in the first row.
+
+$$\begin{bmatrix} 1 & 1 & 2 \\ 2 & 1 & 3 \\ 3 & 0 & 3 \\ 0 & 2 & 2 \end{bmatrix}
+\;\to\;
+\begin{bmatrix} 1 & 1 & 2 \\ 0 & -1 & -1 \\ 0 & -3 & -3 \\ 0 & 2 & 2 \end{bmatrix}
+\;\to\;
+\begin{bmatrix} 1 & 1 & 2 \\ 0 & -1 & -1 \\ 0 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix}$$
+
+1. **Column 1:** subtract 2 times row 1 from row 2, and 3 times row 1 from row 3.
+2. **Column 2:** the pivot is $-1$. Subtract 3 times row 2 from row 3, and add 2 times row 2 to row 4.
+3. **Column 3:** only zeros are left below row 2. There is no pivot.
+
+Two pivots, so the **rank is 2**. They stand in columns 1 and 2, so weekday and weekend form a basis.
+
+## Write the code
+
+### Count the pivots
+
+This is elimination again, with one change. When a column has no pivot, skip it and stay on the same row:
+
+```{.python filename="rank.py"}
+import numpy as np
+
+def pivot_columns(A, tol=1e-10):
+    """Return the positions of the independent columns."""
+    M = np.array(A, dtype=float)
+    row, pivots = 0, []
+    for col in range(M.shape[1]):
+        if row == len(M):
+            break                                  # no rows left
+        best = row + np.argmax(np.abs(M[row:, col]))
+        if abs(M[best, col]) < tol:
+            continue                               # nothing new in this column
+        M[[row, best]] = M[[best, row]]            # biggest pivot goes up
+        for i in range(row + 1, len(M)):
+            M[i] = M[i] - M[i, col] / M[row, col] * M[row]
+        pivots.append(col)
+        row += 1
+    return pivots
+
+A = np.array([[1, 1, 2],     # weekday, weekend, total
+              [2, 1, 3],
+              [3, 0, 3],
+              [0, 2, 2]])
+pivots = pivot_columns(A)
+print("pivot columns:", pivots)
+print("rank:", len(pivots), "| NumPy says", np.linalg.matrix_rank(A))
+print(A[:, pivots])          # a basis: take the columns of the ORIGINAL table
+```
+
+```{.text filename="Output"}
+pivot columns: [0, 1]
+rank: 2 | NumPy says 2
+[[1 1]
+ [2 1]
+ [3 0]
+ [0 2]]
+```
+
+### Why a repeated column breaks regression
+
+A regression looks for one weight per column. Suppose profit is 2 × weekday + 3 × weekend. With the total column in the table, very different weights give the same predictions:
+
+```{.python filename="same_predictions.py"}
+w1 = np.array([2, 3, 0])     # does not use the total
+w2 = np.array([0, 1, 2])     # uses the total a lot
+print(A @ w1)
+print(A @ w2)
+print("rank of A^T A:", np.linalg.matrix_rank(A.T @ A), "of 3")
+```
+
+```{.text filename="Output"}
+[5 7 6 6]
+[5 7 6 6]
+rank of A^T A: 2 of 3
+```
+
+Both are perfect, so the data cannot say which weights are right. There are endless other choices too. The matrix $\mathbf{A}^\top \mathbf{A}$, which regression has to invert, has rank 2 of 3, so it has no inverse.
+
+The fix is to keep only the basis columns. Then there is one answer:
+
+```{.python filename="fixed.py"}
+profit = A @ w1
+B = A[:, pivots]                              # (4, 2), independent columns
+w = np.linalg.solve(B.T @ B, B.T @ profit)    # least squares
+print(w.round(3))
+```
+
+```{.text filename="Output"}
+[2. 3.]
+```
+
+The last line is explained in [Projections and least squares](lecture16-projections-least-squares.qmd). Another fix is [ridge regression](../../ml/cs229/lecture08-overfitting-regularization.qmd), which keeps all columns and prefers small weights.
+
+## Common mistakes
+
+- **Taking the basis from the reduced matrix.** The pivots tell you **which** columns to take. Take them from the original table.
+- **Comparing with exact zero.** In floating point, `0.1 + 0.2 - 0.3` is about `5.6e-17`, not 0. Use a small tolerance.
+- **Keeping all dummy columns.** If you turn "red / blue / green" into three 0-or-1 columns and also have a column of ones for the intercept, the three add up to that column. Drop one of them.
+- **Thinking that correlated means dependent.** Two columns that are almost the same still have rank 2. The regression runs, but its weights are unstable.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Inverse and Rank](https://www.deep-ml.com/math-problems/12): by hand
+- [Implement Reduced Row Echelon Form (RREF) Function](https://www.deep-ml.com/problems/48): the row steps behind the pivots
+- [Find the Image of a Matrix Using Row Echelon Form](https://www.deep-ml.com/problems/68): return the basis columns
+
+## Sources
+
+- [Lecture 9: Independence, Basis, and Dimension](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-9-independence-basis-and-dimension/), Gilbert Strang, MIT 18.06
+- [Deep Learning, chapter 2](https://www.deeplearningbook.org/contents/linear_algebra.html), Goodfellow, Bengio and Courville, section 2.4

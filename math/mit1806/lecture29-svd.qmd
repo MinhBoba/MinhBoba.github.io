@@ -1,0 +1,221 @@
+---
+title: "The SVD: Rotate, Stretch, Rotate"
+subtitle: "Linear Algebra · Lecture 29"
+lecture: 29
+route: 201
+date: "2026-12-24"
+description: "Split any matrix into simple pieces, ordered from most to least important."
+categories: ["Linear Algebra", SVD, Compression]
+---
+
+{{< video https://www.youtube.com/watch?v=TX_vooSnhm8 title="Lecture 29: Singular Value Decomposition (MIT 18.06)" >}}
+
+**After this page you can** compute the SVD of a 2 by 2 matrix by hand, rebuild a matrix from its pieces, and compress a picture by keeping only the big ones.
+
+**Read first:** [Eigenvalues and eigenvectors](lecture21-eigenvalues.qmd). The SVD is built from them.
+
+## The idea
+
+You want to send this 5 by 6 picture of the letter H over a slow connection:
+
+```text
+# . . . . #
+# . . . . #
+# # # # # #
+# . . . . #
+# . . . . #
+```
+
+A first try sends all $5 \times 6 = 30$ numbers. But look at the rows. There are only two different ones: a "side" row and a "full" row. It is enough to send those two rows, and for each line which of the two to use. That is less to send, and nothing is lost.
+
+One row pattern together with its amounts per line is called a **rank-1 piece**. The **singular value decomposition** (SVD) finds the best such pieces for **any** matrix, and it sorts them: the first piece explains the most, the last one the least. Keep the big pieces, drop the small ones, and you have a compressed copy.
+
+There is also a picture for it. Every matrix, whatever it does, works in three moves: **rotate, stretch along the axes, rotate again**. (A rotation may include a mirror flip.) The stretch factors are the sizes of the pieces.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Three moves
+
+$$\mathbf{A} = \mathbf{U} \boldsymbol{\Sigma} \mathbf{V}^\top$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{V}^\top$ | First rotation; its rows $\mathbf{v}_i^\top$ are the row patterns |
+| $\boldsymbol{\Sigma}$ | Diagonal matrix with the stretch factors $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$, the **singular values** |
+| $\mathbf{U}$ | Second rotation; its columns $\mathbf{u}_i$ say how much each row uses a pattern |
+
+:::
+
+::: {.formula-part}
+
+### A sum of pieces
+
+$$\mathbf{A} = \sum_{i=1}^{r} \sigma_i\, \mathbf{u}_i \mathbf{v}_i^\top$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{u}_i \mathbf{v}_i^\top$ | One rank-1 piece: every row is a multiple of $\mathbf{v}_i$ |
+| $\sigma_i$ | Size of that piece |
+| $r$ | The rank: how many $\sigma_i$ are not 0 |
+
+:::
+
+::: {.formula-part}
+
+### Where the pieces come from
+
+$$\mathbf{A}^\top\mathbf{A}\, \mathbf{v}_i = \sigma_i^2\, \mathbf{v}_i, \qquad \mathbf{u}_i = \frac{\mathbf{A}\mathbf{v}_i}{\sigma_i}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}^\top\mathbf{A}$ | A square, symmetric matrix |
+| $\mathbf{v}_i$ | Its eigenvectors, with length 1 |
+| $\sigma_i^2$ | Its eigenvalues; take the square root to get $\sigma_i$ |
+| $\mathbf{u}_i$ | Where $\mathbf{A}$ sends $\mathbf{v}_i$, scaled to length 1 (only for $\sigma_i > 0$) |
+
+:::
+
+:::
+
+## Worked example
+
+Take a small matrix.
+
+$$\mathbf{A} = \begin{bmatrix} 3 & 0 \\ 4 & 5 \end{bmatrix}, \qquad \mathbf{A}^\top\mathbf{A} = \begin{bmatrix} 25 & 20 \\ 20 & 25 \end{bmatrix}$$
+
+**1. Eigenvalues of $\mathbf{A}^\top\mathbf{A}$.** The trace is 50 and the determinant is $625 - 400 = 225$. So $\lambda = \frac{50 \pm \sqrt{2500 - 900}}{2} = \frac{50 \pm 40}{2}$, which is 45 and 5.
+
+**2. Singular values.** $\sigma_1 = \sqrt{45} = \mathbf{6.708}$ and $\sigma_2 = \sqrt{5} = \mathbf{2.236}$.
+
+**3. The patterns $\mathbf{v}$.** The eigenvectors point along $(1, 1)$ and $(1, -1)$. Divide by their length $\sqrt{2}$: $\mathbf{v}_1 = (0.707, 0.707)$ and $\mathbf{v}_2 = (0.707, -0.707)$.
+
+**4. The amounts $\mathbf{u}$.**
+
+- $\mathbf{A}\mathbf{v}_1 = (2.121, 6.364)$. Divide by 6.708: $\mathbf{u}_1 = (0.316, 0.949)$.
+- $\mathbf{A}\mathbf{v}_2 = (2.121, -0.707)$. Divide by 2.236: $\mathbf{u}_2 = (0.949, -0.316)$.
+
+**5. Add the pieces.**
+
+$$\sigma_1 \mathbf{u}_1 \mathbf{v}_1^\top + \sigma_2 \mathbf{u}_2 \mathbf{v}_2^\top = \begin{bmatrix} 1.5 & 1.5 \\ 4.5 & 4.5 \end{bmatrix} + \begin{bmatrix} 1.5 & -1.5 \\ -0.5 & 0.5 \end{bmatrix} = \begin{bmatrix} \mathbf{3} & \mathbf{0} \\ \mathbf{4} & \mathbf{5} \end{bmatrix}$$
+
+In the first piece, both rows are multiples of $(1, 1)$. It is a rough copy of $\mathbf{A}$. The second, smaller piece repairs it.
+
+## Write the code
+
+### From eigenvectors to the SVD
+
+```{.python filename="svd_from_eig.py"}
+import numpy as np
+
+def svd_from_eig(A):
+    """SVD of a matrix with independent columns, through A^T A."""
+    values, V = np.linalg.eigh(A.T @ A)      # eigh: for symmetric matrices
+    order = np.argsort(values)[::-1]         # biggest first
+    values, V = values[order], V[:, order]
+    V = V * np.where(V[0] < 0, -1, 1)        # signs are free: make the first row positive
+    sigma = np.sqrt(values)
+    U = A @ V / sigma                        # column i divided by sigma_i
+    return U, sigma, V.T
+
+A = np.array([[3, 0], [4, 5]])
+U, sigma, Vt = svd_from_eig(A)
+print(sigma.round(3))
+print(Vt.round(3))
+print(U.round(3))
+```
+
+```{.text filename="Output"}
+[6.708 2.236]
+[[ 0.707  0.707]
+ [ 0.707 -0.707]]
+[[ 0.316  0.949]
+ [ 0.949 -0.316]]
+```
+
+### Rebuild it, piece by piece
+
+```{.python filename="pieces.py"}
+def rebuild(U, sigma, Vt, k):
+    """Add the k biggest pieces."""
+    return sum(sigma[i] * np.outer(U[:, i], Vt[i]) for i in range(k))
+
+print(rebuild(U, sigma, Vt, 1).round(3))    # rough copy
+print(rebuild(U, sigma, Vt, 2).round(3))    # exact
+```
+
+```{.text filename="Output"}
+[[1.5 1.5]
+ [4.5 4.5]]
+[[3. 0.]
+ [4. 5.]]
+```
+
+### Compress the picture
+
+For real work use `np.linalg.svd`. It is more exact, and it also handles repeated columns. Let us send the letter H:
+
+```{.python filename="compress.py"}
+H = np.array([[1, 0, 0, 0, 0, 1],
+              [1, 0, 0, 0, 0, 1],
+              [1, 1, 1, 1, 1, 1],
+              [1, 0, 0, 0, 0, 1],
+              [1, 0, 0, 0, 0, 1]])
+
+U, sigma, Vt = np.linalg.svd(H, full_matrices=False)
+print("sizes:", sigma.round(2))
+
+def show(picture):
+    for row in picture:
+        print(" ".join("#" if x > 0.5 else "." for x in row))
+
+for k in (1, 2):
+    copy = rebuild(U, sigma, Vt, k)
+    n, m = H.shape
+    print(f"{k} piece(s): {k * (n + m + 1)} numbers, error {np.linalg.norm(H - copy):.2f}")
+    show(copy)
+```
+
+```{.text filename="Output"}
+sizes: [3.34 1.7  0.   0.   0.  ]
+1 piece(s): 12 numbers, error 1.70
+# . . . . #
+# . . . . #
+# . . . . #
+# . . . . #
+# . . . . #
+2 piece(s): 24 numbers, error 0.00
+# . . . . #
+# . . . . #
+# # # # # #
+# . . . . #
+# . . . . #
+```
+
+Only two singular values are not 0, because the picture has two different rows. Two pieces give a perfect copy with 24 numbers instead of 30. Notice the error with one piece, 1.70: it equals the singular value that was dropped. (If you drop several, square them, add them and take the root.)
+
+The gain is bigger for big pictures. One piece of a 1000 by 1000 picture needs 2001 numbers, so 50 pieces need about 100,000 instead of 1,000,000. A photo has many small singular values, so you drop some detail but keep most of the picture.
+
+## Common mistakes
+
+- **Transposing again.** `np.linalg.svd` returns $\mathbf{V}^\top$, not $\mathbf{V}$. The patterns are its **rows**: `Vt[i]`.
+- **Forgetting the square root.** The eigenvalues of $\mathbf{A}^\top\mathbf{A}$ are $\sigma_i^2$, not $\sigma_i$.
+- **Worrying about signs.** You can change the sign of $\mathbf{u}_i$ and $\mathbf{v}_i$ together and the piece stays the same. Compare the rebuilt matrices, not the vectors.
+- **Expecting every matrix to compress.** If all singular values are about equal, as in random noise, dropping some of them loses a lot.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Eigendecomposition and SVD](https://www.deep-ml.com/math-problems/16): by hand
+- [SVD of a 2x2 Matrix using eigen values & vectors](https://www.deep-ml.com/problems/28): the first function of this page
+- [Singular Value Decomposition (SVD)](https://www.deep-ml.com/problems/12)
+
+## Sources
+
+- [Lecture 29: Singular Value Decomposition](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-29-singular-value-decomposition/), Gilbert Strang, MIT 18.06
+- [Lecture 31: Change of Basis; Image Compression](https://www.youtube.com/watch?v=0h43aV4aH7I), Gilbert Strang
+- [Deep Learning, chapter 2](https://www.deeplearningbook.org/contents/linear_algebra.html), Goodfellow, Bengio and Courville, section 2.8

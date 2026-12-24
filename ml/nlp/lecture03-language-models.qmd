@@ -1,0 +1,212 @@
+---
+title: "Your First Language Model: Bigrams and Perplexity"
+subtitle: "NLP · Lecture 3"
+lecture: 3
+route: 400
+date: "2026-12-24"
+description: "Count which word follows which, use the counts to write new text, and measure how surprised the model is."
+categories: ["NLP", Language models, Perplexity]
+---
+
+{{< video https://www.youtube.com/watch?v=111E7iaRgY4 title="CMU Advanced NLP Fall 2024 (3): Language and Sequence Modeling" >}}
+
+**After this page you can** build a model that guesses the next word, let it write sentences, and score it with perplexity.
+
+**Read first:** [Conditional probability](../../math/mit6041/lecture02-conditioning-bayes.qmd) and [cross-entropy](../../math/information-theory/lecture02-kl-mutual-information.qmd).
+
+## The idea
+
+Your phone guesses the next word while you type. After "good" it may show "morning". How does it know? A simple way: look at a lot of old text and count what came after "good".
+
+A **language model** gives a chance to every possible next word. A **bigram model** is the smallest useful one: it looks only at the current word. (A bigram is a pair of neighbouring words.)
+
+Our whole training text is four sentences:
+
+1. the cat sat
+2. the cat ran
+3. the dog sat
+4. a cat sat
+
+After "the" we saw "cat" two times and "dog" one time. So after "the", the chance of "cat" is 2/3. That is the whole model.
+
+We also need to know how sentences begin and end. Put a dot at both sides: `. the cat sat .` The words after a dot are the first words of a sentence.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Chance of the next word, with smoothing
+
+$$P(b \mid a) = \frac{C(a, b) + k}{\sum_{c} C(a, c) + k V}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a$, $b$ | The current word and a possible next word |
+| $C(a, b)$ | How often $b$ came directly after $a$ |
+| $\sum_c C(a, c)$ | How often $a$ was followed by any word |
+| $k$ | Small extra count for every pair. 0: no smoothing. 1: "add-one" |
+| $V$ | Number of different words, with the dot |
+
+:::
+
+::: {.formula-part}
+
+### Perplexity
+
+$$\text{PP} = \exp\left(-\frac{1}{N} \sum_{i=1}^{N} \log P(w_i \mid w_{i-1})\right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $w_i$ | Word number $i$ of the test text; $w_0$ is the first dot |
+| $N$ | How many words the model had to guess |
+| $-\log P$ | Surprise: small if the model expected the word |
+| PP | The model is as unsure as if it chose between PP equally likely words. Lower is better, 1 is perfect |
+
+The part inside $\exp$ is the average cross-entropy.
+
+:::
+
+:::
+
+## Worked example
+
+The different words are `.`, a, cat, dog, ran, sat, the. So $V = 7$.
+
+**Test 1: "the dog sat".** The model guesses 4 times (three words and the last dot), without smoothing:
+
+| Step | Seen in the training text | Chance |
+|:------|:------------|------:|
+| `.` → the | 3 of 4 sentences start with "the" | 3/4 |
+| the → dog | 1 of 3 | 1/3 |
+| dog → sat | 1 of 1 | 1 |
+| sat → `.` | 3 of 3 | 1 |
+
+The chance of the whole sentence is $\frac{3}{4} \cdot \frac{1}{3} \cdot 1 \cdot 1 = \frac{1}{4}$. The perplexity is $\left(\frac{1}{4}\right)^{-1/4} = \mathbf{1.414}$. This is the same formula: an average of logs, then $\exp$, is a root of the product.
+
+**Test 2: "the dog ran".** A normal sentence, but we never saw "dog ran". The chance is 0, and the perplexity is infinite. One unseen pair breaks everything.
+
+**Smoothing** with $k = 1$ gives every pair one extra count. Now $P(\text{ran} \mid \text{dog}) = \frac{0 + 1}{1 + 7} = \frac{1}{8}$, and the perplexity of test 2 is $\left(\frac{4}{11} \cdot \frac{2}{10} \cdot \frac{1}{8} \cdot \frac{2}{8}\right)^{-1/4} = \mathbf{4.58}$.
+
+## Write the code
+
+### Count the pairs
+
+```{.python filename="bigram.py"}
+import numpy as np
+
+sentences = ["the cat sat", "the cat ran", "the dog sat", "a cat sat"]
+
+def with_dots(sentence):
+    """Add the start and end mark."""
+    return ["."] + sentence.split() + ["."]
+
+vocab = sorted({w for s in sentences for w in with_dots(s)})
+index = {w: i for i, w in enumerate(vocab)}
+
+C = np.zeros((len(vocab), len(vocab)))        # C[a, b]: b came after a
+for s in sentences:
+    words = with_dots(s)
+    for a, b in zip(words, words[1:]):        # neighbours
+        C[index[a], index[b]] += 1
+
+print(vocab)
+print(C.astype(int))
+```
+
+```{.text filename="Output"}
+['.', 'a', 'cat', 'dog', 'ran', 'sat', 'the']
+[[0 1 0 0 0 0 3]
+ [0 0 1 0 0 0 0]
+ [0 0 0 0 1 2 0]
+ [0 0 0 0 0 1 0]
+ [1 0 0 0 0 0 0]
+ [3 0 0 0 0 0 0]
+ [0 0 2 1 0 0 0]]
+```
+
+Read the last row: after "the" came "cat" 2 times and "dog" 1 time.
+
+### Counts to chances, chances to perplexity
+
+```{.python filename="perplexity.py"}
+def chances(C, k=0.0):
+    """Counts -> chances. Every row adds up to 1."""
+    return (C + k) / (C.sum(axis=1, keepdims=True) + k * C.shape[1])
+
+def perplexity(P, sentence):
+    """How confused is the model by this sentence?"""
+    words = with_dots(sentence)
+    p = np.array([P[index[a], index[b]] for a, b in zip(words, words[1:])])
+    with np.errstate(divide="ignore"):        # log(0) is allowed: -inf
+        return np.exp(-np.log(p).mean())
+
+print(chances(C)[index["the"]].round(3))
+for k in [0, 1, 0.1]:
+    P = chances(C, k)
+    print(k, perplexity(P, "the dog sat").round(3), perplexity(P, "the dog ran").round(3))
+```
+
+```{.text filename="Output"}
+[0.    0.    0.667 0.333 0.    0.    0.   ]
+0 1.414 inf
+1 3.424 4.58
+0.1 1.751 3.402
+```
+
+The numbers match the worked example. Smoothing has a price: the sentence that the model knew got worse, because chances moved to pairs that never happened. A smaller $k$ costs less here. In practice you try several values on a separate validation text and keep the best one.
+
+### Let it write
+
+Start at the dot, draw the next word using the chances, and repeat until the next dot.
+
+```{.python filename="generate.py"}
+def generate(P, rng, max_words=20):
+    """Write one sentence, word by word."""
+    word, sentence = ".", []
+    for _ in range(max_words):
+        word = str(rng.choice(vocab, p=P[index[word]]))
+        if word == ".":
+            break
+        sentence.append(word)
+    return " ".join(sentence)
+
+rng = np.random.default_rng(1)
+P = chances(C)                                # no smoothing
+for _ in range(6):
+    print(generate(P, rng))
+```
+
+```{.text filename="Output"}
+the dog sat
+the cat sat
+the cat sat
+the dog sat
+a cat ran
+the cat sat
+```
+
+Look at line 5: "a cat ran" is not in the training text. The model joined known pairs in a new way. But it cannot plan, because it forgets everything before the current word. Large language models do the same job (guess the next word, draw, repeat), but they look back at thousands of words.
+
+## Common mistakes
+
+- **Dividing by the wrong total.** Divide by the row sum: how often the **first** word was followed by something. Check that every row adds up to 1.
+- **Multiplying many chances.** For a long text the product becomes 0 on a computer. Add logs instead, as `perplexity` does.
+- **Testing on the training text.** The model has seen those pairs, so the score looks too good. Keep some text apart.
+- **Comparing perplexities of models with different word lists.** A model that cuts text into other pieces plays a different game. Compare only when the pieces are the same.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How confused is the model?](https://www.deep-ml.com/intuition/how-confused): the idea of perplexity
+- [Never say never](https://www.deep-ml.com/intuition/never-say-never): why smoothing is needed
+- [Build Bigram Count Matrix from Words](https://www.deep-ml.com/problems/983)
+- [Calculate Perplexity for Language Models](https://www.deep-ml.com/problems/320)
+- [Perplexity as Exponentiated Cross-Entropy](https://www.deep-ml.com/math-problems/164): the link on paper
+
+## Sources
+
+- [Lecture 3: Language and Sequence Modeling](https://www.youtube.com/watch?v=111E7iaRgY4), CMU 11-711 Advanced NLP, Fall 2024
+- [Speech and Language Processing, chapter 3](https://web.stanford.edu/~jurafsky/slp3/3.pdf), Jurafsky and Martin: n-grams, smoothing and perplexity

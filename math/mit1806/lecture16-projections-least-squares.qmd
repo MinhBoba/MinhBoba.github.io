@@ -1,0 +1,215 @@
+---
+title: "Projections and Least Squares"
+subtitle: "Linear Algebra · Lecture 16"
+lecture: 16
+route: 20
+date: "2026-12-24"
+description: "When no exact answer exists, find the closest one: the shadow, and the line of best fit."
+categories: ["Linear Algebra", Projections, Regression]
+---
+
+{{< video https://www.youtube.com/watch?v=osh80YCg_GM title="Lecture 16: Projection Matrices and Least Squares (MIT 18.06)" >}}
+
+**After this page you can** project a vector onto a line, explain why the error stands at a right angle, and fit a line to points with the normal equations.
+
+**Read first:** [Dot products and matrix multiplication](lecture03-matrix-multiplication.qmd) and [Solving linear systems by elimination](lecture02-elimination.qmd).
+
+## The idea
+
+A plant is 1 cm tall in week 0, 2 cm in week 1 and 6 cm in week 2. You want one straight line, height = start + growth × week, to describe it.
+
+Try to make it exact. Weeks 0 and 1 say: start 1, growth 1. Then week 2 should be 3 cm, but the plant has 6 cm. No line goes through all three points. The system of equations has **no answer**.
+
+So ask a better question: which line comes **closest**?
+
+Think of a stick that leans over the ground, with the sun straight above it. Its shadow is the point on the ground closest to the tip of the stick. The line from the tip down to the shadow meets the ground at a **right angle**. If it leaned to one side, another point would be closer.
+
+Least squares is the same picture. Three heights are three numbers, so you can think of them as one arrow in 3D space:
+
+- the stick is the arrow of real heights (1, 2, 6)
+- the ground is everything that a straight line can produce
+- the shadow is the best prediction
+- the line from the shadow to the tip is the error
+
+The error must be at a right angle to the ground. That one sentence gives the formula.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Shadow on a line
+
+$$\mathbf{p} = \frac{\mathbf{a}^\top \mathbf{b}}{\mathbf{a}^\top \mathbf{a}}\, \mathbf{a}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{b}$ | The stick: the vector you want to get close to |
+| $\mathbf{a}$ | Direction of the line |
+| $\mathbf{a}^\top \mathbf{b}$ | Dot product: how much $\mathbf{b}$ goes along $\mathbf{a}$ |
+| $\mathbf{a}^\top \mathbf{a}$ | Squared length of $\mathbf{a}$, so the length of $\mathbf{a}$ does not matter |
+| $\mathbf{p}$ | The shadow: the closest point on the line |
+
+:::
+
+::: {.formula-part}
+
+### The error is at a right angle
+
+$$\mathbf{X}^\top (\mathbf{y} - \mathbf{X}\mathbf{w}) = \mathbf{0}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}$ | One row per point, one column per feature; a column of ones for the start |
+| $\mathbf{w}$ | The weights: start and growth |
+| $\mathbf{X}\mathbf{w}$ | The predictions |
+| $\mathbf{y} - \mathbf{X}\mathbf{w}$ | The errors |
+| $= \mathbf{0}$ | Dot product 0 with every column: a right angle to each of them |
+
+:::
+
+::: {.formula-part}
+
+### Normal equations
+
+$$\mathbf{X}^\top \mathbf{X}\, \mathbf{w} = \mathbf{X}^\top \mathbf{y}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}^\top \mathbf{X}$ | A small square matrix: features by features |
+| $\mathbf{X}^\top \mathbf{y}$ | How much each feature goes along the target |
+| $\mathbf{w}$ | The weights with the smallest sum of squared errors |
+
+:::
+
+:::
+
+The third formula is the second one with the brackets multiplied out.
+
+## Worked example
+
+**The shadow.** Take $\mathbf{b} = (3, 4)$ and the direction $\mathbf{a} = (2, 1)$.
+
+- $\mathbf{a}^\top \mathbf{b} = 2 \cdot 3 + 1 \cdot 4 = 10$ and $\mathbf{a}^\top \mathbf{a} = 4 + 1 = 5$
+- $\mathbf{p} = \frac{10}{5}\,(2, 1) = \mathbf{(4, 2)}$
+- error: $(3, 4) - (4, 2) = (-1, 2)$. Right angle? $(-1) \cdot 2 + 2 \cdot 1 = 0$. Yes.
+
+**The plant.** Write the table. The first column is all ones, because the start is added to every prediction.
+
+$$\mathbf{X} = \begin{bmatrix} 1 & 0 \\ 1 & 1 \\ 1 & 2 \end{bmatrix}, \quad \mathbf{y} = \begin{bmatrix} 1 \\ 2 \\ 6 \end{bmatrix}, \quad \mathbf{X}^\top \mathbf{X} = \begin{bmatrix} 3 & 3 \\ 3 & 5 \end{bmatrix}, \quad \mathbf{X}^\top \mathbf{y} = \begin{bmatrix} 9 \\ 14 \end{bmatrix}$$
+
+This is a system with two unknowns:
+
+- $3 \cdot \text{start} + 3 \cdot \text{growth} = 9$
+- $3 \cdot \text{start} + 5 \cdot \text{growth} = 14$
+
+Subtract the first from the second: $2 \cdot \text{growth} = 5$, so growth $= \mathbf{2.5}$ and start $= 3 - 2.5 = \mathbf{0.5}$.
+
+| Week | Real | Predicted | Error |
+|------:|------:|------:|------:|
+| 0 | 1 | 0.5 | 0.5 |
+| 1 | 2 | 3.0 | -1.0 |
+| 2 | 6 | 5.5 | 0.5 |
+
+Check the right angles. With the column of ones: $0.5 - 1 + 0.5 = 0$. With the weeks: $0 \cdot 0.5 + 1 \cdot (-1) + 2 \cdot 0.5 = 0$. Both are 0, so no other line does better.
+
+## Write the code
+
+### The shadow
+
+```{.python filename="project.py"}
+import numpy as np
+
+def project(b, a):
+    """Closest point to b on the line through a."""
+    return (a @ b) / (a @ a) * a
+
+b = np.array([3, 4])
+a = np.array([2, 1])
+p = project(b, a)
+error = b - p
+print(p, error, error @ a)        # shadow, error, right angle?
+```
+
+```{.text filename="Output"}
+[4. 2.] [-1.  2.] 0.0
+```
+
+### The line of best fit
+
+```{.python filename="fit_line.py"}
+def fit(X, y):
+    """Solve X^T X w = X^T y. X: (n, d), y: (n,)."""
+    return np.linalg.solve(X.T @ X, X.T @ y)
+
+week = np.array([0, 1, 2])
+height = np.array([1, 2, 6])
+X = np.column_stack([np.ones(3), week])    # ones for the start
+w = fit(X, height)
+errors = height - X @ w
+
+print("start, growth:", w.round(3))
+print("errors:", errors.round(3))
+print("squared error:", round(errors @ errors, 3))
+```
+
+```{.text filename="Output"}
+start, growth: [0.5 2.5]
+errors: [ 0.5 -1.   0.5]
+squared error: 1.5
+```
+
+### Is it really the best?
+
+Move the line a little in many random directions. If the formula is right, the squared error never goes down:
+
+```{.python filename="is_it_best.py"}
+rng = np.random.default_rng(0)
+
+def squared_error(w):
+    e = height - X @ w
+    return e @ e
+
+better = 0
+for _ in range(1000):
+    other = w + 0.1 * rng.normal(size=2)      # a line close to ours
+    if squared_error(other) < squared_error(w):
+        better += 1
+print("better lines found:", better)
+```
+
+```{.text filename="Output"}
+better lines found: 0
+```
+
+For real data, use `np.linalg.lstsq`. It finds the same answer without building $\mathbf{X}^\top\mathbf{X}$, which loses fewer digits, and it still works when columns repeat each other:
+
+```{.python filename="lstsq.py"}
+w_safe, *_ = np.linalg.lstsq(X, height, rcond=None)
+print(w_safe.round(3))
+```
+
+```{.text filename="Output"}
+[0.5 2.5]
+```
+
+## Common mistakes
+
+- **Forgetting the column of ones.** Without it, the line must go through (0, 0).
+- **Multiplying by the inverse.** `np.linalg.inv(X.T @ X) @ X.T @ y` copies the textbook formula, but `solve` is faster and more exact.
+- **Repeated columns.** Then $\mathbf{X}^\top\mathbf{X}$ has no inverse. See [independence and rank](lecture09-independence-rank.qmd).
+- **Forgetting that errors are squared.** One point that is far away pulls the line strongly. Look at the points before you trust the fit.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The shadow](https://www.deep-ml.com/intuition/the-shadow): find the closest point yourself
+- [Implement Orthogonal Projection of a Vector onto a Line](https://www.deep-ml.com/problems/66)
+- [Linear Regression Using Normal Equation](https://www.deep-ml.com/problems/14): the plant example for any table
+
+## Sources
+
+- [Lecture 16: Projection Matrices and Least Squares](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-16-projection-matrices-and-least-squares/), Gilbert Strang, MIT 18.06
+- [Lecture 15: Projections onto Subspaces](https://www.youtube.com/watch?v=Y_Ac6KiQ1t0), Gilbert Strang: where the shadow formula comes from

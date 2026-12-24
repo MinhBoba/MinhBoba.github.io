@@ -1,0 +1,214 @@
+---
+title: "Neurons and Activation Functions"
+subtitle: "Deep Learning Theory · Section 6.3"
+lecture: 6.3
+route: 240
+date: "2026-12-24"
+description: "A neuron adds up its inputs and bends the result; the bend is what makes deep networks useful."
+categories: ["Deep Learning Theory", Neural networks, Activation functions]
+---
+
+{{< video https://www.youtube.com/watch?v=aircAruvnKk title="3Blue1Brown: But what is a neural network?" >}}
+
+These notes follow sections 6.1 and 6.3 of the Deep Learning book. The book has no lecture of its own, so the video is a companion from 3Blue1Brown.
+
+**After this page you can** compute a neuron by hand, explain why a network needs a bend, and write the forward pass of a two-layer network.
+
+**Read first:** [Logistic regression](../cs229/lecture03-logistic-regression.qmd) and [Matrix multiplication](../../math/mit1806/lecture03-matrix-multiplication.qmd).
+
+## The idea
+
+A staircase has one lamp and two switches, one at the bottom and one at the top. The lamp is on when **exactly one** switch is up.
+
+| Switch 1 | Switch 2 | Lamp |
+|:---:|:---:|:---:|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+Can a single straight-line score do this, positive for "on" and negative for "off"? Look at the point in the middle, (0.5, 0.5):
+
+- It lies halfway between the two "on" points. A straight-line score there is the average of two positive numbers, so it is **positive**.
+- It also lies halfway between the two "off" points. So the score there must be **negative**.
+
+Both cannot be true. One straight line cannot run this lamp. This small puzzle is called XOR.
+
+Would two layers of straight-line scores help? No. A straight line of a straight line is again a straight line.
+
+The fix is a small bend after each score, called the **activation function**. The most common one, **ReLU**, keeps positive numbers and turns negative numbers into 0. A **neuron** is a weighted sum, plus a bias, followed by such a bend. Two of them are enough for the lamp.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### One neuron
+
+$$h = g(z), \qquad z = \sum_{j=1}^{d} w_j x_j + b$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_j$ | Input $j$ |
+| $w_j$ | Weight: how much input $j$ counts, and in which direction |
+| $b$ | Bias: moves the point where the neuron switches on |
+| $g$ | Activation function, the bend |
+| $h$ | Output of the neuron |
+
+:::
+
+::: {.formula-part}
+
+### A two-layer network
+
+$$\mathbf{H} = g(\mathbf{X} \mathbf{W}_1 + \mathbf{b}_1), \qquad \hat{\mathbf{y}} = \mathbf{H} \mathbf{w}_2 + b_2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}$ | $n$ examples, one per row: $(n, d)$ |
+| $\mathbf{W}_1$ | One column of weights per hidden neuron: $(d, m)$ |
+| $\mathbf{H}$ | Outputs of the $m$ hidden neurons: $(n, m)$ |
+| $\mathbf{w}_2,\ b_2$ | Weights and bias of the output neuron |
+
+:::
+
+:::
+
+The usual bends:
+
+| Name | $g(z)$ | $g(-2)$ | $g(0)$ | $g(2)$ | Where it is used |
+|:----------|:------------------|---:|---:|---:|:----------------------|
+| Sigmoid | $\dfrac{1}{1 + e^{-z}}$ | 0.119 | 0.5 | 0.881 | Output layer for yes or no |
+| Tanh | $\dfrac{e^{z} - e^{-z}}{e^{z} + e^{-z}}$ | -0.964 | 0 | 0.964 | Recurrent networks |
+| ReLU | $\max(0, z)$ | 0 | 0 | 2 | A good first choice for hidden layers |
+| Leaky ReLU | $z$ if $z > 0$, else $0.01 z$ | -0.02 | 0 | 2 | When too many ReLU neurons stay at 0 |
+| GELU | $z \, \Phi(z)$ | -0.046 | 0 | 1.954 | Many language models |
+
+$\Phi(z)$ is the chance that a standard normal number is below $z$. GELU looks like ReLU with a smooth corner.
+
+## Worked example
+
+Two hidden ReLU neurons run the lamp:
+
+- neuron 1: $h_1 = \max(0,\ x_1 + x_2)$, which counts the switches that are up
+- neuron 2: $h_2 = \max(0,\ x_1 + x_2 - 1)$, which wakes up only when both are up
+- output: $\hat{y} = h_1 - 2 h_2$
+
+| $x_1$ | $x_2$ | $z_1$ | $z_2$ | $h_1$ | $h_2$ | $\hat{y} = h_1 - 2h_2$ |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 0 | 0 | 0 | -1 | 0 | 0 | **0** |
+| 0 | 1 | 1 | 0 | 1 | 0 | **1** |
+| 1 | 0 | 1 | 0 | 1 | 0 | **1** |
+| 1 | 1 | 2 | 1 | 2 | 1 | **0** |
+
+Exactly the lamp. The bend matters in the first row: without it, $h_2$ would be $-1$ and the output would be 2.
+
+## Write the code
+
+### The activation functions
+
+```{.python filename="activations.py"}
+import math
+import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def relu(z):
+    return np.maximum(0, z)
+
+def leaky_relu(z, slope=0.01):
+    return np.where(z > 0, z, slope * z)
+
+def gelu(z):
+    """z: (n,). z times the chance that a standard normal number is below z."""
+    below = np.array([0.5 * (1 + math.erf(v / math.sqrt(2))) for v in z])
+    return z * below
+
+z = np.array([-2.0, 0.0, 2.0])
+for g in [sigmoid, np.tanh, relu, leaky_relu, gelu]:
+    print(f"{g.__name__:10s}", g(z).round(3))
+```
+
+```{.text filename="Output"}
+sigmoid    [0.119 0.5   0.881]
+tanh       [-0.964  0.     0.964]
+relu       [0. 0. 2.]
+leaky_relu [-0.02  0.    2.  ]
+gelu       [-0.046  0.     1.954]
+```
+
+### The two-layer network
+
+All four switch positions go through at once, one per row:
+
+```{.python filename="lamp.py"}
+def forward(X, W1, b1, w2, b2, g):
+    """X: (n, d) -> hidden (n, m) -> output (n,)."""
+    Z = X @ W1 + b1          # (n, m): one score per example and neuron
+    H = g(Z)                 # bend every score
+    return H @ w2 + b2       # (n,)
+
+X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])
+W1 = np.array([[1, 1],       # weights from switch 1 to neurons 1 and 2
+               [1, 1]])      # weights from switch 2
+b1 = np.array([0, -1])
+w2, b2 = np.array([1, -2]), 0
+
+print("with ReLU:   ", forward(X, W1, b1, w2, b2, relu))
+print("without bend:", forward(X, W1, b1, w2, b2, lambda z: z))
+```
+
+```{.text filename="Output"}
+with ReLU:    [0 1 1 0]
+without bend: [2 1 1 0]
+```
+
+Without the bend, the output is $2 - x_1 - x_2$, a plain straight-line score, and it is wrong in the first row.
+
+### Stacked straight lines are one straight line
+
+Multiply out two layers without a bend: $(\mathbf{X}\mathbf{W}_1 + \mathbf{b}_1)\mathbf{W}_2 + \mathbf{b}_2 = \mathbf{X}(\mathbf{W}_1\mathbf{W}_2) + (\mathbf{b}_1\mathbf{W}_2 + \mathbf{b}_2)$. That is one layer with other numbers. Check it with random weights:
+
+```{.python filename="stacked_lines.py"}
+rng = np.random.default_rng(0)
+X = rng.normal(size=(5, 3))                          # 5 examples, 3 inputs
+W1, b1 = rng.normal(size=(3, 4)), rng.normal(size=4)
+W2, b2 = rng.normal(size=(4, 2)), rng.normal(size=2)
+
+two_layers = (X @ W1 + b1) @ W2 + b2
+one_layer = X @ (W1 @ W2) + (b1 @ W2 + b2)
+print("no bend, same result:", np.allclose(two_layers, one_layer))
+
+bent = relu(X @ W1 + b1) @ W2 + b2
+print("with bend, same result:", np.allclose(bent, one_layer))
+```
+
+```{.text filename="Output"}
+no bend, same result: True
+with bend, same result: False
+```
+
+Here we chose the weights of the lamp by hand. [Backpropagation](lecture06-05-backpropagation.qmd) shows how a network finds them itself.
+
+## Common mistakes
+
+- **No activation between layers.** Ten layers without a bend are worth one layer.
+- **A bend on the output that does not fit the task.** For a price, use no bend. For yes or no, use sigmoid. For one of many classes, use [softmax](lecture06-02-softmax-cross-entropy.qmd).
+- **Sigmoid in every hidden layer of a deep network.** Its slope is at most 0.25, so the training signal shrinks at every layer. ReLU has slope 1 for positive scores.
+- **Dead ReLU neurons.** If a neuron's score is negative for every example, its output and its slope are 0 and it stops learning. A smaller learning rate or leaky ReLU helps.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Stacking straight lines](https://www.deep-ml.com/intuition/stacking-straight-lines): why the bend is needed
+- [Sigmoid Activation Function Understanding](https://www.deep-ml.com/problems/22)
+- [Implement ReLU Activation Function](https://www.deep-ml.com/problems/42)
+- [Single Neuron](https://www.deep-ml.com/problems/24)
+
+## Sources
+
+- [Deep Learning, chapter 6](https://www.deeplearningbook.org/contents/mlp.html), Goodfellow, Bengio and Courville, sections 6.1 (learning XOR) and 6.3 (hidden units)
+- [But what is a neural network?](https://www.youtube.com/watch?v=aircAruvnKk), 3Blue1Brown

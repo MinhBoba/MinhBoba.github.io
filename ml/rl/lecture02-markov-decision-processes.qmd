@@ -1,0 +1,218 @@
+---
+title: "Markov Decision Processes"
+subtitle: "Reinforcement Learning · Lecture 2"
+lecture: 2
+route: 540
+date: "2026-12-24"
+description: "Describe a task with states, actions and rewards, and compute how good every state is."
+categories: ["Reinforcement Learning", Bellman equation, Value function]
+---
+
+{{< video https://www.youtube.com/watch?v=lfHX2hHRMVQ title="RL Course by David Silver, Lecture 2: Markov Decision Process" >}}
+
+**After this page you can** write a small task as states, actions and rewards, compute a discounted return, and solve the Bellman equation by hand and with NumPy.
+
+**Read first:** [Bandits](lecture09-bandits.qmd). There, your choice did not change the world. Here it does.
+
+## The idea
+
+A robot vacuum is in the **kitchen**. It wants to reach its **dock**, and the **hall** is in between.
+
+- Kitchen to hall: always works and costs 1 point of battery (reward −1).
+- Hall to dock, if it **rushes**: with chance 0.6 it gets there (reward +10). With chance 0.4 it hits the door and rolls back to the kitchen (reward −1).
+- At the dock the task is over.
+
+How good is it to be in the kitchen? You cannot look only at the next reward: that is −1, but the +10 comes later. You have to count everything that follows.
+
+Two things make this work.
+
+1. **Later rewards count less.** Multiply a reward by a number below 1, once for every step you wait. This is the **discount**. On this page it is 0.5, to keep the arithmetic easy. Real tasks use 0.9 to 0.99.
+2. **The value of a place is built from its neighbours.** Kitchen = the next reward + 0.5 × the value of the hall. You do not need to follow every possible future to the end.
+
+A task like this is a **Markov decision process** (MDP): states (kitchen, hall, dock), actions (rush), chances, rewards and a discount. "Markov" means that only the current state matters, not how you got there.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Return
+
+$$G_t = \sum_{k=0}^{\infty} \gamma^k \, R_{t+k+1}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $R_{t+1}$ | Reward you get right after step $t$ |
+| $\gamma$ | Discount ("gamma"), between 0 and 1 |
+| $\gamma^k$ | A reward that comes $k$ steps later is multiplied $k$ times |
+| $G_t$ | Return: all rewards from step $t$ on, discounted |
+
+:::
+
+::: {.formula-part}
+
+### Bellman equation
+
+$$v_\pi(s) = \sum_{a} \pi(a \mid s) \sum_{s'} P(s' \mid s, a) \, \big[ r + \gamma \, v_\pi(s') \big]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $s,\; a,\; s'$ | State now, action, next state |
+| $\pi(a \mid s)$ | **Policy**: chance that you choose $a$ in state $s$ |
+| $P(s' \mid s, a)$ | Chance to land in $s'$ |
+| $r$ | Reward for this move |
+| $v_\pi(s)$ | **Value**: average return if you start in $s$ and follow $\pi$ |
+
+:::
+
+::: {.formula-part}
+
+### The same for all states at once
+
+$$\mathbf{v} = \mathbf{r} + \gamma \mathbf{P} \mathbf{v} \quad \Rightarrow \quad (\mathbf{I} - \gamma \mathbf{P})\, \mathbf{v} = \mathbf{r}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{v}$ | One value per state |
+| $\mathbf{r}$ | Average next reward per state |
+| $\mathbf{P}$ | Row $s$, column $s'$: chance to go from $s$ to $s'$ under the policy |
+| $\mathbf{I}$ | Identity matrix |
+
+:::
+
+:::
+
+## Worked example
+
+**One trip.** The robot goes kitchen, hall, kitchen, hall, dock. The rewards are −1, −1, −1, +10. With $\gamma = 0.5$:
+
+$$G = -1 + 0.5 \cdot (-1) + 0.25 \cdot (-1) + 0.125 \cdot 10 = \mathbf{-0.5}$$
+
+A trip without an accident gives $-1 + 0.5 \cdot 10 = 4$. The value of the kitchen is the average over all such trips.
+
+**The average, with Bellman.** Write $v_K$ for the kitchen and $v_H$ for the hall. The dock is the end, so its value is 0.
+
+- Kitchen: $v_K = -1 + 0.5\, v_H$
+- Hall: $v_H = 0.6\,(10 + 0.5 \cdot 0) + 0.4\,(-1 + 0.5\, v_K) = 5.6 + 0.2\, v_K$
+
+Two equations, two unknowns. Put the first into the second:
+
+$$v_H = 5.6 + 0.2\,(-1 + 0.5\, v_H) = 5.4 + 0.1\, v_H \quad \Rightarrow \quad v_H = \frac{5.4}{0.9} = \mathbf{6}$$
+
+Then $v_K = -1 + 0.5 \cdot 6 = \mathbf{2}$.
+
+## Write the code
+
+Put the chances in a matrix and the average rewards in a vector. The order is kitchen, hall, dock. The dock leads to itself with reward 0, which means "the end".
+
+```{.python filename="bellman.py"}
+import numpy as np
+
+def evaluate(P, r, gamma):
+    """Solve (I - gamma P) v = r. P: (S, S), r: (S,). Returns one value per state."""
+    return np.linalg.solve(np.eye(len(r)) - gamma * P, r)
+
+P_rush = np.array([[0.0, 1.0, 0.0],              # kitchen -> hall
+                   [0.4, 0.0, 0.6],              # hall -> kitchen or dock
+                   [0.0, 0.0, 1.0]])             # dock -> dock
+r_rush = np.array([-1.0, 0.6 * 10 + 0.4 * -1, 0.0])
+print(evaluate(P_rush, r_rush, gamma=0.5).round(3))
+```
+
+```{.text filename="Output"}
+[2. 6. 0.]
+```
+
+The values 2 and 6 match the hand calculation.
+
+### Without solving equations
+
+You can also start with zeros and use the Bellman equation as an update, again and again. Every round brings news from one step further away:
+
+```{.python filename="repeat.py"}
+v = np.zeros(3)
+for sweep in range(1, 11):
+    v = r_rush + 0.5 * P_rush @ v
+    if sweep in (1, 2, 3, 10):
+        print(sweep, v.round(3))
+```
+
+```{.text filename="Output"}
+1 [-1.   5.6  0. ]
+2 [1.8 5.4 0. ]
+3 [1.7  5.96 0.  ]
+10 [2. 6. 0.]
+```
+
+This works for tasks with too many states for `solve`, and the [next page](lecture03-value-iteration.qmd) is built on it.
+
+### Is the value really the average return?
+
+Let the robot make 20,000 trips and take the average:
+
+```{.python filename="simulate.py"}
+def discounted_return(rewards, gamma):
+    """Add the rewards from last to first: G = r + gamma * G."""
+    G = 0.0
+    for r in reversed(rewards):
+        G = r + gamma * G
+    return G
+
+def trip(rng):
+    """One trip from the kitchen to the dock. Returns the list of rewards."""
+    rewards = []
+    while True:
+        rewards.append(-1)                       # kitchen -> hall
+        if rng.random() < 0.6:
+            return rewards + [10]                # hall -> dock
+        rewards.append(-1)                       # rolled back to the kitchen
+
+rng = np.random.default_rng(0)
+print("the trip above:", discounted_return([-1, -1, -1, 10], 0.5))
+returns = [discounted_return(trip(rng), 0.5) for _ in range(20_000)]
+print("average of 20,000 trips:", round(np.mean(returns), 2))
+```
+
+```{.text filename="Output"}
+the trip above: -0.5
+average of 20,000 trips: 1.98
+```
+
+### A second action
+
+In the hall the robot can also go **slowly**. Then it always reaches the dock, but it arrives late and gets only +7. Is that better? Change the row of the hall and evaluate again:
+
+```{.python filename="two_policies.py"}
+P_slow = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]])
+r_slow = np.array([-1.0, 7.0, 0.0])
+print("rush:", evaluate(P_rush, r_rush, 0.5).round(3))
+print("slow:", evaluate(P_slow, r_slow, 0.5).round(3))
+```
+
+```{.text filename="Output"}
+rush: [2. 6. 0.]
+slow: [2.5 7.  0. ]
+```
+
+Slow is better in the hall (7 against 6), and the kitchen profits too (2.5 against 2). A policy has values, so policies can be compared. Finding the **best** policy without trying them all is the topic of [value iteration](lecture03-value-iteration.qmd).
+
+## Common mistakes
+
+- **Mixing up reward and value.** The reward is what you get now. The value is everything you expect from here on. The kitchen has reward −1 but value 2.
+- **Rows that do not add up to 1.** Every row of $\mathbf{P}$ is a list of chances. Check `P.sum(axis=1)`.
+- **Discounting the first reward.** The first reward is multiplied by $\gamma^0 = 1$, not by $\gamma$.
+- **Giving the end state a value.** When the task is over, no more rewards come. Its value is 0.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [A reward now or later](https://www.deep-ml.com/intuition/reward-now-or-later)
+- [Bellman Expectation for State and Action Values](https://www.deep-ml.com/math-problems/55)
+
+## Sources
+
+- [Lecture 2: Markov Decision Process](https://www.youtube.com/watch?v=lfHX2hHRMVQ), David Silver, UCL
+- [Course page with slides](https://davidstarsilver.wordpress.com/teaching/), David Silver
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, chapter 3 (free online)

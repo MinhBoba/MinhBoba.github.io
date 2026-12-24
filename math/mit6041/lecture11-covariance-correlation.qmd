@@ -1,0 +1,211 @@
+---
+title: "Covariance and Correlation"
+subtitle: "Probability · Lecture 11"
+lecture: 11
+route: 61
+date: "2026-12-24"
+description: "Measure whether two numbers rise and fall together, on a scale from -1 to 1."
+categories: ["Probability", Covariance, Correlation]
+---
+
+{{< video https://www.youtube.com/watch?v=l4NoMKEHQwM title="MIT 6.041 Lecture 11: Derived Distributions (ctd.); Covariance" >}}
+
+**After this page you can** compute covariance and correlation by hand, build a covariance matrix in one line of NumPy, and say what a correlation does not tell you.
+
+**Read first:** [Random variables, averages and spread](lecture05-random-variables.qmd), for the variance and the $n-1$ rule.
+
+## The idea
+
+You run an ice cream stand. For five days you write down the temperature and how many ice creams you sold:
+
+| Day | 1 | 2 | 3 | 4 | 5 |
+|:------|---:|---:|---:|---:|---:|
+| Temperature (°C) | 20 | 22 | 24 | 26 | 28 |
+| Ice creams sold | 30 | 36 | 34 | 44 | 46 |
+
+Do they move together? On each day, ask two questions: was it warmer than average? Did I sell more than average?
+
+- Both yes: the two moved the **same** way.
+- Both no: also the same way.
+- One yes and one no: **opposite** ways.
+
+Multiplication answers this for you. Take each number's distance from its average and multiply the two distances. Plus times plus is plus, minus times minus is also plus, and plus times minus is minus. The average of these products is the **covariance**. Positive means "together", negative means "opposite", near 0 means "no straight-line pattern".
+
+There is one problem. Measure the temperature in Fahrenheit and the covariance gets 1.8 times larger, although nothing about the weather changed. To fix this, divide by both standard deviations. The result is the **correlation**, always between −1 and 1.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Covariance
+
+$$\operatorname{Cov}(x, y) = \frac{1}{n-1} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_i,\; y_i$ | The two numbers of day $i$ |
+| $\bar{x},\; \bar{y}$ | Their averages over all days |
+| $(x_i - \bar{x})(y_i - \bar{y})$ | Positive if both are on the same side of their average |
+| $n - 1$ | Sample version, as for the variance |
+
+The covariance of $x$ with itself is the variance of $x$.
+
+:::
+
+::: {.formula-part}
+
+### Correlation
+
+$$\rho = \frac{\operatorname{Cov}(x, y)}{\sigma_x \, \sigma_y}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\sigma_x,\; \sigma_y$ | Standard deviations of $x$ and $y$ |
+| $\rho$ | Correlation ("rho"): no unit |
+| $\rho = 1$ | All points on a rising straight line |
+| $\rho = -1$ | All points on a falling straight line |
+
+:::
+
+::: {.formula-part}
+
+### Covariance matrix
+
+$$\boldsymbol{\Sigma} = \frac{1}{n-1} \, \mathbf{X}_c^\top \mathbf{X}_c$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}$ | Data table: $n$ rows (days), $d$ columns (features) |
+| $\mathbf{X}_c$ | $\mathbf{X}$ with each column's average taken off |
+| $\Sigma_{jk}$ | Covariance of column $j$ and column $k$ |
+| $\Sigma_{jj}$ | Variance of column $j$ (the diagonal) |
+
+:::
+
+:::
+
+## Worked example
+
+The average temperature is 24 and the average number sold is 38.
+
+| Day | $x - \bar{x}$ | $y - \bar{y}$ | product | $(x - \bar{x})^2$ | $(y - \bar{y})^2$ |
+|---:|---:|---:|---:|---:|---:|
+| 1 | −4 | −8 | 32 | 16 | 64 |
+| 2 | −2 | −2 | 4 | 4 | 4 |
+| 3 | 0 | −4 | 0 | 0 | 16 |
+| 4 | 2 | 6 | 12 | 4 | 36 |
+| 5 | 4 | 8 | 32 | 16 | 64 |
+| total | | | 80 | 40 | 184 |
+
+Divide each total by $n - 1 = 4$:
+
+- covariance: $80 / 4 = \mathbf{20}$
+- variances: $40/4 = 10$ and $184/4 = 46$, so $\sigma_x = 3.162$ and $\sigma_y = 6.782$
+- correlation: $20 / (3.162 \times 6.782) = \mathbf{0.933}$
+
+That is close to 1: warm days are good days for ice cream.
+
+## Write the code
+
+```{.python filename="two_columns.py"}
+import numpy as np
+
+def covariance(x, y):
+    """Average product of the distances from the two means."""
+    return np.sum((x - x.mean()) * (y - y.mean())) / (len(x) - 1)
+
+def correlation(x, y):
+    """Covariance divided by both standard deviations: between -1 and 1."""
+    return covariance(x, y) / np.sqrt(covariance(x, x) * covariance(y, y))
+
+celsius = np.array([20.0, 22, 24, 26, 28])
+ice_cream = np.array([30.0, 36, 34, 44, 46])
+fahrenheit = celsius * 1.8 + 32
+for name, temperature in [("Celsius", celsius), ("Fahrenheit", fahrenheit)]:
+    cov = covariance(temperature, ice_cream)
+    cor = correlation(temperature, ice_cream)
+    print(f"{name:10s} covariance {cov:.1f}  correlation {cor:.3f}")
+```
+
+```{.text filename="Output"}
+Celsius    covariance 20.0  correlation 0.933
+Fahrenheit covariance 36.0  correlation 0.933
+```
+
+The covariance changes with the unit. The correlation does not.
+
+### Many columns at once
+
+The stand also sells hot tea. With three columns there are nine pairs, and one matrix product computes all of them. Row $j$ times column $k$ of $\mathbf{X}_c^\top \mathbf{X}_c$ is exactly the sum of products from the table above.
+
+```{.python filename="covariance_matrix.py"}
+def covariance_matrix(X):
+    """X: (n, d), one row per day. Returns (d, d)."""
+    centred = X - X.mean(axis=0)                  # take off each column's average
+    return centred.T @ centred / (len(X) - 1)
+
+def correlation_matrix(X):
+    """Covariance matrix after dividing by the standard deviations."""
+    cov = covariance_matrix(X)
+    std = np.sqrt(np.diag(cov))                   # (d,)
+    return cov / np.outer(std, std)               # divide entry (j, k) by std[j] * std[k]
+
+tea = np.array([50.0, 44, 40, 36, 30])
+X = np.column_stack([celsius, ice_cream, tea])    # (5, 3)
+print(covariance_matrix(X))
+print(correlation_matrix(X).round(2))
+print("same as NumPy:", np.allclose(covariance_matrix(X), np.cov(X, rowvar=False)))
+```
+
+```{.text filename="Output"}
+[[ 10.  20. -24.]
+ [ 20.  46. -48.]
+ [-24. -48.  58.]]
+[[ 1.    0.93 -1.  ]
+ [ 0.93  1.   -0.93]
+ [-1.   -0.93  1.  ]]
+same as NumPy: True
+```
+
+Read the last column: tea sales fall when the temperature rises (−0.997, shown as −1 after rounding), and they also fall when ice cream sales rise. The matrix is **symmetric**: the pair (ice cream, tea) is the same as (tea, ice cream). The diagonal of the correlation matrix is always 1.
+
+### What correlation cannot see
+
+Correlation only measures how close the points are to a **straight line**. Here $y$ depends fully on $x$, but the points go down and then up:
+
+```{.python filename="curve.py"}
+x = np.array([-2.0, -1, 0, 1, 2])
+y = x ** 2
+print(y)
+print("correlation:", round(correlation(x, y), 3))
+```
+
+```{.text filename="Output"}
+[4. 1. 0. 1. 4.]
+correlation: 0.0
+```
+
+A correlation of 0 means "no straight line". It does not mean "no connection".
+
+## Common mistakes
+
+- **"Correlated, so one causes the other."** Ice cream sales and sunburn rise together. Ice cream does not burn your skin: hot sunny days cause both.
+- **Mixing up rows and columns.** `np.cov(X)` expects one **row** per feature. If your rows are examples, write `np.cov(X, rowvar=False)`. Check the result: it must be $d \times d$, not $n \times n$.
+- **Comparing covariances.** A covariance of 20 is not "stronger" than one of 5, because the size depends on the units. Compare correlations.
+- **A column that never changes.** Its standard deviation is 0, so the correlation is `nan`. Remove such columns first.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Do they move together?](https://www.deep-ml.com/intuition/move-together)
+- [Calculate Covariance Matrix](https://www.deep-ml.com/problems/10): check first whether a row is an example or a feature
+- [Calculate Correlation Matrix](https://www.deep-ml.com/problems/37)
+
+## Sources
+
+- [Lecture 11: Derived Distributions (ctd.); Covariance](https://www.youtube.com/watch?v=l4NoMKEHQwM), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, section 4.2

@@ -1,0 +1,261 @@
+---
+title: "Policy Gradients: REINFORCE"
+subtitle: "Reinforcement Learning · Lecture 7"
+lecture: 7
+route: 590
+date: "2026-12-24"
+description: "Learn what to do directly: make actions that went better than usual more likely."
+categories: ["Reinforcement Learning", Policy gradient, REINFORCE]
+---
+
+{{< video https://www.youtube.com/watch?v=KHZVXao4qXs title="RL Course by David Silver, Lecture 7: Policy Gradient Methods" >}}
+
+**After this page you can** write a softmax policy, compute its gradient by hand, train it with REINFORCE, and explain why a baseline helps so much.
+
+**Read first:** [Softmax and cross-entropy](../deep-learning-book/lecture06-02-softmax-cross-entropy.qmd), for turning scores into chances, and [bandits](lecture09-bandits.qmd).
+
+## The idea
+
+A food truck offers one dish per day: soup, curry or noodles. On average a day earns 10, 11 or 12 coins, but it changes from day to day, and the owner does not know these averages.
+
+Until now you learned **values** and then took the best one. Now learn the **behaviour** directly. Keep one score per dish and turn the scores into chances with softmax. Each day:
+
+1. Draw a dish with these chances.
+2. See how much you earn.
+3. If the day was good, raise the score of that dish. If it was bad, lower it.
+
+What is "good"? The first try is to use the earnings as they are: 10 coins is positive, so raise the score. But then **every** day raises the score of the dish you cooked, also the worst dish. Then soup can win because of a few early days, and not because it is good.
+
+So compare with a normal day. If you usually earn 11 and today brought 12, the day was good: +1. If it brought 10, it was bad: −1. The "normal day" is called a **baseline**, and the difference is the **advantage**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Softmax policy
+
+$$\pi(a) = \frac{e^{\theta_a}}{\sum_{b} e^{\theta_b}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\theta_a$ | Score of action $a$; this is what you learn |
+| $\pi(a)$ | Chance to choose action $a$ |
+
+:::
+
+::: {.formula-part}
+
+### Policy gradient
+
+$$\nabla_\theta J = \mathbb{E}\big[ (G - b) \, \nabla_\theta \log \pi(a) \big]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $J$ | Average return of the policy: you want it large |
+| $\nabla_\theta \log \pi(a)$ | How to change the scores to make action $a$ more likely |
+| $G$ | Return that followed the action |
+| $b$ | Baseline: the usual return; it must not depend on the action |
+| $\mathbb{E}$ | Average over actions drawn from the policy |
+
+:::
+
+::: {.formula-part}
+
+### Gradient of the log for softmax
+
+$$\frac{\partial \log \pi(a)}{\partial \theta_k} = \mathbb{1}\{k = a\} - \pi(k)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $k$ | Any action; there is one number for each |
+| $\mathbb{1}\{k = a\}$ | 1 for the action you took, 0 for the others |
+
+:::
+
+::: {.formula-part}
+
+### REINFORCE update
+
+$$\theta_k \leftarrow \theta_k + \alpha \, (G - b) \, \big( \mathbb{1}\{k = a\} - \pi(k) \big)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\alpha$ | Learning rate |
+| $+$ | Plus, because you go **uphill**: you want more reward |
+
+:::
+
+:::
+
+**Why the log?** The slope of $\log \pi(a)$ is the slope of $\pi(a)$ divided by $\pi(a)$. An action with a small chance is drawn rarely, so it must take a bigger step each time it is drawn. The division does that.
+
+## Worked example
+
+All scores start at 0, so every dish has chance 1/3. Today you draw curry and earn 11. Use $\alpha = 0.1$.
+
+**Gradient of the log** (curry is the action taken):
+
+| | soup | curry | noodles |
+|:------|---:|---:|---:|
+| $\mathbb{1}\{k = a\}$ | 0 | 1 | 0 |
+| $\pi(k)$ | 0.333 | 0.333 | 0.333 |
+| difference | −0.333 | 0.667 | −0.333 |
+
+**Without a baseline** you multiply by $0.1 \times 11 = 1.1$. The scores become −0.367, 0.733, −0.367, and the chance of curry jumps from 0.333 to **0.600**, after one ordinary day.
+
+**With the baseline** $b = 10$ (the usual day so far) you multiply by $0.1 \times (11 - 10) = 0.1$. The scores become −0.033, 0.067, −0.033, and the chance of curry goes to **0.356**. A slightly better day gives a small step.
+
+## Write the code
+
+```{.python filename="one_update.py"}
+import numpy as np
+
+def softmax(scores):
+    """Scores -> chances."""
+    e = np.exp(scores - scores.max())
+    return e / e.sum()
+
+def grad_log_policy(scores, action):
+    """1 for the action taken, minus the chance of every action."""
+    grad = -softmax(scores)
+    grad[action] += 1
+    return grad
+
+def reinforce(scores, action, G, baseline, alpha):
+    """One uphill step. Returns new scores."""
+    return scores + alpha * (G - baseline) * grad_log_policy(scores, action)
+
+scores = np.zeros(3)                             # soup, curry, noodles
+print("no baseline:", softmax(reinforce(scores, 1, 11, 0, 0.1)).round(3))
+print("baseline 10:", softmax(reinforce(scores, 1, 11, 10, 0.1)).round(3))
+```
+
+```{.text filename="Output"}
+no baseline: [0.2 0.6 0.2]
+baseline 10: [0.322 0.356 0.322]
+```
+
+### The baseline removes noise, not information
+
+Take 5,000 days with equal chances for all dishes. Look at the average gradient and at how much it jumps from day to day:
+
+```{.python filename="noise.py"}
+AVERAGE_EARNINGS = np.array([10.0, 11.0, 12.0])
+
+def cook(action, rng):
+    """Earnings of one day: the average of that dish plus luck."""
+    return rng.normal(AVERAGE_EARNINGS[action], 1.0)
+
+for baseline in [0, 11]:
+    rng = np.random.default_rng(0)
+    grads = []
+    for _ in range(5000):
+        a = rng.integers(3)
+        grads.append((cook(a, rng) - baseline) * grad_log_policy(np.zeros(3), a))
+    grads = np.array(grads)                      # (5000, 3)
+    print(f"baseline {baseline:2d}: average {grads.mean(axis=0).round(2)}"
+          f"  spread {grads.std(axis=0).round(1)}")
+```
+
+```{.text filename="Output"}
+baseline  0: average [-0.32 -0.06  0.38]  spread [5.  5.2 5.5]
+baseline 11: average [-0.33 -0.01  0.34]  spread [0.5 0.5 0.5]
+```
+
+The average direction is about the same: less soup, more noodles. (The exact answer is −1/3, 0, 1/3.) But without a baseline the noise is about ten times larger and hides the direction.
+
+### Train the food truck
+
+The baseline can be the running average of the earnings so far:
+
+```{.python filename="train.py"}
+def train(use_baseline, seed, days=500, alpha=0.1):
+    """Cook, look at the earnings, adjust the scores."""
+    rng = np.random.default_rng(seed)
+    scores, average = np.zeros(3), 0.0
+    for day in range(1, days + 1):
+        a = rng.choice(3, p=softmax(scores))
+        G = cook(a, rng)
+        baseline = average if use_baseline else 0.0
+        scores = reinforce(scores, a, G, baseline, alpha)
+        average += (G - average) / day           # running average
+    return softmax(scores)
+
+for name, use_baseline in [("without baseline", False), ("with baseline", True)]:
+    final = np.array([train(use_baseline, seed) for seed in range(50)])      # (50, 3)
+    wins = np.mean(final.argmax(axis=1) == 2)    # noodles have the highest chance
+    print(f"{name:16s}: noodles win in {wins:.0%} of 50 runs")
+```
+
+```{.text filename="Output"}
+without baseline: noodles win in 50% of 50 runs
+with baseline   : noodles win in 100% of 50 runs
+```
+
+Without a baseline the truck often settles on the first dish it cooked a few times. With it, the best dish wins.
+
+### Tasks with several steps
+
+Most tasks have states and many steps. Then the scores form a table with one row per state, and each action gets the return that **followed** it. Here is a corridor with three cells and a goal at the right end. Every step costs 1, so the best return from the first cell is −3.
+
+```{.python filename="corridor.py"}
+def play_episode(theta, rng):
+    """Walk until the goal (cell 3). Returns a list of (state, action, reward)."""
+    s, episode = 0, []
+    while s != 3:
+        a = rng.choice(2, p=softmax(theta[s]))   # 0 = left, 1 = right
+        episode.append((s, a, -1.0))
+        s = s + 1 if a == 1 else max(s - 1, 0)
+    return episode
+
+def learn_from(theta, baseline, episode, alpha=0.05, gamma=1.0):
+    """REINFORCE for one finished episode, from the last step to the first."""
+    new_theta, new_baseline, G = theta.copy(), baseline.copy(), 0.0
+    for s, a, r in reversed(episode):
+        G = r + gamma * G                        # return that followed this action
+        new_theta[s] += alpha * (G - baseline[s]) * grad_log_policy(theta[s], a)
+        new_baseline[s] += 0.1 * (G - new_baseline[s])
+    return new_theta, new_baseline
+
+rng = np.random.default_rng(0)
+theta, baseline = np.zeros((3, 2)), np.zeros(3)  # one row of scores per cell
+lengths = []
+for _ in range(300):
+    episode = play_episode(theta, rng)
+    theta, baseline = learn_from(theta, baseline, episode)
+    lengths.append(len(episode))
+print("steps, first 20 walks:", np.mean(lengths[:20]), " last 20 walks:", np.mean(lengths[-20:]))
+print("chance of going right:", np.array([softmax(row)[1] for row in theta]).round(2))
+```
+
+```{.text filename="Output"}
+steps, first 20 walks: 6.3  last 20 walks: 3.05
+chance of going right: [0.97 0.99 0.98]
+```
+
+At first the robot wanders. After 300 walks it goes right almost every time, and it needs close to 3 steps.
+
+The same rule trains large models: replace the table by a neural network and let automatic differentiation compute $\nabla_\theta \log \pi(a)$. [PPO and GRPO](../cs336/lecture16-ppo-grpo.qmd) are built on it.
+
+## Common mistakes
+
+- **Going downhill.** Libraries minimise. Give them the loss $-(G - b) \log \pi(a)$, with a minus sign.
+- **Giving every action the total reward of the episode.** An action cannot change what happened before it. Use only the rewards that came after.
+- **A baseline that depends on the action.** This changes the average direction. A baseline may depend on the state, not on the action.
+- **A large learning rate.** One lucky day can push a chance to almost 1. Then the other actions are never tried again. Use small steps.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Policy Gradient Theorem and REINFORCE](https://www.deep-ml.com/math-problems/58)
+- [Policy Gradient with REINFORCE](https://www.deep-ml.com/problems/122)
+- [REINFORCE with Baseline: Episode Update](https://www.deep-ml.com/problems/481)
+
+## Sources
+
+- [Lecture 7: Policy Gradient Methods](https://www.youtube.com/watch?v=KHZVXao4qXs), David Silver, UCL
+- [Course page with slides](https://davidstarsilver.wordpress.com/teaching/), David Silver
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, sections 13.1 to 13.4 (free online)

@@ -1,0 +1,229 @@
+---
+title: "Attention: Who Should This Word Listen To?"
+subtitle: "NLP · Lecture 4"
+lecture: 4
+route: 340
+date: "2026-12-24"
+description: "Each word looks at the other words, decides which ones matter, and collects information from them."
+categories: ["NLP", Attention, Transformers]
+---
+
+{{< video https://www.youtube.com/watch?v=vlAIa1eZVR4 title="CMU Advanced NLP Fall 2024 (4): Attention and Transformers" >}}
+
+**After this page you can** compute attention by hand for three words, and write it in NumPy with a causal mask and several heads.
+
+**Read first:** [Softmax and cross-entropy](../deep-learning-book/lecture06-02-softmax-cross-entropy.qmd) and [turning words into numbers](lecture02-word-vectors.qmd).
+
+## The idea
+
+Read this: "The **cat** sat because **it** was tired." You know that "it" is the cat. To understand "it", you looked back and listened mostly to "cat".
+
+Attention lets a model do the same. Think of asking a question in a room full of people:
+
+- The word "it" asks a question: "who is a thing that can be tired?" This is its **query**.
+- Every word wears a label that says what it offers. This is its **key**.
+- Every word also has something to tell. This is its **value**.
+
+Compare the query with every key. A good match gives a high score. Softmax turns the scores into shares that add up to 1. The answer is a mix of the values, using those shares.
+
+An easier idea is to average all words equally. But then "cat" and "because" count the same, and the useful word is lost in the noise.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### One word listens
+
+$$\begin{gathered}
+s_{ij} = \frac{\mathbf{q}_i^\top \mathbf{k}_j}{\sqrt{d}} \\[0.6em]
+w_{ij} = \frac{e^{s_{ij}}}{\sum_{m=1}^{n} e^{s_{im}}} \\[0.6em]
+\mathbf{o}_i = \sum_{j=1}^{n} w_{ij} \mathbf{v}_j
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{q}_i$ | Query of word $i$: what it looks for |
+| $\mathbf{k}_j$, $\mathbf{v}_j$ | Key and value of word $j$ |
+| $d$ | How many numbers are in one query or key |
+| $s_{ij}$ | Score: how well word $j$ fits the question of word $i$ |
+| $w_{ij}$ | Share of attention; for each $i$ the shares add up to 1 |
+| $\mathbf{o}_i$ | What word $i$ collected |
+
+:::
+
+::: {.formula-part}
+
+### All words at once
+
+$$\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d}} + \mathbf{M}\right)\mathbf{V}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ | One row per word. Each is $\mathbf{X}$ (the word vectors) times its own learned matrix |
+| $\mathbf{Q}\mathbf{K}^\top$ | Table of all scores, $n \times n$ |
+| softmax | Works along each row |
+| $\mathbf{M}$ | Causal mask: 0 for allowed words, $-\infty$ for future words. Leave it out if every word may look everywhere |
+
+:::
+
+:::
+
+A model that writes text must guess the next word, so a word may not look at later words. That would be cheating. The $-\infty$ becomes $e^{-\infty} = 0$: no attention at all.
+
+## Worked example
+
+Three words: cat, sat, it. Every query and key has $d = 4$ numbers, so $\sqrt{d} = 2$. Every value has two numbers: [animal, action]. The numbers are made up; a real model learns them.
+
+The query of "it" is $(1, 1, 0, 0)$.
+
+| Word | Key | Dot product | Divide by 2 | $e^{s}$ | Share | Value |
+|:-----|:------|------:|------:|------:|------:|:------|
+| cat | (2, 2, 0, 0) | 4 | 2 | 7.389 | **0.665** | (1, 0) |
+| sat | (0, 0, 2, 2) | 0 | 0 | 1.000 | **0.090** | (0, 1) |
+| it | (1, 1, 1, 1) | 2 | 1 | 2.718 | **0.245** | (0, 0) |
+| total | | | | 11.107 | 1.000 | |
+
+Now mix the values: $0.665 \cdot (1, 0) + 0.090 \cdot (0, 1) + 0.245 \cdot (0, 0) = \mathbf{(0.665, \; 0.090)}$.
+
+After this step, the vector of "it" says "mostly an animal".
+
+## Write the code
+
+### One query
+
+```{.python filename="attention.py"}
+import numpy as np
+
+def softmax(S):
+    """Scores -> shares that add up to 1 along the last axis."""
+    positive = np.exp(S - S.max(axis=-1, keepdims=True))
+    return positive / positive.sum(axis=-1, keepdims=True)
+
+def attention(Q, K, V, causal=False):
+    """Q, K: (n, d), V: (n, d_v). Returns the outputs and the shares."""
+    d = K.shape[-1]
+    scores = Q @ K.swapaxes(-1, -2) / np.sqrt(d)       # (n, n)
+    if causal:
+        n = scores.shape[-1]
+        future = np.triu(np.ones((n, n), dtype=bool), k=1)   # True above the diagonal
+        scores = np.where(future, -np.inf, scores)
+    weights = softmax(scores)
+    return weights @ V, weights
+
+q_it = np.array([[1.0, 1, 0, 0]])                      # one query: (1, 4)
+K = np.array([[2.0, 2, 0, 0], [0, 0, 2, 2], [1, 1, 1, 1]])   # cat, sat, it
+V = np.array([[1.0, 0], [0, 1], [0, 0]])
+out, weights = attention(q_it, K, V)
+print(weights.round(3))
+print(out.round(3))
+```
+
+```{.text filename="Output"}
+[[0.665 0.09  0.245]]
+[[0.665 0.09 ]]
+```
+
+The same shares and the same output as in the table. `swapaxes(-1, -2)` is a transpose that also works when we add heads later.
+
+### Why divide by the square root of d
+
+A dot product adds $d$ products. With more numbers the sums get bigger, and softmax then gives almost everything to one word. When that happens, the slopes are close to 0 and learning stops. Test it with random queries and 10 random keys:
+
+```{.python filename="why_scale.py"}
+rng = np.random.default_rng(0)
+for d in [4, 64, 1024]:
+    Q, K10 = rng.normal(size=(500, d)), rng.normal(size=(10, d))
+    raw = Q @ K10.T                                    # (500, 10) scores
+    top_raw = softmax(raw).max(axis=1).mean()          # largest share, on average
+    top_scaled = softmax(raw / np.sqrt(d)).max(axis=1).mean()
+    print(f"d={d:4}  spread={raw.std():5.1f}  top share {top_raw:.2f}  scaled {top_scaled:.2f}")
+```
+
+```{.text filename="Output"}
+d=   4  spread=  2.3  top share 0.55  scaled 0.34
+d=  64  spread=  8.3  top share 0.87  scaled 0.33
+d=1024  spread= 32.1  top share 0.96  scaled 0.32
+```
+
+The spread grows like $\sqrt{d}$. After dividing, the largest share stays about the same for every $d$.
+
+### No looking ahead
+
+Take five random words. Then change the last one, and see which outputs change:
+
+```{.python filename="causal.py"}
+X = rng.normal(size=(5, 8))                            # 5 words, 8 numbers each
+out, weights = attention(X, X, X, causal=True)
+print(weights.round(2))
+
+changed = X.copy()
+changed[4] = 0                                         # another last word
+out2, _ = attention(changed, changed, changed, causal=True)
+print(np.isclose(out, out2).all(axis=1))               # same output for each word?
+```
+
+```{.text filename="Output"}
+[[1.   0.   0.   0.   0.  ]
+ [0.26 0.74 0.   0.   0.  ]
+ [0.18 0.02 0.79 0.   0.  ]
+ [0.09 0.06 0.32 0.54 0.  ]
+ [0.04 0.22 0.01 0.02 0.7 ]]
+[ True  True  True  True False]
+```
+
+Zeros above the diagonal: no word sees the future. Only the output of the last word changed.
+
+### Several heads
+
+One question is often not enough: who is "it", and what did it do? **Multi-head attention** cuts the vectors into parts, and each part (head) asks its own question.
+
+```{.python filename="multi_head.py"}
+def split_heads(X, heads):
+    """(n, d) -> (heads, n, d / heads)"""
+    n, d = X.shape
+    return X.reshape(n, heads, d // heads).swapaxes(0, 1)
+
+def multi_head(X, W_q, W_k, W_v, W_o, heads, causal=True):
+    """X: (n, d), every W: (d, d). Returns (n, d)."""
+    n, d = X.shape
+    Q, K, V = (split_heads(X @ W, heads) for W in (W_q, W_k, W_v))
+    out, _ = attention(Q, K, V, causal)                # (heads, n, d / heads)
+    joined = out.swapaxes(0, 1).reshape(n, d)          # heads side by side again
+    return joined @ W_o                                # mix what the heads found
+
+W_q, W_k, W_v, W_o = rng.normal(0, 0.3, size=(4, 8, 8))
+print(split_heads(X, 2).shape)
+print(multi_head(X, W_q, W_k, W_v, W_o, heads=2).shape)
+```
+
+```{.text filename="Output"}
+(2, 5, 4)
+(5, 8)
+```
+
+The output has the same shape as the input, so you can put many such layers on top of each other.
+
+## Common mistakes
+
+- **Softmax over the wrong axis.** Each word shares out its own attention, so every **row** of the weights must add up to 1.
+- **Masking after softmax.** If you set shares to 0 afterwards, the rest no longer adds up to 1. Put $-\infty$ into the scores before softmax.
+- **Reshaping without swapping axes.** `reshape(heads, n, d // heads)` runs without an error but mixes numbers of different words. Reshape to `(n, heads, d // heads)` first, then swap.
+- **Forgetting word order.** Attention alone does not know which word came first. A model must add [positions](../cs336/lecture03-gpt-architecture.qmd).
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Who should “it” listen to?](https://www.deep-ml.com/intuition/who-to-listen-to): match queries and keys
+- [Listen and collect](https://www.deep-ml.com/intuition/listen-and-collect): mix the values
+- [Implement Self-Attention Mechanism](https://www.deep-ml.com/problems/53)
+- [Implement Masked Self-Attention](https://www.deep-ml.com/problems/107)
+- [Implement Multi-Head Attention](https://www.deep-ml.com/problems/94)
+
+## Sources
+
+- [Lecture 4: Attention and Transformers](https://www.youtube.com/watch?v=vlAIa1eZVR4), CMU 11-711 Advanced NLP, Fall 2024
+- [Attention Is All You Need](https://arxiv.org/abs/1706.03762), Vaswani and others, 2017, section 3.2
+- [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/), Jurafsky and Martin, the chapter on transformers

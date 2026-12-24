@@ -1,0 +1,250 @@
+---
+title: "Decision Trees and Random Forests"
+subtitle: "Classical ML · Lecture 9"
+lecture: 9
+route: 140
+date: "2026-12-24"
+description: "Ask the best yes or no question again and again, then let many different trees vote."
+categories: ["Classical ML", Classification, Ensembles]
+---
+
+{{< video https://www.youtube.com/watch?v=_L39rN6gz7Y title="StatQuest: Decision and Classification Trees, Clearly Explained" >}}
+
+Full lecture: [CS229 Lecture 9 on YouTube](https://www.youtube.com/watch?v=wr9gUr-eWdA) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the same idea.
+
+**After this page you can** find the best split of a table by hand, grow a decision tree with recursion, and turn weak trees into a stronger forest.
+
+**Read first:** [Overfitting](lecture08-overfitting-regularization.qmd), because a tree is very good at memorising.
+
+## The idea
+
+An ice cream seller at the beach writes down six days: the temperature, the wind, and whether the day was busy.
+
+| Temperature (°C) | 14 | 16 | 20 | 22 | 25 | 28 |
+|:------|:---:|:---:|:---:|:---:|:---:|:---:|
+| Wind (km/h) | 5 | 10 | 8 | 12 | 30 | 5 |
+| Busy? | no | no | yes | yes | no | yes |
+
+A **decision tree** asks one yes or no question at a time. "Is it 18 °C or less?" If yes, the day was never busy: done. If no, ask again: "Is the wind 21 km/h or less?" Now every group has one answer only.
+
+How do you find good questions? Try every feature and every cut point, and keep the question that leaves the **cleanest** groups. A group is clean when all its answers are the same.
+
+A tree that keeps asking until every group is clean has also learned the lucky days. A **random forest** fixes this: grow many trees, each on a slightly different version of the data, and let them vote. Each tree makes different mistakes, so many mistakes are outvoted.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Gini impurity
+
+$$G = 1 - \sum_{k=1}^{K} p_k^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p_k$ | Share of class $k$ in the group |
+| $K$ | Number of classes |
+| $G$ | Chance that two random picks from the group (with replacement) differ. 0 is clean; for two classes the worst is 0.5 |
+
+:::
+
+::: {.formula-part}
+
+### Score of a split
+
+$$G_{\text{split}} = \frac{n_L}{n} G_L + \frac{n_R}{n} G_R$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $n_L,\ n_R$ | Number of examples that go left and right; $n = n_L + n_R$ |
+| $G_L,\ G_R$ | Gini impurity of each side |
+| $G_{\text{split}}$ | Average impurity after the question, where larger groups count more. Pick the smallest |
+
+:::
+
+:::
+
+## Worked example
+
+All six days: 3 busy, 3 not. $G = 1 - (0.5^2 + 0.5^2) = \mathbf{0.5}$.
+
+**Question 1: temperature ≤ 18?**
+
+- Left (14, 16): 0 busy of 2. $G_L = 1 - (0^2 + 1^2) = 0$
+- Right (20, 22, 25, 28): 3 busy of 4. $G_R = 1 - (0.75^2 + 0.25^2) = 0.375$
+- $G_{\text{split}} = \frac{2}{6} \cdot 0 + \frac{4}{6} \cdot 0.375 = \mathbf{0.25}$
+
+**Question 2: wind ≤ 21?**
+
+- Left (5, 10, 8, 12, 5): 3 busy of 5. $G_L = 1 - (0.6^2 + 0.4^2) = 0.48$
+- Right (30): 0 busy of 1. $G_R = 0$
+- $G_{\text{split}} = \frac{5}{6} \cdot 0.48 + \frac{1}{6} \cdot 0 = \mathbf{0.40}$
+
+Temperature wins, because 0.25 is less than 0.40. All other cut points are worse too; the code will check them.
+
+The left group is clean. In the right group, "wind ≤ 21?" separates the one quiet day (25 °C, wind 30) from the three busy ones, so both sides are clean and the tree is finished.
+
+## Write the code
+
+### Find the best question
+
+A good cut point lies halfway between two neighbouring values, so there are only a few to try.
+
+```{.python filename="best_split.py"}
+import numpy as np
+
+def gini(y):
+    """0 = all the same class. y: (n,) class numbers."""
+    p = np.bincount(y) / len(y)               # share of each class
+    return 1 - np.sum(p ** 2)
+
+def best_split(X, y, features):
+    """Try every cut of the given features. Returns (score, feature, cut)."""
+    best = (gini(y), None, None)              # a split must beat "no split"
+    for j in features:
+        values = np.unique(X[:, j])
+        for cut in (values[:-1] + values[1:]) / 2:
+            left = X[:, j] <= cut             # ~left means all the others
+            score = left.mean() * gini(y[left]) + (~left).mean() * gini(y[~left])
+            if score < best[0] - 1e-12:       # clearly better, not a rounding error
+                best = (score, j, cut)
+    return best
+
+names = ["temperature", "wind"]
+X = np.array([[14.0, 5], [16, 10], [20, 8], [22, 12], [25, 30], [28, 5]])
+y = np.array([0, 0, 1, 1, 0, 1])              # 1 = busy
+
+print("all days:", gini(y))
+for j in [0, 1]:
+    score, _, cut = best_split(X, y, [j])
+    print(f"{names[j]} <= {cut}: {score:.2f}")
+```
+
+```{.text filename="Output"}
+all days: 0.5
+temperature <= 18.0: 0.25
+wind <= 21.0: 0.40
+```
+
+### Grow the tree
+
+Split, then do the same for each side. The function calls itself; this is **recursion**. It stops when no question helps or the tree is deep enough. An inner node is a tuple `(feature, cut, left, right)`; an end point, called a **leaf**, is a class number.
+
+```{.python filename="tree.py"}
+def grow(X, y, depth, rng=None, n_try=None):
+    """Build a tree. With n_try, each split looks at n_try random features."""
+    features = range(X.shape[1])
+    if n_try is not None:
+        features = rng.choice(X.shape[1], n_try, replace=False)
+    score, j, cut = best_split(X, y, features)
+    if depth == 0 or j is None:
+        return int(np.bincount(y).argmax())   # leaf: the most common class
+    left = X[:, j] <= cut
+    return (j, cut, grow(X[left], y[left], depth - 1, rng, n_try),
+                    grow(X[~left], y[~left], depth - 1, rng, n_try))
+
+def predict_one(tree, x):
+    """Answer the questions until you reach a leaf."""
+    while isinstance(tree, tuple):
+        j, cut, left, right = tree
+        tree = left if x[j] <= cut else right
+    return tree
+
+def predict(tree, X):
+    return np.array([predict_one(tree, x) for x in X])
+
+def show(tree, indent="", answer=""):
+    """Print the tree as text."""
+    if not isinstance(tree, tuple):
+        print(indent + answer + ("busy" if tree == 1 else "not busy"))
+        return
+    j, cut, left, right = tree
+    print(f"{indent}{answer}{names[j]} <= {cut}?")
+    show(left, indent + "  ", "yes: ")
+    show(right, indent + "  ", "no: ")
+
+tree = grow(X, y, depth=5)
+show(tree)
+print(predict(tree, np.array([[24.0, 9.0], [24.0, 40.0]])))
+```
+
+```{.text filename="Output"}
+temperature <= 18.0?
+  yes: not busy
+  no: wind <= 21.0?
+    yes: busy
+    no: not busy
+[1 0]
+```
+
+This is the tree from the worked example. A day with 24 °C is busy with a light wind and quiet with a strong one.
+
+### Many trees vote
+
+If 25 voters are each right 60% of the time and their mistakes are **independent**, the majority is right about 85% of the time. Trees grown on the same data are not independent, so a forest makes them differ in two ways:
+
+1. **Bagging:** each tree gets $n$ rows drawn at random **with replacement**, so some rows appear twice and some not at all.
+2. **Random features:** each split may look at only a few features.
+
+We test on invented data: 150 training rows, 4 features, and 15% of the training labels are wrong on purpose.
+
+```{.python filename="forest.py"}
+rng = np.random.default_rng(0)
+
+def make_data(n, wrong):
+    """The class is 1 when the four features add up to more than 0."""
+    X = rng.normal(size=(n, 4))
+    y = (X.sum(axis=1) > 0).astype(int)
+    return X, np.where(rng.random(n) < wrong, 1 - y, y)
+
+X_train, y_train = make_data(150, wrong=0.15)
+X_test, y_test = make_data(1000, wrong=0.0)
+
+one = grow(X_train, y_train, depth=20)
+print("one tree, training:", np.mean(predict(one, X_train) == y_train))
+print("one tree, test:    ", np.mean(predict(one, X_test) == y_test))
+
+votes = []
+for _ in range(25):
+    rows = rng.integers(0, len(y_train), len(y_train))        # with replacement
+    t = grow(X_train[rows], y_train[rows], depth=20, rng=rng, n_try=2)
+    votes.append(predict(t, X_test))
+votes = np.array(votes)                                       # (25, 1000)
+
+forest = (votes.mean(axis=0) > 0.5).astype(int)               # majority
+print("average single tree in the forest:", np.mean(votes == y_test).round(3))
+print("forest of 25 trees:               ", np.mean(forest == y_test))
+```
+
+```{.text filename="Output"}
+one tree, training: 1.0
+one tree, test:     0.746
+average single tree in the forest: 0.707
+forest of 25 trees:                0.849
+```
+
+The single tree knows its training data by heart (100%) but gets only 74.6% on new data. The trees inside the forest are even weaker, 70.7% on average, because each one saw less. Their vote is right 84.9% of the time.
+
+## Common mistakes
+
+- **Growing one tree to the end and trusting it.** Limit the depth, ask for a minimum number of examples in a leaf, or use a forest.
+- **Forgetting the group sizes.** The score is a weighted average. Without the weights, a cut that separates one single example looks too good.
+- **Growing every tree on the same rows and features.** Then all trees are equal, and the vote adds nothing.
+- **Expecting a tree to go beyond its data.** A leaf repeats what it saw. When a tree predicts numbers, it can never give one above the largest it has seen.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Best question to ask](https://www.deep-ml.com/intuition/best-question): what makes a question good
+- [Ask 25 bad judges](https://www.deep-ml.com/intuition/ask-a-hundred-judges): why voting helps
+- [Implement Gini Impurity Calculation for a Set of Classes](https://www.deep-ml.com/problems/64)
+- [Find the Best Gini-Based Split for a Binary Decision Tree](https://www.deep-ml.com/problems/138)
+- [CART Recursive Tree Builder](https://www.deep-ml.com/problems/806)
+
+## Sources
+
+- [CS229 Lecture 9: Decision Trees and Ensemble Methods](https://www.youtube.com/watch?v=wr9gUr-eWdA), Stanford, autumn 2018
+- [CS229 course page](https://cs229.stanford.edu/)
+- [Decision and Classification Trees, Clearly Explained](https://www.youtube.com/watch?v=_L39rN6gz7Y), StatQuest

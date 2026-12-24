@@ -1,0 +1,208 @@
+---
+title: "Random Variables, Averages and Spread"
+subtitle: "Probability · Lecture 5"
+lecture: 5
+route: 30
+date: "2026-12-24"
+description: "Describe an uncertain number with two numbers: its average and how far it usually is from that average."
+categories: ["Probability", Expectation, Variance]
+---
+
+{{< video https://www.youtube.com/watch?v=3MOahpLxj6A title="MIT 6.041 Lecture 5: Discrete Random Variables I" >}}
+
+**After this page you can** compute the average, the variance and the standard deviation of an uncertain number, choose between mean and median, and say when to divide by $n$ or by $n-1$.
+
+## The idea
+
+A small café bakes birthday cakes every morning. Some days it sells none, some days three. The owner wrote down the chances:
+
+| Cakes sold in a day | 0 | 1 | 2 | 3 |
+|:------|---:|---:|---:|---:|
+| Chance | 0.1 | 0.3 | 0.4 | 0.2 |
+
+The number of cakes is a **random variable**: a number that you do not know yet. The table is its **probability mass function** (PMF): every possible value with its chance. The chances add up to 1.
+
+How many cakes does the café sell on an average day? The obvious first try is to average the values: $(0+1+2+3)/4 = 1.5$. That is wrong, because it treats 0 cakes as if it happened as often as 2 cakes. Values that happen more often must count more. That weighted average is called the **expectation**.
+
+The average alone hides something. A café that always sells 2 cakes and a café that sells 0 or 4 have the same average, but the second one is much harder to plan for. So you need a second number: **how far from the average is a normal day?**
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Expectation (the mean)
+
+$$\mu = \mathbb{E}[X] = \sum_{x} x \, p(x)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $X$ | The random variable (cakes sold) |
+| $x$ | One value it can take |
+| $p(x)$ | Chance of that value |
+| $\sum_{x}$ | Add over all possible values |
+| $\mu$ | The mean ("mu") |
+
+:::
+
+::: {.formula-part}
+
+### Variance and standard deviation
+
+$$\operatorname{Var}(X) = \sum_{x} (x - \mu)^2 \, p(x) \qquad \sigma = \sqrt{\operatorname{Var}(X)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x - \mu$ | Distance from the mean; can be negative |
+| $(x - \mu)^2$ | Squared, so left and right do not cancel |
+| $\operatorname{Var}(X)$ | Average squared distance (unit: cakes²) |
+| $\sigma$ | Standard deviation: the square root brings back the unit (cakes) |
+
+:::
+
+::: {.formula-part}
+
+### Variance from data
+
+$$s^2 = \frac{1}{n-1} \sum_{i=1}^{n} (x_i - \bar{x})^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_1, \dots, x_n$ | The $n$ numbers you measured |
+| $\bar{x}$ | Their average |
+| $n - 1$ | Use it when the data is a **sample** of something larger; use $n$ when the data is everything there is (the **population**) |
+| $s^2$ | Sample variance, your guess of $\operatorname{Var}(X)$ |
+
+:::
+
+:::
+
+## Worked example
+
+Fill in one row per value, then add the columns.
+
+| $x$ | $p(x)$ | $x \, p(x)$ | $x - \mu$ | $(x-\mu)^2$ | $(x-\mu)^2 \, p(x)$ |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 0.1 | 0.0 | −1.7 | 2.89 | 0.289 |
+| 1 | 0.3 | 0.3 | −0.7 | 0.49 | 0.147 |
+| 2 | 0.4 | 0.8 | 0.3 | 0.09 | 0.036 |
+| 3 | 0.2 | 0.6 | 1.3 | 1.69 | 0.338 |
+| total | 1.0 | **1.7** | | | **0.81** |
+
+The mean is $\mu = \mathbf{1.7}$ cakes, the variance is $\mathbf{0.81}$, and the standard deviation is $\sqrt{0.81} = \mathbf{0.9}$ cakes. So a typical day is about 1.7 cakes, give or take 0.9.
+
+The café never sells 1.7 cakes on a real day. The mean is what you get per day over a very long time.
+
+## Write the code
+
+The expectation is one line. The variance is also an expectation: the average of the squared distances.
+
+```{.python filename="mean_variance.py"}
+import numpy as np
+
+def expectation(values, chances):
+    """Weighted average: every value times its chance."""
+    return np.sum(values * chances)
+
+def variance(values, chances):
+    """Average squared distance from the mean."""
+    mean = expectation(values, chances)
+    return expectation((values - mean) ** 2, chances)
+
+cakes = np.array([0, 1, 2, 3])
+chances = np.array([0.1, 0.3, 0.4, 0.2])
+print("mean    ", round(expectation(cakes, chances), 2))
+print("variance", round(variance(cakes, chances), 2))
+print("std     ", round(np.sqrt(variance(cakes, chances)), 2))
+```
+
+```{.text filename="Output"}
+mean     1.7
+variance 0.81
+std      0.9
+```
+
+### When you have data and no table of chances
+
+Most of the time nobody gives you the chances. You have a list of measured numbers. Here are the cakes sold on five days, and then the same five days with one big wedding order:
+
+```{.python filename="from_data.py"}
+def mean(data):
+    """Add everything, divide by how many."""
+    return np.sum(data) / len(data)
+
+def median(data):
+    """The middle value after sorting."""
+    ordered = np.sort(data)
+    middle = len(ordered) // 2
+    if len(ordered) % 2 == 1:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2    # even count: average the middle two
+
+normal_week = np.array([2, 1, 3, 2, 2])
+wedding_week = np.array([2, 1, 33, 2, 2])
+print("normal :", mean(normal_week), median(normal_week))
+print("wedding:", mean(wedding_week), median(wedding_week))
+```
+
+```{.text filename="Output"}
+normal : 2.0 2
+wedding: 8.0 2
+```
+
+One strange day moved the mean from 2 to 8, but the median did not move. A value far away from the rest is called an **outlier**. Use the median when you want "a normal day" and outliers are possible (salaries, house prices, waiting times). Use the mean when the total matters: five days at 8 cakes is still 40 cakes to bake.
+
+### Why divide by n − 1?
+
+Take the normal week: 2, 1, 3, 2, 2, with average 2. The squared distances are 0, 1, 1, 0, 0, and their sum is 2. So $s^2 = 2/4 = 0.5$, while dividing by 5 gives 0.4. Why the larger one?
+
+You measure distances from the average of those same five days, and that average always sits in the middle of them. So the distances come out a little too small. Dividing by $n-1$ in place of $n$ makes the result a little larger and corrects this.
+
+You do not have to believe it. Draw many samples of five days from the café, where the true variance is 0.81, and see which formula is right on average:
+
+```{.python filename="n_or_n_minus_1.py"}
+def sample_variance(data, minus=1):
+    """Spread of measured numbers; minus=1 for a sample, minus=0 for everything."""
+    distance = data - mean(data)
+    return np.sum(distance ** 2) / (len(data) - minus)
+
+print("normal week:", sample_variance(normal_week))
+
+rng = np.random.default_rng(0)
+samples = rng.choice(cakes, size=(20_000, 5), p=chances)     # 20,000 samples of 5 days
+divide_by_n = np.mean([sample_variance(s, minus=0) for s in samples])
+divide_by_n_1 = np.mean([sample_variance(s, minus=1) for s in samples])
+print("divide by n    :", round(divide_by_n, 2))
+print("divide by n - 1:", round(divide_by_n_1, 2))
+```
+
+```{.text filename="Output"}
+normal week: 0.5
+divide by n    : 0.65
+divide by n - 1: 0.81
+```
+
+Dividing by $n$ gives too little; dividing by $n-1$ hits 0.81. For large $n$ the two are almost the same.
+
+## Common mistakes
+
+- **Averaging the values without the chances.** `cakes.mean()` gives 1.5, not 1.7. Multiply by the chances first.
+- **Reporting the variance as "the spread".** Its unit is squared. Take the square root and report the standard deviation.
+- **Mixing up the two divisions.** `np.var` and `np.std` divide by $n$. For a sample, write `np.var(data, ddof=1)`. pandas does the opposite: it divides by $n-1$ unless you tell it not to.
+- **Trusting the mean of a list with outliers.** Look at the mean and the median together. If they are far apart, look at the data.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Fair share](https://www.deep-ml.com/intuition/fair-share)
+- [The billionaire](https://www.deep-ml.com/intuition/the-billionaire)
+- [How spread out?](https://www.deep-ml.com/intuition/how-spread-out)
+- [Descriptive Statistics Calculator](https://www.deep-ml.com/problems/78): mean, median, variance and more in one function
+
+## Sources
+
+- [Lecture 5: Discrete Random Variables I](https://www.youtube.com/watch?v=3MOahpLxj6A), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, chapter 2

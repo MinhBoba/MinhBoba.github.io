@@ -1,0 +1,249 @@
+---
+title: "Solving Linear Systems by Elimination"
+subtitle: "Linear Algebra · Lecture 2"
+lecture: 2
+route: 11
+date: "2026-12-24"
+description: "Find several unknown numbers at once by removing them one at a time."
+categories: ["Linear Algebra", Linear systems, Matrices]
+---
+
+{{< video https://www.youtube.com/watch?v=QVKj3LADCnA title="Lecture 2: Elimination with Matrices (MIT 18.06)" >}}
+
+**After this page you can** solve a system of equations by hand, write the solver in NumPy, and say when a system has no single answer.
+
+**Read first:** [Dot products and matrix multiplication](lecture03-matrix-multiplication.qmd), because a system is written as $\mathbf{A}\mathbf{x} = \mathbf{b}$.
+
+## The idea
+
+A café does not show its prices, but you have three receipts:
+
+| Receipt | Coffees | Teas | Cakes | Total |
+|:------|------:|------:|------:|------:|
+| 1 | 2 | 1 | 1 | 12 |
+| 2 | 2 | 1 | 3 | 20 |
+| 3 | 4 | 3 | 1 | 22 |
+
+What does each item cost? You could guess prices and check them, but with three unknowns that takes a long time.
+
+Compare receipts 1 and 2 instead. The second has two more cakes and costs 8 more. So one cake costs 4. You **subtracted one receipt from another**, and the coffees and teas disappeared.
+
+Elimination does this with a plan:
+
+1. Go down: subtract rows until the last equation has one unknown.
+2. Go up: solve that one, put it into the row above, and repeat.
+
+The number you use to clear a column is called the **pivot**. If a pivot is 0, it cannot clear anything, so you swap in a lower row that has a better number.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Clear one number (going down)
+
+$$R_i \leftarrow R_i - m\,R_j, \qquad m = \frac{A_{ij}}{A_{jj}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $R_j$ | Pivot row: the row you subtract |
+| $A_{jj}$ | Pivot; it must not be 0 |
+| $R_i$ | A row below, which gets a 0 in column $j$ |
+| $m$ | How many pivot rows to subtract |
+
+:::
+
+::: {.formula-part}
+
+### Back substitution (going up)
+
+$$x_i = \frac{1}{U_{ii}} \left( c_i - \sum_{j=i+1}^{n} U_{ij}\, x_j \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{U}, \mathbf{c}$ | Left side and right side after going down |
+| $\sum_{j=i+1}^{n} U_{ij} x_j$ | The part you already know from the rows below |
+| $U_{ii}$ | Pivot of row $i$ |
+| $n$ | Number of unknowns |
+
+:::
+
+::: {.formula-part}
+
+### The 2 by 2 inverse
+
+$$\begin{bmatrix} a & b \\ c & d \end{bmatrix}^{-1} = \frac{1}{ad - bc} \begin{bmatrix} d & -b \\ -c & a \end{bmatrix}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}^{-1}$ | The matrix that undoes $\mathbf{A}$, so $\mathbf{x} = \mathbf{A}^{-1}\mathbf{b}$ |
+| $d, a$ | Swap the two numbers on the diagonal |
+| $-b, -c$ | Change the sign of the other two |
+| $ad - bc$ | The determinant; if it is 0, there is no inverse |
+
+:::
+
+:::
+
+## Worked example
+
+Write only the numbers, with the totals behind the bar.
+
+$$\left[\begin{array}{ccc|c} 2 & 1 & 1 & 12 \\ 2 & 1 & 3 & 20 \\ 4 & 3 & 1 & 22 \end{array}\right]$$
+
+**Clear column 1.** The pivot is 2. For row 2, $m = 2/2 = 1$. For row 3, $m = 4/2 = 2$.
+
+$$\left[\begin{array}{ccc|c} 2 & 1 & 1 & 12 \\ 0 & 0 & 2 & 8 \\ 0 & 1 & -1 & -2 \end{array}\right]$$
+
+**Column 2.** The pivot is 0, so swap rows 2 and 3. Below the new pivot there is already a 0.
+
+$$\left[\begin{array}{ccc|c} 2 & 1 & 1 & 12 \\ 0 & 1 & -1 & -2 \\ 0 & 0 & 2 & 8 \end{array}\right]$$
+
+**Go up.**
+
+- Row 3: $2 \cdot \text{cake} = 8$, so cake $= \mathbf{4}$
+- Row 2: $\text{tea} - 4 = -2$, so tea $= \mathbf{2}$
+- Row 1: $2 \cdot \text{coffee} + 2 + 4 = 12$, so coffee $= \mathbf{3}$
+
+Check with receipt 3: $4 \cdot 3 + 3 \cdot 2 + 1 \cdot 4 = 22$. Correct.
+
+## Write the code
+
+### Down, then up
+
+By hand you swap only when the pivot is 0. The code always swaps up the row with the **biggest** number in the column. This is called partial pivoting, and the next step shows why it is needed.
+
+```{.python filename="solve.py"}
+import numpy as np
+
+def eliminate(A, b):
+    """Go down: turn [A | b] into a triangle."""
+    M = np.column_stack([A, b]).astype(float)     # (n, n + 1)
+    n = len(M)
+    for j in range(n):
+        best = j + np.argmax(np.abs(M[j:, j]))    # row with the biggest pivot
+        if abs(M[best, j]) < 1e-12:
+            raise ValueError("no single answer")
+        M[[j, best]] = M[[best, j]]               # swap the two rows
+        for i in range(j + 1, n):
+            m = M[i, j] / M[j, j]
+            M[i] = M[i] - m * M[j]                # makes M[i, j] zero
+    return M
+
+def back_substitute(M):
+    """Go up: find the last unknown first."""
+    n = len(M)
+    x = np.zeros(n)
+    for i in reversed(range(n)):
+        known = M[i, i + 1:n] @ x[i + 1:]         # part we already know
+        x[i] = (M[i, n] - known) / M[i, i]
+    return x
+
+A = np.array([[2, 1, 1], [2, 1, 3], [4, 3, 1]])   # coffees, teas, cakes
+b = np.array([12, 20, 22])                        # totals
+triangle = eliminate(A, b)
+print(triangle)
+print(back_substitute(triangle))                  # coffee, tea, cake
+```
+
+```{.text filename="Output"}
+[[ 4.   3.   1.  22. ]
+ [ 0.  -0.5  2.5  9. ]
+ [ 0.   0.  -2.  -8. ]]
+[3. 2. 4.]
+```
+
+The triangle has other numbers than the one by hand, because the code started with receipt 3. The prices are the same: 3, 2 and 4.
+
+### Why the biggest pivot?
+
+A computer keeps about 16 digits. Dividing by a tiny pivot gives a huge $m$, and the small numbers get lost next to it. Here the true answer is very close to $x = 1$, $y = 1$:
+
+```{.python filename="tiny_pivot.py"}
+tiny = 1e-20
+# tiny * x + y = 1
+#        x + y = 2
+
+m = 1 / tiny                          # no swap: use the tiny pivot
+y = (2 - m * 1) / (1 - m * 1)
+x = (1 - y) / tiny
+print("no swap:  ", x, y)
+
+M = eliminate(np.array([[tiny, 1], [1, 1]]), np.array([1, 2]))
+print("with swap:", *back_substitute(M).tolist())
+```
+
+```{.text filename="Output"}
+no swap:   0.0 1.0
+with swap: 1.0 1.0
+```
+
+Without the swap, $x$ is completely wrong, and there is no error message.
+
+### When there is no single answer
+
+If a whole column has no usable pivot, one receipt repeats what the others already say. Then there are two cases:
+
+- The totals agree (1 tea + 2 cakes = 10, and 2 teas + 4 cakes = 20): **endless answers**.
+- The totals disagree (the second one says 25): **no answer**.
+
+```{.python filename="no_answer.py"}
+repeated = np.array([[1, 2], [2, 4]])     # row 2 is row 1, doubled
+try:
+    eliminate(repeated, np.array([10, 20]))
+except ValueError as error:
+    print(error)
+```
+
+```{.text filename="Output"}
+no single answer
+```
+
+### Two unknowns: use the inverse
+
+For a 2 by 2 system, the inverse formula is a short way to the same answer. Two receipts: 2 coffees and 1 tea cost 8, and 4 coffees and 3 teas cost 18.
+
+```{.python filename="inverse2.py"}
+def inverse2(A):
+    """Inverse of a 2 by 2 matrix, or None if it has none."""
+    (a, b), (c, d) = A
+    det = a * d - b * c
+    if abs(det) < 1e-12:
+        return None
+    return np.array([[d, -b], [-c, a]]) / det
+
+A2 = np.array([[2, 1], [4, 3]])
+print(inverse2(A2))
+print(inverse2(A2) @ np.array([8, 18]))   # coffee, tea
+print(inverse2(repeated))
+```
+
+```{.text filename="Output"}
+[[ 1.5 -0.5]
+ [-2.   1. ]]
+[3. 2.]
+None
+```
+
+In daily work, call `np.linalg.solve(A, b)`. It uses the same method: elimination with partial pivoting.
+
+## Common mistakes
+
+- **Forgetting the right side.** A row operation changes the whole row, the total too. Keep $\mathbf{b}$ as the last column of the matrix.
+- **Testing a pivot with `== 0`.** After rounding, a zero can become `1e-17`. Compare with a small number such as `1e-12`.
+- **Computing the inverse to solve a system.** For bigger systems it is slower and less exact than elimination. Use `solve`.
+- **Whole-number arrays.** In an integer array, NumPy cuts off the decimals when you store a row. Convert with `astype(float)` first.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Calculate 2x2 Matrix Inverse](https://www.deep-ml.com/problems/8): the short formula
+- [Gaussian Elimination for Solving Linear Systems](https://www.deep-ml.com/problems/58): the full solver with partial pivoting
+- [Implement Reduced Row Echelon Form (RREF) Function](https://www.deep-ml.com/problems/48): also clear the numbers above each pivot
+
+## Sources
+
+- [Lecture 2: Elimination with Matrices](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-2-elimination-with-matrices/), Gilbert Strang, MIT 18.06
+- [numpy.linalg.solve](https://numpy.org/doc/stable/reference/generated/numpy.linalg.solve.html), NumPy documentation

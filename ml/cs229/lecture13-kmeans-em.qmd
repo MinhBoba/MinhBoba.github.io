@@ -1,0 +1,242 @@
+---
+title: "K-Means and EM Clustering"
+subtitle: "Classical ML · Lecture 13"
+lecture: 13
+route: 190
+date: "2026-12-24"
+description: "Find groups in data without labels: hard groups with k-means, soft groups with EM."
+categories: ["Classical ML", Clustering, Unsupervised learning]
+---
+
+{{< video https://www.youtube.com/watch?v=4b5d3muPQmA title="StatQuest: K-means clustering" >}}
+
+Full lecture: [CS229 Lecture 13 on YouTube](https://www.youtube.com/watch?v=rVfZHWTwXSA) (Stanford has disabled embedding, so it opens on YouTube). It covers the EM algorithm. The video above is a shorter companion on k-means.
+
+**After this page you can** run k-means by hand and in NumPy, protect it from a bad start, and extend it to soft groups with a Gaussian mixture.
+
+**Read first:** [Norms and distance](../../math/mit18065/lecture08-norms.qmd). For the second half, [the normal curve](../../math/mit6041/lecture08-normal-distribution.qmd).
+
+## The idea
+
+A company wants to make one jacket in two sizes. It measures six customers: 150, 154, 158, 174, 178 and 182 cm. For which two heights should it cut the jackets, so that everybody is close to one of them?
+
+If you knew the groups, you would take the average of each group. If you knew the two sizes, you would send each customer to the nearest one. You know neither. **K-means** starts with a guess and repeats two easy steps:
+
+1. **Assign:** each customer goes to the nearest size.
+2. **Move:** each size becomes the average of its customers.
+
+Stop when nothing changes.
+
+It must stop. Each step can only lower the total squared distance, or leave it as it is, and there is a limited number of ways to divide the customers. But it can stop at a poor answer, depending on the start.
+
+One more problem: a customer of 165 cm is nearly between the sizes, and k-means still says "100% small". **EM** with a Gaussian mixture gives a softer answer, such as "59% small, 41% large".
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### What k-means minimises
+
+$$J = \sum_{i=1}^{n} \left\lVert \mathbf{x}^{(i)} - \boldsymbol{\mu}_{c^{(i)}} \right\rVert_2^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}^{(i)}$ | Point $i$ |
+| $c^{(i)}$ | Number of the group that point $i$ is in |
+| $\boldsymbol{\mu}_{k}$ | Centre of group $k$ |
+| $J$ | Total squared distance to the centres, also called inertia |
+
+:::
+
+::: {.formula-part}
+
+### Gaussian mixture
+
+$$p(x) = \sum_{k=1}^{K} \pi_k \, \mathcal{N}(x;\ \mu_k, \sigma_k^2)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $K$ | Number of groups, chosen by you |
+| $\pi_k$ | Share of group $k$; all shares add up to 1 |
+| $\mathcal{N}(x;\ \mu_k, \sigma_k^2)$ | Height at $x$ of the bell curve of group $k$ |
+
+:::
+
+::: {.formula-part}
+
+### E-step: how much does each group own?
+
+$$r_{ik} = \frac{\pi_k \, \mathcal{N}(x^{(i)};\ \mu_k, \sigma_k^2)}{\sum_{l=1}^{K} \pi_l \, \mathcal{N}(x^{(i)};\ \mu_l, \sigma_l^2)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $r_{ik}$ | Responsibility: chance that point $i$ came from group $k$ |
+| Bottom | Total over all groups, so each point's shares add up to 1. This is Bayes' rule |
+
+:::
+
+::: {.formula-part}
+
+### M-step: weighted averages
+
+$$N_k = \sum_{i=1}^{n} r_{ik}, \quad \mu_k = \frac{1}{N_k} \sum_{i=1}^{n} r_{ik} x^{(i)}, \quad \sigma_k^2 = \frac{1}{N_k} \sum_{i=1}^{n} r_{ik} \left( x^{(i)} - \mu_k \right)^2, \quad \pi_k = \frac{N_k}{n}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $N_k$ | Soft count: how many points group $k$ owns in total |
+| $\mu_k,\ \sigma_k^2$ | Mean and variance, where each point counts by its share |
+| $\pi_k$ | New share of the group |
+
+:::
+
+:::
+
+## Worked example
+
+**K-means**, with a poor start on purpose: sizes 150 and 154.
+
+| Round | Sizes | Group 1 | Group 2 | New sizes | $J$ after the move |
+|:---:|:------|:------------|:------------|:------|---:|
+| 1 | 150, 154 | 150 | 154, 158, 174, 178, 182 | 150, 169.2 | 620.8 |
+| 2 | 150, 169.2 | 150, 154, 158 | 174, 178, 182 | 154, 178 | 64 |
+| 3 | 154, 178 | 150, 154, 158 | 174, 178, 182 | no change | **64** |
+
+In round 2, the middle between 150 and 169.2 is 159.6, so 154 and 158 change group. Answer: cut for **154 cm and 178 cm**.
+
+**One soft assignment.** Say the groups are $\mu = 154$ and $178$, with $\sigma = 8$ and $\pi = 0.5$ for both. A new customer is 162 cm tall. Both groups have the same $\pi_k$ and the same $\sigma$, so only the exponential part matters:
+
+- small: $e^{-(162 - 154)^2 / (2 \cdot 64)} = e^{-0.5} = 0.607$
+- large: $e^{-(162 - 178)^2 / (2 \cdot 64)} = e^{-2} = 0.135$
+- share of small: $0.607 / (0.607 + 0.135) = \mathbf{0.818}$
+
+## Write the code
+
+### K-means
+
+```{.python filename="kmeans.py"}
+import numpy as np
+
+def assign(X, centers):
+    """Nearest centre of each point. X: (n, d), centers: (k, d)."""
+    squared = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)   # (n, k)
+    return squared.argmin(axis=1), squared.min(axis=1).sum()
+
+def kmeans(X, centers, max_rounds=100):
+    """Repeat assign and move until the centres stay. Returns groups, centres, J."""
+    for _ in range(max_rounds):
+        groups, _ = assign(X, centers)
+        moved = np.array([X[groups == k].mean(axis=0) if np.any(groups == k)
+                          else centers[k]                 # empty group: leave it
+                          for k in range(len(centers))])
+        if np.allclose(moved, centers):
+            break
+        centers = moved
+    groups, J = assign(X, centers)
+    return groups, centers, J
+
+heights = np.array([[150.0], [154], [158], [174], [178], [182]])
+groups, centers, J = kmeans(heights, centers=heights[:2])   # start: 150 and 154
+print(groups, centers.ravel(), J)
+```
+
+```{.text filename="Output"}
+[0 0 0 1 1 1] [154. 178.] 64.0
+```
+
+### Protect it from a bad start
+
+Four points form a wide rectangle. The best groups are left and right. This start gets stuck with top and bottom:
+
+```{.python filename="restarts.py"}
+X = np.array([[0.0, 0.0], [0, 1], [4, 0], [4, 1]])
+groups, centers, J = kmeans(X, centers=np.array([[2.0, 0.0], [2.0, 1.0]]))
+print("bad start:    ", groups, J)
+
+def kmeans_restarts(X, k, tries=10):
+    """Start several times from random points; keep the smallest J."""
+    rng = np.random.default_rng(0)
+    runs = [kmeans(X, X[rng.choice(len(X), k, replace=False)]) for _ in range(tries)]
+    return min(runs, key=lambda run: run[2])
+
+groups, centers, J = kmeans_restarts(X, k=2)
+print("best of 10:   ", groups, J)
+```
+
+```{.text filename="Output"}
+bad start:     [0 1 0 1] 16.0
+best of 10:    [1 1 0 0] 1.0
+```
+
+### EM for a Gaussian mixture
+
+The same loop with soft groups. We invent 100 heights from two groups that overlap, so we know the true answer: means 160 and 178.
+
+```{.python filename="em.py"}
+def e_step(x, mu, var, pi):
+    """Share of each group in each point: (n, K). Also the log-likelihood."""
+    bell = np.exp(-(x[:, None] - mu) ** 2 / (2 * var)) / np.sqrt(2 * np.pi * var)
+    weighted = pi * bell                               # (n, K)
+    total = weighted.sum(axis=1, keepdims=True)        # p(x) of each point
+    return weighted / total, np.log(total).sum()
+
+def m_step(x, r):
+    """New means, variances and shares from the soft groups."""
+    N = r.sum(axis=0)                                  # (K,)
+    mu = r.T @ x / N
+    var = (r * (x[:, None] - mu) ** 2).sum(axis=0) / N
+    return mu, var, N / len(x)
+
+# the customer of the worked example
+r, _ = e_step(np.array([162.0]), np.array([154.0, 178.0]),
+              np.array([64.0, 64.0]), np.array([0.5, 0.5]))
+print(r.round(3))
+
+rng = np.random.default_rng(0)
+x = np.concatenate([rng.normal(160, 5, 60), rng.normal(178, 5, 40)])
+mu, var, pi = np.array([150.0, 190.0]), np.array([100.0, 100.0]), np.array([0.5, 0.5])
+for step in range(51):
+    r, log_likelihood = e_step(x, mu, var, pi)
+    if step in (0, 1, 5, 50):
+        print(f"{step:2d}  mu {mu.round(1)}  log-likelihood {log_likelihood:.1f}")
+    mu, var, pi = m_step(x, r)
+print("sigma", np.sqrt(var).round(1), " shares", pi.round(2))
+```
+
+```{.text filename="Output"}
+[[0.818 0.182]]
+ 0  mu [150. 190.]  log-likelihood -452.1
+ 1  mu [160.9 177.9]  log-likelihood -360.8
+ 5  mu [160.4 178.1]  log-likelihood -359.7
+50  mu [160.2 177.8]  log-likelihood -359.6
+sigma [4.5 5.8]  shares [0.58 0.42]
+```
+
+The first line matches the worked example. The **log-likelihood** says how well the two bell curves explain the data, and EM never lowers it. The means end at 160.2 and 177.8, close to the true 160 and 178. The shares are close to the true 0.6 and 0.4.
+
+K-means is the extreme case of EM: equal shares, equal and very small variances. Then every $r_{ik}$ is 0 or 1.
+
+## Common mistakes
+
+- **One single start.** Run it several times and keep the smallest $J$. A smarter start, k-means++, picks first centres that are far apart.
+- **Choosing $k$ by the smallest $J$.** More groups always give a smaller best $J$; with $k = n$ it is 0. Look for the point where more groups stop helping much, or use what you know about the task.
+- **Features of very different size.** Distance decides everything, so rescale first.
+- **Expecting any shape.** K-means likes round groups of similar size. It cuts long or ring-shaped groups in the wrong place.
+- **A variance that goes to 0 in EM.** A group can shrink onto one single point. Add a small number to the variance.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Two pizza shops](https://www.deep-ml.com/intuition/two-pizza-shops): invent k-means yourself
+- [The K-Means Objective and Lloyd's Algorithm](https://www.deep-ml.com/math-problems/120)
+- [K-Means Clustering](https://www.deep-ml.com/problems/17)
+- [Implement Gaussian Mixture Model (GMM) E-step](https://www.deep-ml.com/problems/365)
+- [Implement Gaussian Mixture Model (GMM) M-step](https://www.deep-ml.com/problems/366)
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapters 10 and 11 (k-means, EM algorithms)
+- [CS229 Lecture 13: Expectation-Maximization Algorithms](https://www.youtube.com/watch?v=rVfZHWTwXSA), Stanford, autumn 2018
+- [K-means clustering](https://www.youtube.com/watch?v=4b5d3muPQmA), StatQuest

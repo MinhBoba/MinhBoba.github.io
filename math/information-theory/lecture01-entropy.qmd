@@ -1,0 +1,210 @@
+---
+title: "Entropy: The Average Surprise"
+subtitle: "Information Theory · Lecture 1"
+lecture: 1
+route: 139
+date: "2026-12-24"
+description: "Measure how uncertain something is, and find the question that removes the most uncertainty."
+categories: ["Information Theory", Entropy, Information gain]
+---
+
+{{< video https://www.youtube.com/watch?v=ScX2aBFyrVU title="Oxford Mathematics: Information Theory, Lecture 1: Defining Entropy and Information" >}}
+
+**After this page you can** compute the surprise of an event and the entropy of a distribution, switch between bits and nats, and choose the best question with information gain.
+
+**Read first:** [Random variables, averages and spread](../mit6041/lecture05-random-variables.qmd), because entropy is an expectation.
+
+## The idea
+
+A friend in another town thinks of today's weather there. You must find it out with yes/no questions, using as few as possible. In that town:
+
+| Weather | sunny | cloudy | rain | snow |
+|:------|---:|---:|---:|---:|
+| Chance | 1/2 | 1/4 | 1/8 | 1/8 |
+
+The first try: split the four words in the middle. "Is it sunny or cloudy?", then one more question. That is always **2** questions.
+
+You can do better. Ask first about what is likely: "Sunny?" Half of the time you are done after 1 question. If not, "Cloudy?", and then "Rain?". Sunny costs 1 question, cloudy 2, rain and snow 3. On average that is
+
+$$\tfrac{1}{2}\cdot 1 + \tfrac{1}{4}\cdot 2 + \tfrac{1}{8}\cdot 3 + \tfrac{1}{8}\cdot 3 = 1.75 \text{ questions.}$$
+
+Look at the pattern: a result with chance 1/2 costs 1 question, 1/4 costs 2, 1/8 costs 3. Rare results cost more, because they are more **surprising**. The average cost, 1.75, is the **entropy** of the weather. It tells you how uncertain you are before you ask.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Surprise
+
+$$s(x) = -\log_2 p(x)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(x)$ | Chance of the result $x$ |
+| $\log_2$ | Counts doublings: $\log_2 8 = 3$ because $2 \cdot 2 \cdot 2 = 8$, and $\log_2 \frac{1}{8} = -3$ |
+| $-$ | Logs of chances are negative; the minus makes the surprise positive |
+| $s(x)$ | 0 if $x$ is certain, large if $x$ is rare; the unit is **bits** |
+
+:::
+
+::: {.formula-part}
+
+### Entropy
+
+$$H(x) = -\sum_{x} p(x) \log_2 p(x)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $-\log_2 p(x)$ | Surprise of one result |
+| $p(x)$ in front | How often that surprise happens |
+| $\sum_{x}$ | Add over all results: this is the average surprise |
+
+:::
+
+::: {.formula-part}
+
+### Information gain
+
+$$\operatorname{Gain} = H(y) - \sum_{v} \frac{n_v}{n} \, H(y \mid x = v)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $H(y)$ | Uncertainty about the answer $y$ before the question |
+| $v$ | One possible reply to the question $x$ (yes, no) |
+| $n_v / n$ | Share of examples with that reply |
+| $H(y \mid x = v)$ | Uncertainty that is left inside that group |
+
+:::
+
+:::
+
+**Bits or nats?** With $\log_2$ the unit is bits (yes/no questions). Machine learning usually takes the natural $\log$, and then the unit is **nats**. To go from bits to nats, multiply by $\log 2 = 0.693$.
+
+## Worked example
+
+**The weather.** Surprise first, then the weighted average:
+
+| Weather | $p$ | $-\log_2 p$ | $p \times$ surprise |
+|:------|---:|---:|---:|
+| sunny | 0.5 | 1 | 0.5 |
+| cloudy | 0.25 | 2 | 0.5 |
+| rain | 0.125 | 3 | 0.375 |
+| snow | 0.125 | 3 | 0.375 |
+| total | 1 | | **1.75 bits** |
+
+**The best question.** For 8 days you wrote down whether a friend played tennis: 4 times yes, 4 times no. That is a fair coin, so $H(y) = 1$ bit. Which question tells you more about it: "Did it rain?" or "Was it windy?"
+
+| Group | Played | Did not play | Entropy in the group |
+|:------|---:|---:|---:|
+| rain (3 days) | 0 | 3 | 0 |
+| no rain (5 days) | 4 | 1 | 0.722 |
+| wind (4 days) | 2 | 2 | 1 |
+| no wind (4 days) | 2 | 2 | 1 |
+
+The 0.722 for the days without rain is $-\frac{4}{5} \log_2 \frac{4}{5} - \frac{1}{5} \log_2 \frac{1}{5} = 0.258 + 0.464$. Now subtract what is left from the 1 bit at the start:
+
+- Rain: $1 - (\frac{3}{8} \times 0 + \frac{5}{8} \times 0.722) = \mathbf{0.549}$ bits
+- Wind: $1 - (\frac{4}{8} \times 1 + \frac{4}{8} \times 1) = \mathbf{0}$ bits
+
+Ask about the rain. The wind tells you nothing. A [decision tree](../../ml/cs229/lecture09-trees-forests.qmd) can choose its questions in this way.
+
+## Write the code
+
+```{.python filename="entropy.py"}
+import numpy as np
+
+def surprise(p):
+    """Bits of surprise when something with chance p happens."""
+    return -np.log2(p)
+
+def entropy(p):
+    """Average surprise of a distribution, in bits."""
+    p = np.asarray(p, dtype=float)
+    p = p[p > 0]                          # a result that never happens adds nothing
+    return np.sum(p * surprise(p))
+
+weather = [1/2, 1/4, 1/8, 1/8]
+print("surprise of sun, of snow:", surprise(1/2), surprise(1/8))
+print("entropy in bits:", entropy(weather))
+print("entropy in nats:", round(entropy(weather) * np.log(2), 3))
+```
+
+```{.text filename="Output"}
+surprise of sun, of snow: 1.0 3.0
+entropy in bits: 1.75
+entropy in nats: 1.213
+```
+
+### Fair coin, loaded coin
+
+```{.python filename="coins.py"}
+examples = {
+    "fair coin": [0.5, 0.5],
+    "loaded coin": [0.9, 0.1],
+    "always heads": [1.0, 0.0],
+    "four equal results": [0.25, 0.25, 0.25, 0.25],
+}
+for name, p in examples.items():
+    print(f"{name:19s} {entropy(p):.3f} bits")
+```
+
+```{.text filename="Output"}
+fair coin           1.000 bits
+loaded coin         0.469 bits
+always heads        0.000 bits
+four equal results  2.000 bits
+```
+
+Entropy is highest when all results are equally likely, and 0 when you already know the result. The loaded coin still surprises you sometimes, but on average not much.
+
+### Choose the best question
+
+```{.python filename="information_gain.py"}
+def label_entropy(labels):
+    """Entropy of a list of answers: count them, then use the shares."""
+    _, counts = np.unique(labels, return_counts=True)
+    return entropy(counts / len(labels))
+
+def information_gain(labels, replies):
+    """Uncertainty before the question minus uncertainty left after it."""
+    left = 0
+    for v in np.unique(replies):
+        group = labels[replies == v]
+        left += len(group) / len(labels) * label_entropy(group)
+    return label_entropy(labels) - left
+
+played = np.array([0, 0, 0, 1, 1, 1, 1, 0])
+rain   = np.array([1, 1, 1, 0, 0, 0, 0, 0])
+wind   = np.array([1, 1, 0, 1, 1, 0, 0, 0])
+print("gain from rain:", round(information_gain(played, rain), 3))
+print("gain from wind:", round(information_gain(played, wind), 3))
+```
+
+```{.text filename="Output"}
+gain from rain: 0.549
+gain from wind: 0.0
+```
+
+Both numbers match the hand calculation.
+
+## Common mistakes
+
+- **`log(0)`.** A result with chance 0 gives `-inf` and then `nan`. Remove zeros first, as in `entropy` above: $p \log p$ goes to 0 when $p$ goes to 0.
+- **Mixing bits and nats.** A library may use `np.log`. If your answer is 0.693 times the expected one, this is why.
+- **Giving counts in place of chances.** `entropy([4, 4])` is wrong. Divide by the total first, so the numbers add up to 1.
+- **Choosing a question because it has many replies.** "What is the date?" splits the days into groups of one and gets the highest gain, but it is useless for tomorrow. Prefer questions with few replies.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How surprising?](https://www.deep-ml.com/intuition/how-surprising)
+- [Best question to ask](https://www.deep-ml.com/intuition/best-question)
+- [Information Theory: Entropy](https://www.deep-ml.com/math-problems/24)
+
+## Sources
+
+- [Information Theory, Lecture 1: Defining Entropy and Information](https://www.youtube.com/watch?v=ScX2aBFyrVU), Oxford Mathematics
+- [Information Theory, Inference, and Learning Algorithms](https://www.inference.org.uk/mackay/itila/), David MacKay, chapter 2 (free to read online)

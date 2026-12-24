@@ -1,0 +1,213 @@
+---
+title: "Lagrange Multipliers and Duality"
+subtitle: "Convex Optimization · Lecture 8"
+lecture: 8
+route: 169
+date: "2026-12-24"
+description: "Find the best choice under a limit by turning the limit into a price."
+categories: ["Convex Optimization", Duality, Constraints]
+---
+
+{{< video https://www.youtube.com/watch?v=FJVmflArCXc title="Lecture 8, Convex Optimization I (Stanford EE364A)" >}}
+
+**After this page you can** solve a small problem with a limit in two ways, say what a Lagrange multiplier means, and write a loop that finds it.
+
+**Read first:** [Convex functions](lecture03-convex-functions.qmd).
+
+## The idea
+
+You would love to eat 5 slices of cake. Your doctor allows at most 3. Your unhappiness is $f(x) = (x - 5)^2$, where $x$ is the number of slices. What is the best choice?
+
+A first try is to set the slope to zero. That gives $x = 5$, which breaks the limit. Plain gradient descent does not know about limits.
+
+Here is a trick. Remove the limit and put a **price** on every slice above 3. Then you choose freely, but you pay:
+
+- Price 0: you take 5 slices. Too many.
+- Price 2: you take 4. Still too many.
+- Price 4: you take exactly 3.
+- Price 6: you take 2. Fewer than you may.
+
+At the right price, you choose the allowed amount **by yourself**. This price is the **Lagrange multiplier**, written $\lambda$. It also tells you how much the limit hurts: a high price means that you would gain a lot if the limit moved.
+
+So there are two ways to solve the problem. The **primal** way looks for the best $x$ inside the limit. The **dual** way looks for the best price.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The Lagrangian: cost plus price
+
+$$L(\mathbf{x}, \boldsymbol{\lambda}) = f(\mathbf{x}) + \sum_{i=1}^{m} \lambda_i\, c_i(\mathbf{x}), \qquad \lambda_i \ge 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f(\mathbf{x})$ | What you want to make small |
+| $c_i(\mathbf{x}) \le 0$ | Limit $i$, written so that "allowed" means 0 or less; here $x - 3 \le 0$ |
+| $\lambda_i$ | Price for breaking limit $i$; never negative |
+| $m$ | Number of limits |
+
+:::
+
+::: {.formula-part}
+
+### The dual function
+
+$$g(\boldsymbol{\lambda}) = \min_{\mathbf{x}} L(\mathbf{x}, \boldsymbol{\lambda})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\min_{\mathbf{x}}$ | You choose freely; the prices are fixed |
+| $g(\boldsymbol{\lambda})$ | The lowest total you can reach at these prices |
+
+:::
+
+::: {.formula-part}
+
+### Weak duality
+
+$$g(\boldsymbol{\lambda}) \le f(\mathbf{x}^*) \quad \text{for every } \boldsymbol{\lambda} \ge \mathbf{0}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}^*$ | The best allowed choice |
+| $\le$ | Every price gives a floor: the true answer is never below it |
+| best floor | $\max_{\boldsymbol{\lambda} \ge \mathbf{0}} g(\boldsymbol{\lambda})$ is the **dual problem** |
+
+:::
+
+::: {.formula-part}
+
+### Price or slack
+
+$$\lambda_i^*\, c_i(\mathbf{x}^*) = 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $c_i(\mathbf{x}^*) = 0$ | The limit is reached; it may have a price |
+| $\lambda_i^* = 0$ | The limit does not matter, so it is free |
+| $= 0$ | At least one of the two is always 0 at the solution |
+
+:::
+
+:::
+
+Why does weak duality hold? Take the best allowed $\mathbf{x}^*$. Its limits are kept, so $c_i(\mathbf{x}^*) \le 0$ and every $\lambda_i c_i(\mathbf{x}^*)$ is 0 or negative. So $L(\mathbf{x}^*, \boldsymbol{\lambda}) \le f(\mathbf{x}^*)$, and the minimum over all $\mathbf{x}$ cannot be higher than that.
+
+For most convex problems the best floor **touches** the answer: $\max g = f(\mathbf{x}^*)$. This is called strong duality. It holds, for example, when some point keeps all limits with room to spare (Slater's condition).
+
+## Worked example
+
+Minimise $(x - 5)^2$ with $x \le 3$.
+
+**Primal way.** The cost falls until $x = 5$, so go as far as you may: $x^* = \mathbf{3}$, with cost $(3 - 5)^2 = \mathbf{4}$.
+
+**Dual way.**
+
+1. Lagrangian: $L(x, \lambda) = (x - 5)^2 + \lambda (x - 3)$.
+2. Best $x$ for a fixed price: the slope $2(x - 5) + \lambda$ must be 0, so $x = 5 - \frac{\lambda}{2}$.
+3. With this $x$, we get $x - 5 = -\frac{\lambda}{2}$ and $x - 3 = 2 - \frac{\lambda}{2}$. Put both into $L$: $g(\lambda) = \frac{\lambda^2}{4} + \lambda\left(2 - \frac{\lambda}{2}\right) = 2\lambda - \frac{\lambda^2}{4}$.
+4. Best price: the slope $2 - \frac{\lambda}{2}$ must be 0, so $\lambda^* = \mathbf{4}$.
+5. Then $x = 5 - 2 = \mathbf{3}$ and $g(4) = 8 - 4 = \mathbf{4}$. Both ways agree.
+
+| Price $\lambda$ | You choose $x$ | Floor $g(\lambda)$ |
+|------:|------:|------:|
+| 0 | 5 | 0 |
+| 2 | 4 | 3 |
+| 4 | 3 | **4** |
+| 6 | 2 | 3 |
+
+No floor is above the true cost of 4.
+
+**What the price tells you.** Move the limit from 3 to 3.1. The cost becomes $1.9^2 = 3.61$, which is 0.39 less. The price predicted it: $4 \cdot 0.1 = 0.4$.
+
+## Write the code
+
+### Both ways, by trying values
+
+```{.python filename="two_ways.py"}
+import numpy as np
+
+def cost(x):
+    return (x - 5) ** 2
+
+# primal: try many x, keep only the allowed ones
+x = np.linspace(0, 8, 801)
+allowed = x[x <= 3]
+best = allowed[np.argmin(cost(allowed))]
+print("primal:", round(float(best), 2), "cost", round(float(cost(best)), 2))
+
+# dual: try many prices, take the highest floor
+price = np.linspace(0, 8, 801)
+choice = 5 - price / 2                             # best x for each price
+floor = cost(choice) + price * (choice - 3)        # g(price)
+i = np.argmax(floor)
+print("dual:  ", round(float(choice[i]), 2), "floor", round(float(floor[i]), 2),
+      "price", round(float(price[i]), 2))
+```
+
+```{.text filename="Output"}
+primal: 3.0 cost 4.0
+dual:   3.0 floor 4.0 price 4.0
+```
+
+### Let the price find itself
+
+Trying values is too slow with many inputs. A better plan works like a market:
+
+- Too much demand (limit broken): raise the price.
+- Room to spare: lower the price, but never below 0.
+
+This is gradient ascent on $g$, because the slope of $g$ is $c(\mathbf{x})$, the amount over the limit. The next function handles any problem of the form "stay close to $\mathbf{x}_{\text{want}}$, with $\mathbf{a}^\top\mathbf{x} \le b$":
+
+```{.python filename="dual_ascent.py"}
+def dual_ascent(want, a, b, alpha=0.5, steps=200):
+    """Minimise ||x - want||^2 with a @ x <= b. Returns x and the price."""
+    price = 0.0
+    for _ in range(steps):
+        x = want - price * a / 2              # best x at this price
+        over = a @ x - b                      # above 0: limit broken
+        price = max(0.0, price + alpha * over)
+    return x, price
+
+def report(name, want, a, b):
+    x, price = dual_ascent(np.array(want), np.array(a), b)
+    print(f"{name}: x = {x.round(2)}, price = {price:.2f}")
+
+report("cake, limit 3   ", [5.0], [1.0], 3)
+report("cake, limit 8   ", [5.0], [1.0], 8)
+report("cake + ice cream", [4.0, 3.0], [1.0, 1.0], 5)
+```
+
+```{.text filename="Output"}
+cake, limit 3   : x = [3.], price = 4.00
+cake, limit 8   : x = [5.], price = 0.00
+cake + ice cream: x = [3. 2.], price = 2.00
+```
+
+- With limit 8, you never reach the limit, so the price is **0**. This is the "price or slack" rule.
+- In the last line you want 4 slices of cake and 3 scoops of ice cream, but at most 5 together. Both go down by 1, because both pay the same price.
+
+### Where you meet this in machine learning
+
+A [support vector machine](../../ml/cs229/lecture06-support-vector-machines.qmd) looks for the widest street between two classes, with one limit per training point. In the dual, every point gets a price. Most prices are 0. The points with a price above 0 are the support vectors: only they hold the street in place.
+
+## Common mistakes
+
+- **Wrong direction of the limit.** Write every limit as $c(\mathbf{x}) \le 0$ first. "At least 2" becomes $2 - x \le 0$.
+- **Letting $\lambda$ go negative.** For a "$\le$" limit, cut it off at 0. For an "$=$" limit, the multiplier may have any sign.
+- **Always assuming that the limit is reached.** Check the free solution first. If it keeps the limit, you are done and $\lambda = 0$.
+- **Expecting the two ways to agree always.** For problems that are not convex, the best floor can stay below the true answer. It is still a valid floor.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Margins and Soft-Margin SVMs](https://www.deep-ml.com/math-problems/42): limits and prices, by hand
+- [SVM Dual Formulation via Coordinate Descent](https://www.deep-ml.com/problems/814): improve one price at a time
+
+## Sources
+
+- [Lecture 8, Convex Optimization I](https://see.stanford.edu/Course/EE364A), Stephen Boyd, Stanford EE364A
+- [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/), Boyd and Vandenberghe, chapter 5 (free PDF); the book writes $f_0$ for the cost and $f_i$ for the limits

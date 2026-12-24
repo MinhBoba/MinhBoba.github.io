@@ -1,0 +1,237 @@
+---
+title: "Inside a GPT: Positions, Blocks and Residuals"
+subtitle: "LLMs · Lecture 3"
+lecture: 3
+route: 410
+date: "2026-12-24"
+description: "Follow a sentence through a small GPT, from token numbers to a guess for the next token."
+categories: ["LLMs", Transformers, Architecture]
+---
+
+{{< video https://www.youtube.com/watch?v=kCc8FmEb1nY title="Andrej Karpathy: Let's build GPT, from scratch, in code, spelled out" >}}
+
+Full lecture: [CS336 Lecture 3 on YouTube](https://www.youtube.com/watch?v=ptFiH_bHnJw) (Stanford has disabled embedding, so it opens on YouTube). The video above is a companion that builds the same model step by step.
+
+**After this page you can** write the full forward pass of a small GPT in NumPy and count its parameters.
+
+**Read first:** [Attention](../nlp/lecture04-attention.qmd) and [tokenization](lecture01-tokenization.qmd).
+
+## The idea
+
+A GPT reads tokens and guesses the next one. Think of a report that travels through an office:
+
+1. **Token and place.** Each word gets a sheet of paper: a vector that says what the word is. We add its place, because "dog bites man" and "man bites dog" have the same words but another meaning.
+2. **Talk to the others.** With attention, each word collects information from the words before it.
+3. **Think alone.** A small network (**feed-forward**) works on each sheet by itself.
+4. **Repeat** steps 2 and 3 in every **block**.
+5. **Guess.** Compare the last sheet with every token in the list. The best match is the most likely next token.
+
+One rule makes deep models possible: nobody replaces the sheet. Each step only **adds** a note to it. This is a **residual connection**. If a step has nothing useful to say, it adds almost 0, and the old information is still there.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Start: what and where
+
+$$\mathbf{x}_i = \mathbf{E}_{t_i,:} + \mathbf{P}_{i,:}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t_i$ | Token number at place $i$ |
+| $\mathbf{E}_{t_i,:}$ | Its row in the token table, size $V \times d$ |
+| $\mathbf{P}_{i,:}$ | Row $i$ of the position table, size $T \times d$ |
+| $V$, $T$, $d$ | Number of tokens in the list, longest text, numbers per vector |
+
+:::
+
+::: {.formula-part}
+
+### One block (pre-norm)
+
+$$\begin{gathered}
+\mathbf{X} \leftarrow \mathbf{X} + \text{Attn}(\text{LN}(\mathbf{X})) \\[0.6em]
+\mathbf{X} \leftarrow \mathbf{X} + \text{FF}(\text{LN}(\mathbf{X}))
+\end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}$ | One row per token |
+| LN | Layer norm: gives each row a healthy size first ("pre-norm") |
+| Attn | Causal multi-head attention: rows exchange information |
+| FF | $\max(0, \mathbf{X}\mathbf{W}_{\text{up}})\,\mathbf{W}_{\text{down}}$: each row alone, $d \to 4d \to d$ |
+| $\mathbf{X} +$ | The residual connection |
+
+:::
+
+::: {.formula-part}
+
+### End: a score for every token
+
+$$\mathbf{Z} = \text{LN}(\mathbf{X}) \, \mathbf{E}^\top$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{Z}$ | Scores (logits), size $n \times V$. Softmax turns each row into chances |
+| $\mathbf{E}^\top$ | The token table again. Many models use it twice to save parameters |
+
+:::
+
+:::
+
+## Worked example
+
+**One word in one block**, with $d = 2$. The vector is $(1.0, \; 2.0)$. Attention answers $(0.1, \; -0.2)$, so the vector becomes $(1.1, \; 1.8)$. Feed-forward answers $(0.3, \; 0.0)$, so it becomes $\mathbf{(1.4, \; 1.8)}$. Most of the original is still there.
+
+**Count the parameters** of a tiny GPT: $V = 65$ tokens, texts up to $T = 8$, $d = 32$, two blocks, no bias numbers.
+
+| Part | Calculation | Parameters |
+|:------------|:------------|------:|
+| Token table | $65 \times 32$ | 2,080 |
+| Position table | $8 \times 32$ | 256 |
+| Attention: 4 matrices | $4 \times 32 \times 32$ | 4,096 |
+| Feed-forward: 2 matrices | $2 \times 32 \times 128$ | 8,192 |
+| Layer norms in the block: 2 | $2 \times 2 \times 32$ | 128 |
+| Second block | the same again | 12,416 |
+| Last layer norm | $2 \times 32$ | 64 |
+| **Total** | | **27,232** |
+
+## Write the code
+
+### The parts
+
+```{.python filename="parts.py"}
+import numpy as np
+
+def softmax(S):
+    positive = np.exp(S - S.max(axis=-1, keepdims=True))
+    return positive / positive.sum(axis=-1, keepdims=True)
+
+def layer_norm(X, norm):
+    """Each row gets mean 0 and spread 1, then a learned scale and shift."""
+    scale, shift = norm
+    mean, var = X.mean(axis=-1, keepdims=True), X.var(axis=-1, keepdims=True)
+    return scale * (X - mean) / np.sqrt(var + 1e-5) + shift
+
+def attention(X, block, heads):
+    """Causal multi-head attention. (n, d) -> (n, d)"""
+    n, d = X.shape
+    Q, K, V = ((X @ block[w]).reshape(n, heads, d // heads).swapaxes(0, 1)
+               for w in ("W_q", "W_k", "W_v"))           # (heads, n, d / heads)
+    scores = Q @ K.swapaxes(-1, -2) / np.sqrt(d // heads)
+    future = np.triu(np.ones((n, n), dtype=bool), k=1)
+    weights = softmax(np.where(future, -np.inf, scores))
+    return (weights @ V).swapaxes(0, 1).reshape(n, d) @ block["W_o"]
+
+def feed_forward(X, block):
+    """Each row alone: wider, ReLU, back again."""
+    return np.maximum(0, X @ block["W_up"]) @ block["W_down"]
+```
+
+### The whole model
+
+First the tables with random starting numbers, then the forward pass. Compare `gpt` with the three formulas: it is the same text.
+
+```{.python filename="gpt.py"}
+def make_gpt(V, T, d, blocks, rng):
+    """Random starting parameters."""
+    def w(*shape):
+        return rng.normal(0, 0.02, size=shape)
+    def norm():
+        return np.ones(d), np.zeros(d)
+    def block():
+        return {"norm1": norm(), "W_q": w(d, d), "W_k": w(d, d), "W_v": w(d, d),
+                "W_o": w(d, d), "norm2": norm(), "W_up": w(d, 4 * d), "W_down": w(4 * d, d)}
+    return {"tokens": w(V, d), "places": w(T, d),
+            "blocks": [block() for _ in range(blocks)], "last_norm": norm()}
+
+def gpt(ids, model, heads):
+    """Token numbers (n,) -> scores for the next token (n, V)."""
+    X = model["tokens"][ids] + model["places"][:len(ids)]     # what + where
+    for block in model["blocks"]:
+        X = X + attention(layer_norm(X, block["norm1"]), block, heads)
+        X = X + feed_forward(layer_norm(X, block["norm2"]), block)
+    return layer_norm(X, model["last_norm"]) @ model["tokens"].T
+
+rng = np.random.default_rng(0)
+model = make_gpt(V=65, T=8, d=32, blocks=2, rng=rng)
+ids = rng.integers(0, 65, size=8)                             # 8 random tokens
+Z = gpt(ids, model, heads=4)
+print(ids)
+print(Z.shape, "chances of the last row add up to", softmax(Z)[-1].sum().round(3))
+```
+
+```{.text filename="Output"}
+[56 39 20 44 46 15 25  2]
+(8, 65) chances of the last row add up to 1.0
+```
+
+Every row is a guess: row 1 guesses token 2, row 2 guesses token 3, and so on. The last row guesses the token that we do not know yet.
+
+### Three checks
+
+```{.python filename="checks.py"}
+def count(part):
+    """Number of parameters in nested dicts, lists and arrays."""
+    if isinstance(part, dict):
+        part = list(part.values())
+    if isinstance(part, (list, tuple)):
+        return sum(count(p) for p in part)
+    return part.size
+
+print("parameters:", count(model))
+
+P = softmax(Z)[np.arange(7), ids[1:]]                         # chance of the true next token
+print("loss:", round(-np.log(P).mean(), 2), " log(65):", round(np.log(65), 2))
+
+block, places = model["blocks"][0], model["places"][:3]
+words = model["tokens"][ids[:3]]                              # 3 words, no places yet
+swapped = words[[1, 0, 2]]                                    # the first two change seats
+
+def last_output(X):
+    return attention(layer_norm(X, block["norm1"]), block, heads=4)[-1]
+
+print("same without places:", np.allclose(last_output(words), last_output(swapped)))
+print("same with places:   ", np.allclose(last_output(words + places), last_output(swapped + places)))
+```
+
+```{.text filename="Output"}
+parameters: 27232
+loss: 4.22  log(65): 4.17
+same without places: True
+same with places:    False
+```
+
+1. The count is the same as by hand.
+2. A model that knows nothing gives every token about the same chance, 1/65. So its loss is close to $\log 65$. If your new model starts with a much bigger loss, look for a bug.
+3. Two earlier words change seats. Without places, attention gives the last word exactly the same output. With places the output is different.
+
+For any size, the count is $Vd + Td + L(12d^2 + 4d) + 2d$ for $L$ blocks. GPT-2 small has $V = 50257$, $T = 1024$, $d = 768$, $L = 12$, which gives about 124 million.
+
+To train the model, you need the slopes of all these numbers. That is the job of [autograd](../dlsys/lecture05-autograd.qmd). Newer models keep the same plan but change parts: other position methods, other norms and another feed-forward layer. The full lecture compares them.
+
+## Common mistakes
+
+- **Writing `X = attention(...)` instead of `X = X + attention(...)`.** Without the residual, the original word is lost and deep models train badly.
+- **Forgetting the places.** The model still runs, but it reads each text with much less sense of order.
+- **Normalizing the sum.** In pre-norm, layer norm works on the **input** of each step, and the sum itself stays untouched. The first transformer did it after the sum.
+- **Too long texts.** The position table has only $T$ rows. Cut the text to the last $T$ tokens.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Word order matters](https://www.deep-ml.com/intuition/word-order-matters)
+- [Keep the original](https://www.deep-ml.com/intuition/keep-the-original): the idea of the residual
+- [Sinusoidal Positional Encoding](https://www.deep-ml.com/problems/906): places without a learned table
+- [Pre-Norm GPT Transformer Block Forward Pass](https://www.deep-ml.com/problems/1056)
+- [Build a Tiny GPT](https://www.deep-ml.com/problems/918)
+
+## Sources
+
+- [Lecture 3: Architectures, Hyperparameters](https://www.youtube.com/watch?v=ptFiH_bHnJw), Stanford CS336, Spring 2025
+- [Course page with slides](https://cs336.stanford.edu/spring2025/)
+- [Let's build GPT](https://www.youtube.com/watch?v=kCc8FmEb1nY), Andrej Karpathy
+- [Attention Is All You Need](https://arxiv.org/abs/1706.03762), Vaswani and others, 2017
