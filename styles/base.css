@@ -168,6 +168,16 @@ body.domain-lab { --foam-ink: 40%; } /* Lab's ink is the colour of text, which w
   [data-sea-lifted] .sea-float { opacity: 1 !important; }
 }
 
+/* ---------- A change of page ----------
+   The new page comes up over the old one in blocks of 24px. The browser does it (cross-document view
+   transitions); one without them, or a visitor who asks for reduced motion, gets a plain change.
+   The frames are drawn in scripts/draw_dissolve.py. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { mask-size: 240px; animation: page-dissolve 360ms step-end; }
+
 /* ---------- Difficulty ---------- */
 .diff {
   --px: 2px;

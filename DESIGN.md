@@ -150,7 +150,7 @@ Colour carries meaning. Pink marks what can be used and what was solved. Green, 
 - One shape: the pixel frame, a flat box with corners cut in two steps.
 - Icons drawn pixel by pixel, never smooth.
 - One interaction colour (pink), three difficulty colours, two tab inks.
-- No radius, blur or decorative gradient, and no motion beyond the title sea.
+- No radius, blur or decorative gradient, and no motion beyond the title sea and the change of page.
 - Only work that exists is shown.
 
 ## Colors
@@ -268,7 +268,10 @@ A sheet of 2px pixels on a 12px grid behind the title section and nowhere else (
 
 What stands in the title section floats on it. While the water moves, the title is cut into its own pixels and the text and buttons into 4px strips, and each piece rises, sinks and dims with the wave under it. That is a drawing: the real elements go transparent in place, so links, selection and screen readers never notice. The real ones come back when the water is calm, and stay in view for keyboard focus and selected text.
 
-It answers only to the pointer (a click or tap sends a ring), stops drawing a few seconds after the last move, and is a still sheet with reduced motion. A new element in a title section joins `FLOATS` in the script. Drawings with the class `pixel-art` ride too; anything holding another image, icon or formula stays put. Breadcrumbs stay put too.
+It answers only to the pointer (a click or tap sends a ring), stops drawing a few seconds after the last move, and is a still sheet with reduced motion. A new element in a title section joins `FLOATS` in the script. Drawings with the class `pixel-art` ride too; anything holding another image, icon or formula stays put. Breadcrumbs stay put too, and behind them a wave stops at the grey crest: its tips have the colour of the links.
+
+### Change of page (every page)
+The new page comes up over the old one in 24px blocks, a tenth of them at a time in a fixed shuffled order, in 360ms (`styles/base.css`; the frames are drawn by `scripts/draw_dissolve.py`). Nothing moves, so what both pages share, such as the navbar, seems to stand still. The browser does the work, with no script. A visitor who asks for reduced motion, or whose browser lacks cross-document view transitions, gets a plain change. `_includes/whole-page.html` holds the first drawing of a page until its text is read, so the blocks never show half a page.
 
 ### Navigation
 - **Navbar:** Ground with a 4px rule below. The mark alone, then the tabs in the pixel face. The name is not written beside it (owner, 2026-12-23); it is the mark's alt text, the browser tab's suffix and the footer.
@@ -305,6 +308,6 @@ Supplied by the owner (2026-12-23) and redrawn on an even grid of 19 by 13 pixel
 - **Don't** use a smooth icon or font icon beside the pixel ones; draw it in `scripts/draw_icons.py`.
 - **Don't** use green, amber or red for anything but difficulty.
 - **Don't** show catalogue totals, planned slots, legends or "Figure 1" captions (owner, 2026-11-22).
-- **Don't** add page transitions, scroll effects, scanlines, flicker or other decorative motion. The title sea is the one exception, and it stays inside the title section (owner, 2026-12-23).
+- **Don't** add scroll effects, scanlines, flicker or other decorative motion. The two exceptions are the title sea, which stays inside the title section (owner, 2026-12-23), and the change of page, which only dissolves: no slide, turn or 3D (owner, 2026-12-24).
 - **Don't** copy Deep-ML's logo, artwork or problem statements.
 - **Don't** edit `problems.yml` (the next sync overwrites it) or give a problem a page here (owner, 2026-12-23).

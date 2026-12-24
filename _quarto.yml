@@ -124,6 +124,7 @@ format:
       light: [cosmo, theme/base.scss, theme/light.scss]
     css:
       - styles/icon-shapes.css
+      - styles/dissolve-frames.css
       - styles/base.css
       - styles/chrome.css
       - styles/tab-head.css
@@ -135,6 +136,8 @@ format:
       body-width: 1200px
       margin-width: 190px
       gutter-width: 0.75rem
+    include-in-header:
+      - _includes/whole-page.html
     include-after-body:
       - _includes/title-sea.html
       - _includes/nav-a11y.html

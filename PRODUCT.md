@@ -38,7 +38,7 @@ Learning in the open, one problem at a time: Home shows what was solved and on w
 - Static only: no backend, no runnable code in the browser. Home filters are plain form controls and CSS. Formulas via KaTeX; code is static, highlighted.
 - Problem statements belong to Deep-ML: link to them, never copy them.
 - YouTube embeds only where the owner allows embedding (many university channels, e.g. Stanford CS229, do not).
-- No page transitions, scroll effects or decorative motion; animation is limited to animated figures and algorithm step players inside notes. One exception: the pixel sea behind each page's title section, whose waves carry the title and buttons and which moves only with the pointer (owner, 2026-12-23).
+- No scroll effects or decorative motion; animation is limited to animated figures and algorithm step players inside notes. Two exceptions: a change of page dissolves in pixel blocks (owner, 2026-12-24), and the pixel sea behind each page's title section, whose waves carry the title and buttons and which moves only with the pointer (owner, 2026-12-23).
 - Power BI embeds show public or synthetic data only.
 - English only for now; Vietnamese may be added later (undecided).
 - Open decisions (from the build plan): custom domain, Manim vs matplotlib only, Power BI account, own vs curated lecture videos.
