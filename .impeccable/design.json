@@ -714,7 +714,7 @@
       {
         "name": "pixel-frame",
         "value": "0 -8px 0 -4px var(--edge), 0 8px 0 -4px var(--edge), -8px 0 0 -4px var(--edge), 8px 0 0 -4px var(--edge)",
-        "purpose": "Draws every box border; with one pixel painted inside each corner, the corner steps in twice. Never blurred."
+        "purpose": "Draws every box border; with one pixel painted inside each corner, the corner steps in twice. Cards use 2px in place of 4px. Never blurred."
       }
     ],
     "motion": [

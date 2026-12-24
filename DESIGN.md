@@ -158,7 +158,7 @@ Colour carries meaning. Pink marks what can be used and what was solved. Green, 
 Chalk on near-black, with one lit colour. Values below are dark, then light.
 
 ### Primary
-- **Lit Pink** (#ff9db5; #b3204c): solved days (with `--sun-edge` and `--sun-core` for their shade and glow, and the two `--sun-haze` tints for their light on the days beside them), hover, keyboard focus, the selected topic, the pixel row under the current tab, text selection.
+- **Lit Pink** (#ff9db5; #b3204c): solved days (with `--sun-edge` and `--sun-core` for their shade and glow, and `--sun-haze` for their light on the days beside them), hover, keyboard focus, the selected topic, the pixel row under the current tab, text selection.
 
 ### Secondary
 - **Easy Green** (#3ddc84; #0f6b3b), **Medium Amber** (#ffc145; #825300), **Hard Red** (#ff7565; #b92c1c): the difficulty label, its filter chip and its block in the Topics panel.
@@ -173,7 +173,7 @@ Chalk on near-black, with one lit colour. Values below are dark, then light.
 - **Ink** (#f3f4f8; #14161d): text, selected chips, today's corner marks.
 - **Muted** (#a6abba; #545a6b): labels, dates, topics, captions.
 - **Rule** (#2d313e; #cbd0dd): frames and dividers.
-- **Cloud** (`--cloud-0` #6a6d77 to `--cloud-3` #e4e5e9; #e7e9ed to #cbced5): the empty days of the activity field, from a clear sky to the thickest cloud. Lighter and less blue than the other greys (owner, 2026-12-24).
+- **Cloud** (`--cloud-0` #6a6d77 to `--cloud-1` #e4e5e9; #e7e9ed to #cbced5): the empty days of the activity field, blended from a clear sky to the thickest cloud. Lighter and less blue than the other greys (owner, 2026-12-24).
 - **Speck** (#4c5368; #b4bbcc): menu frames, link underlines. Decorative only, never text.
 - **Sea** (`--sea-swell`, `--sea-crest`, `--sea-foam`): the waves behind the title section, from their foot to their tip. Greys, except the tips inside a tab, which take 65% of its ink (Lab 40%, its ink being the colour of text). Waves pass behind text, so keep the tips at least 2:1 against it. Never pink: pink stays for what can be used.
 
@@ -217,7 +217,7 @@ Home sits in a 74rem measure: the tab title, then the activity field with the fi
 
 Learning pages keep the side menu (up to 340px), a body of up to 1200px and a 190px page list.
 
-Every page starts with its title section, where the waves run. It stands in a frame of 4px in Rule (owner, 2026-12-24): the navbar's line on top, a side 32px out from the words left and right, or at the window's edge where there is no room, and a line 28px (`--shore`) below the last line. Beside a left menu, the menu's own line is the left side; beside a page list, the right side stands where the list begins. The rest of the page is plain Ground.
+Every page starts with its title section, where the waves run. It stands in a frame of 2px in Rule (`--line`; owner, 2026-12-24: thinner): the navbar's line on top, a side 32px out from the words left and right, or at the window's edge where there is no room, and a line 28px (`--shore`) below the last line. Beside a left menu, the menu's own line is the left side; beside a page list, the right side stands where the list begins. The rest of the page is plain Ground.
 
 - **Below 1200px:** formula grids go to one column.
 - **A list narrower than 1120px:** Topics moves above the table as a wrapped row and drops its blocks. Narrower than 900px, its columns tighten and the number gives way to the subtopic. Narrower than 700px, the table keeps title, difficulty and date.
@@ -232,7 +232,7 @@ The activity field never shrinks. Its cells stay one size and narrow screens sho
 The system is flat. Depth is tonal: Ground, then Panel, then Wash. Nothing blurs, glows or floats.
 
 ### Shadow Vocabulary
-- **Pixel frame** (`0 -8px 0 -4px`, `0 8px 0 -4px`, `-8px 0 0 -4px`, `8px 0 0 -4px`, all in `--edge`): four hard bars, each one pixel short of the corner, plus one pixel painted inside every corner. Together the corner steps in twice. Difficulty labels use 2px pixels.
+- **Pixel frame** (`0 -8px 0 -4px`, `0 8px 0 -4px`, `-8px 0 0 -4px`, `8px 0 0 -4px`, all in `--edge`): four hard bars, each one pixel short of the corner, plus one pixel painted inside every corner. Together the corner steps in twice. Cards (the problem table, Topics, the Lab plates) use the 2px `--line` (owner, 2026-12-24) and difficulty labels 2px pixels; buttons and filters use 4px.
 
 ### Named Rules
 **The Hard Edge Rule.** `box-shadow` exists only to draw the pixel frame. A blurred shadow is always a mistake.
@@ -272,13 +272,13 @@ What stands in the title section floats on it. While the water moves, the title 
 It answers only to the pointer (a click or tap sends a ring), stops drawing a few seconds after the last move, and never shows with reduced motion, which leaves the frame alone. A new element in a title section joins `FLOATS` in the script. Drawings with the class `pixel-art` ride too; anything holding another image, icon or formula stays put. Breadcrumbs stay put too, and behind them a wave stops at the grey crest: its tips have the colour of the links.
 
 ### Weather (Home)
-Clouds drift from left to right across the empty days of the activity field (`assets/home-motion.js`). An empty day grows and shrinks through five shapes, speck, plus, square, disc and block, and darkens or lightens with the cloud over it; it stays grey, or a faint pink beside a sun. The sky clears around solved days, whose suns brighten and dim about every 9 seconds. The cursor parts the clouds, and a sun under it shines. On each visit the calendar opens blank, months and today's corners included, and a bank of cloud crosses it in about 4 seconds, from the oldest week to today: each day grows as the bank arrives and then settles into the weather, and the suns rise last, one size at a time, oldest first (owner, 2026-12-24). It waits until the calendar is on screen. Everything is slow (a cloud moves one day in about 3 seconds), with clear sky between clouds, and there is no static, lightning or shaking (owner, 2026-12-24). There is no pause button (owner, 2026-12-24). With reduced motion the plain calendar is there at once and stays still; it also shows without scripts, or after 4 seconds if this one never loads. Out of view the script rests.
+Clouds drift from left to right across the empty days of the activity field (`assets/home-motion.js`). An empty day grows and shrinks through five shapes, speck, plus, square, disc and block, a pixel at a time, and its grey blends with the cloud over it (owner, 2026-12-24: smoother); it stays grey, or a faint pink beside a sun. The sky clears around solved days, whose suns brighten and dim about every 9 seconds. The cursor only ever adds (owner, 2026-12-24): days around it fill in and lighten, and fade back over about 3 seconds as it moves on. A pink frame glides to the empty day it is on, and a sun under it shines. On each visit the calendar opens with the names of its months and no days (owner, 2026-12-24), and a bank of cloud crosses it in about 4 seconds, from the oldest week to today: each day grows as the bank arrives and then settles into the weather, and the suns rise last, one size at a time, oldest first (owner, 2026-12-24). It waits until the calendar is on screen. Everything is slow (a cloud moves one day in about 3 seconds), with clear sky between clouds, and there is no static, lightning or shaking (owner, 2026-12-24). There is no pause button (owner, 2026-12-24). With reduced motion the plain calendar is there at once and stays still; it also shows without scripts, or after 4 seconds if this one never loads. Out of view the script rests.
 
 ### Change of page (every page)
 The new page comes up over the old one in 24px blocks, a tenth of them at a time in a fixed shuffled order, in 360ms (`styles/base.css`; the frames are drawn by `scripts/draw_dissolve.py`). Nothing moves, so what both pages share, such as the navbar, seems to stand still. The browser does the work, with no script. A visitor who asks for reduced motion, or whose browser lacks cross-document view transitions, gets a plain change. `_includes/whole-page.html` holds the first drawing of a page until its text is read, so the blocks never show half a page.
 
 ### Navigation
-- **Navbar:** Ground with a 4px rule below. The mark alone, then the tabs in the pixel face. The name is not written beside it (owner, 2026-12-23); it is the mark's alt text, the browser tab's suffix and the footer.
+- **Navbar:** Ground with a 2px rule below, the same `--line` as the title section's frame, which it closes. The lines of the left menu and the footer match it. The mark alone, then the tabs in the pixel face. The name is not written beside it (owner, 2026-12-23); it is the mark's alt text, the browser tab's suffix and the footer.
 - **States:** hover, an open menu and the current tab draw a row of pixels underneath, in the tab's ink.
 - **Menus:** Panel in a pixel frame with a Speck edge. Below 720px a menu spans the bar.
 

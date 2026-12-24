@@ -118,7 +118,7 @@
       height = new Float32Array(cols * rows);
       speed = new Float32Array(cols * rows);
     }
-    line = Math.max(1, Math.round(parseFloat(getComputedStyle(root).getPropertyValue("--px")) * ratio)); // the frame, in the thickness of the navbar's rule
+    line = Math.max(1, Math.round(parseFloat(getComputedStyle(root).getPropertyValue("--line")) * ratio)); // the frame, as thick as the navbar's rule
     readColours();
     copyTitle();
     findKept();
