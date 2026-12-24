@@ -174,7 +174,7 @@ Chalk on near-black, with one lit colour. Values below are dark, then light.
 - **Muted** (#a6abba; #545a6b): labels, dates, topics, captions.
 - **Rule** (#2d313e; #cbd0dd): frames and dividers.
 - **Speck** (#4c5368; #b4bbcc): idle days, menu frames, link underlines. Decorative only, never text.
-- **Sea** (`--sea-trough`, `--sea-rest`, `--sea-swell`, `--sea-crest`, `--sea-foam`): the pixels behind the title section, from the lowest to the tip of a wave. Greys, except the tips inside a tab, which take 65% of its ink. Never pink: pink stays for what can be used.
+- **Sea** (`--sea-trough`, `--sea-rest`, `--sea-swell`, `--sea-crest`, `--sea-foam`): the pixels behind the title section, from the lowest to the tip of a wave. Greys, except the tips inside a tab, which take 65% of its ink (Lab 40%, its ink being the colour of text). Waves pass behind text, so keep the tips at least 2:1 against it. Never pink: pink stays for what can be used.
 
 ### Brand (tab titles only)
 - **Tile and mark** (`--brand-tile`, `--brand-mark`: navy on lavender; white on navy), **Shade** (`--brand-shade`: #5b57d6; #b9b9fb), **Spark** (`--brand-spark`: #7a95fe), **Glow** (`--brand-glow`, `--brand-glow-ink`): the logo's navy and lavender, for the drawings, the pill and the round button in a tab's title. `--brand-ink` and `--brand-text` set its words.
@@ -264,7 +264,7 @@ Drawn after a banner the owner supplied (2026-12-23), by `_templates/tab-head.ej
 A Panel in a pixel frame: number, title, difficulty, topic, subtopic, date solved, newest first (`_templates/problem-set.ejs`). Each title opens the problem on Deep-ML. The whole row is the link, and hover washes the row and turns the title pink. The footer counts the visible rows with a CSS counter. Topics is a second filter, and each block under a topic is one solved problem in its difficulty colour. The Machine Learning and Math tabs show the same table with their own solves only; filters and topics that could not narrow anything are left out, and so is the Subtopic column when no listed solve has one.
 
 ### Title sea (every page, signature)
-A sheet of 2px pixels on a 12px grid behind the title section and nowhere else (`assets/title-sea.js`). The cursor pushes water ahead of it and the waves roll outward; a crest lifts, grows and brightens its pixels.
+A sheet of 2px pixels on a 12px grid behind the title section and nowhere else (`assets/title-sea.js`). The cursor pushes water ahead of it and the waves roll outward; a crest lifts, grows and brightens its pixels. Still water leaves room for the letters, but a wave runs on behind them, so it never leaves a blank patch where they were (owner, 2026-12-24).
 
 What stands in the title section floats on it. While the water moves, the title is cut into its own pixels and the text and buttons into 4px strips, and each piece rises, sinks and dims with the wave under it. That is a drawing: the real elements go transparent in place, so links, selection and screen readers never notice. The real ones come back when the water is calm, and stay in view for keyboard focus and selected text.
 
