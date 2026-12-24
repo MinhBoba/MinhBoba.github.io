@@ -1,0 +1,261 @@
+---
+title: "Bayesian Inference and MAP"
+subtitle: "Probability · Lecture 21"
+lecture: 21
+route: 81
+date: "2026-12-24"
+description: "Keep a belief about every possible value of an unknown number, and update it with data."
+categories: ["Probability", Bayes, Estimation]
+---
+
+{{< video https://www.youtube.com/watch?v=1jDBM9UM9xk title="MIT 6.041 Lecture 21: Bayesian Statistical Inference I" >}}
+
+**After this page you can** update a belief about an unknown chance by adding counts, tell the posterior mean, MAP and maximum likelihood apart, and explain why ridge is MAP with a normal prior.
+
+**Read first:** [Bayes' rule](lecture02-conditioning-bayes.qmd) and [Maximum likelihood](lecture23-maximum-likelihood.qmd).
+
+## The idea
+
+You buy 4 avocados at a new market stall. All 4 are good. What is the chance that the next one is good?
+
+Maximum likelihood says: 4 out of 4, so 100%. You would not believe that. At many other stalls, only about half of the avocados were good, and this knowledge counts too.
+
+So do not look for one number. Keep a **belief** about every possible chance: 10%, 50%, 90% and everything between.
+
+1. **Before you buy,** the belief is highest at 50% and low near 0% and 100%. This is the **prior**.
+2. **Every avocado moves it.** A good one makes the high chances more believable, a bad one the low chances.
+3. **After four good ones,** the belief is highest near 83%, but it is still wide. This is the **posterior**.
+
+The easy way: act as if you had already seen 2 good and 2 bad avocados. With the 4 new ones, you have 6 good and 2 bad. That makes $6/8 = 75\%$, a more careful answer than 100%.
+
+With 400 avocados, the 4 imaginary ones hardly matter.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Posterior: prior times likelihood
+
+$$p(\theta \mid x) = \frac{p(x \mid \theta)\; p(\theta)}{\int p(x \mid t)\; p(t)\, dt}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\theta$ | The unknown number (chance of a good avocado) |
+| $x$ | The data you saw |
+| $p(\theta)$ | **Prior**: density of your belief before the data |
+| $p(x \mid \theta)$ | **Likelihood**: chance of the data if $\theta$ is true |
+| $\int \dots dt$ | The total over all possible values; it makes the area 1 |
+| $p(\theta \mid x)$ | **Posterior**: density of your belief after the data |
+
+:::
+
+::: {.formula-part}
+
+### Beta prior: add the counts
+
+$$
+\begin{aligned}
+\text{prior} &= \operatorname{Beta}(a, b) \\
+&\propto \theta^{a-1} (1-\theta)^{b-1} \\
+\text{posterior} &= \operatorname{Beta}(a + k,\; b + n - k)
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\operatorname{Beta}(a, b)$ | A family of curves on 0 to 1, for an unknown chance |
+| $a,\ b$ | Imaginary good and bad results; both above 0 |
+| $\propto$ | "Equal up to a constant" that does not depend on $\theta$ |
+| $n,\ k$ | Number of results, and how many of them are good |
+
+:::
+
+::: {.formula-part}
+
+### Three ways to give one number
+
+$$
+\begin{aligned}
+\hat{\theta}_{\text{ML}} &= \frac{k}{n} \\[4pt]
+\hat{\theta}_{\text{MAP}} &= \frac{a + k - 1}{a + b + n - 2} \\[4pt]
+\mathbb{E}[\theta \mid x] &= \frac{a + k}{a + b + n}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\hat{\theta}_{\text{ML}}$ | Top of the likelihood; it knows no prior |
+| $\hat{\theta}_{\text{MAP}}$ | Top of the posterior ("maximum a posteriori"), if $a + k$ and $b + n - k$ are above 1 |
+| $\mathbb{E}[\theta \mid x]$ | Average of the posterior; also the chance that the next one is good |
+
+:::
+
+::: {.formula-part}
+
+### MAP for weights: ridge
+
+$$
+\begin{aligned}
+\min_{\mathbf{w}} \; & \sum_{i=1}^{n} \left( \mathbf{w}^\top \mathbf{x}^{(i)} - y^{(i)} \right)^2 + \lambda \sum_{j=1}^{d} w_j^2 \\
+& \text{with } \lambda = \frac{\sigma^2}{\tau^2}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\sigma^2$ | Variance of the noise in $y$ (independent, normal, mean 0) |
+| $\tau^2$ | Variance of the prior: the $w_j$ are independent and normal around 0. An intercept without a price has a flat prior |
+| $\lambda$ | Strong noise or a narrow prior gives a high price on large weights |
+
+:::
+
+:::
+
+**Why the counts add up.** If the results are independent once you know $\theta$, the likelihood of $k$ good ones is proportional to $\theta^k (1-\theta)^{n-k}$. Multiply it by the prior and the exponents add. The result is again a Beta curve.
+
+**Why MAP has the −1 and −2.** At the top of the curve the slope is 0. That is the calculation for $k/n$ in [Maximum likelihood](lecture23-maximum-likelihood.qmd), now with the exponents $a + k - 1$ and $b + n - k - 1$. With the flat prior $\operatorname{Beta}(1, 1)$, MAP is $k/n$ again.
+
+**Why the mean is careful.** With $m = a + b$ imaginary results, the posterior mean is a weighted average of the prior mean and the share you saw:
+
+$$\frac{a + k}{m + n} = \frac{m}{m + n} \cdot \frac{a}{m} + \frac{n}{m + n} \cdot \frac{k}{n}$$
+
+**Why MAP gives ridge.** Take minus the logarithm of prior times likelihood and drop the constants. Normal noise leaves the squared errors divided by $2\sigma^2$. The normal prior leaves $\sum_j w_j^2$ divided by $2\tau^2$. Multiply by $2\sigma^2$ and you have the formula above. A Laplace prior, with density proportional to $e^{-\lvert w_j \rvert / s}$, leaves $\sum_j \lvert w_j \rvert / s$ instead. That is lasso, with $\lambda = 2\sigma^2 / s$.
+
+## Worked example
+
+Prior $\operatorname{Beta}(2, 2)$, data $n = 4$ and $k = 4$.
+
+**The posterior** is $\operatorname{Beta}(2 + 4,\; 2 + 0) = \operatorname{Beta}(\mathbf{6}, \mathbf{2})$.
+
+| Answer | Calculation | Result |
+|:------|:------|---:|
+| Maximum likelihood | 4 / 4 | **1.00** |
+| MAP | (6 − 1) / (6 + 2 − 2) = 5 / 6 | **0.83** |
+| Posterior mean | 6 / (6 + 2) = 6 / 8 | **0.75** |
+
+**The weighted average.** The prior counts for 4 avocados and the data for 4, so each gets the weight one half: $\frac{1}{2} \cdot 0.5 + \frac{1}{2} \cdot 1 = \mathbf{0.75}$.
+
+**The next day** you buy 3 good ones and 1 bad one. The old posterior is the new prior, so you get $\operatorname{Beta}(6 + 3,\; 2 + 1) = \operatorname{Beta}(9, 3)$, with the mean $9/12 = \mathbf{0.75}$ and the top at $8/10 = \mathbf{0.80}$. All 8 avocados at once (7 good, 1 bad) give the same curve.
+
+## Write the code
+
+### Add the counts
+
+```{.python filename="avocados.py"}
+import numpy as np
+
+def posterior(a, b, good, bad):
+    """Beta prior and counts -> Beta posterior."""
+    return a + good, b + bad
+
+def top(a, b):
+    """Highest point of a Beta curve; needs a > 1 and b > 1."""
+    return (a - 1) / (a + b - 2)
+
+def average(a, b):
+    """Mean of a Beta curve."""
+    return a / (a + b)
+
+day_1 = posterior(2, 2, good=4, bad=0)
+day_2 = posterior(*day_1, good=3, bad=1)       # yesterday's posterior is today's prior
+for name, (a, b) in [("day 1", day_1), ("day 2", day_2)]:
+    print(f"{name}: Beta({a}, {b})  MAP {top(a, b):.2f}  mean {average(a, b):.2f}")
+```
+
+```{.text filename="Output"}
+day 1: Beta(6, 2)  MAP 0.83  mean 0.75
+day 2: Beta(9, 3)  MAP 0.80  mean 0.75
+```
+
+### A grid works for any prior
+
+If your belief has another shape, cut the range into 1,000 small steps. Every step is one possible explanation, and the update is the same as in [Bayes' rule](lecture02-conditioning-bayes.qmd):
+
+```{.python filename="grid.py"}
+theta = (np.arange(1000) + 0.5) / 1000         # 0.0005, 0.0015, ..., 0.9995
+
+def update(prior, likelihood):
+    """Multiply, then divide by the total."""
+    joint = prior * likelihood
+    return joint / joint.sum()
+
+def describe(name, belief):
+    """Top, mean and the middle 95% of a belief on the grid."""
+    below = np.cumsum(belief)
+    low, high = theta[np.searchsorted(below, [0.025, 0.975])]
+    print(f"{name}: top {theta[np.argmax(belief)]:.2f}  "
+          f"mean {np.sum(theta * belief):.2f}  95% from {low:.2f} to {high:.2f}")
+
+four_good = theta ** 4                         # likelihood of 4 good out of 4
+beta_prior = theta * (1 - theta)               # Beta(2, 2), without its constant
+no_top_stall = np.where(theta < 0.9, beta_prior, 0)   # "no stall is above 90%"
+
+describe("Beta(2, 2) ", update(beta_prior, four_good))
+describe("cut at 0.9 ", update(no_top_stall, four_good))
+```
+
+```{.text filename="Output"}
+Beta(2, 2) : top 0.83  mean 0.75  95% from 0.42 to 0.96
+cut at 0.9 : top 0.83  mean 0.72  95% from 0.41 to 0.89
+```
+
+The first line agrees with the formulas.
+
+The range from 0.42 to 0.96 is a 95% **credible interval**: with this prior and these four avocados, you are 95% sure that $\theta$ is inside. A [confidence interval](lecture20-central-limit-theorem.qmd) does not say that. There the 95% belongs to the method: in many repeated samples, about 95% of the intervals contain the fixed $\theta$.
+
+### Ridge is MAP
+
+Take the three points of the [ridge page](../../ml/cs229/lecture08-overfitting-regularization.qmd) and search for the top of the posterior of one weight:
+
+```{.python filename="map_ridge.py"}
+x, y = np.array([-1.0, 0, 1]), np.array([-3.0, 0, 3])
+w = np.linspace(-5, 5, 10_001)                 # candidates for the weight
+sigma = 1.0                                    # spread of the noise
+squared_errors = np.sum((y[:, None] - x[:, None] * w) ** 2, axis=0)
+log_likelihood = -squared_errors / (2 * sigma ** 2)
+
+for tau in [1.0, 0.5]:                         # spread of the normal prior
+    best = w[np.argmax(log_likelihood - w ** 2 / (2 * tau ** 2))]
+    lam = sigma ** 2 / tau ** 2
+    ridge = (x @ y) / (x @ x + lam)
+    print(f"normal prior, tau {tau}: MAP {best:.2f}, "
+          f"ridge with lambda {lam:.0f}: {ridge:.2f}")
+for s in [1.0, 0.1]:                           # width of the Laplace prior
+    best = w[np.argmax(log_likelihood - np.abs(w) / s)]
+    print(f"Laplace prior, s {s}: MAP {best:.2f}")
+```
+
+```{.text filename="Output"}
+normal prior, tau 1.0: MAP 2.00, ridge with lambda 1: 2.00
+normal prior, tau 0.5: MAP 1.00, ridge with lambda 4: 1.00
+Laplace prior, s 1.0: MAP 2.50
+Laplace prior, s 0.1: MAP 0.00
+```
+
+Without a prior, the best weight is 3. The normal priors give 2 and 1, as on the ridge page. The narrow Laplace prior gives exactly 0, as lasso can.
+
+## Common mistakes
+
+- **Giving a value the prior 0.** Zero times anything is zero, so no data can bring that value back. With the cut prior, the stall can never be better than 90%, even after 1,000 good avocados.
+- **Calling MAP "the Bayesian answer".** The answer is the whole posterior. MAP is only its top, and the mean can differ, as 0.83 and 0.75 do here.
+- **Choosing the prior after looking at the data.** Then you count the same data twice. Write down the prior first.
+- **Mixing up two versions of $\lambda$.** $\sigma^2 / \tau^2$ belongs to the **sum** of squared errors. For the mean, divide by $n$.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Maximum A Posteriori (MAP) Estimation for Bernoulli Parameter](https://www.deep-ml.com/problems/338)
+- [Bayesian Inference for Beta-Binomial Model](https://www.deep-ml.com/problems/213)
+- [Credible Intervals vs Confidence Intervals](https://www.deep-ml.com/math-problems/89)
+- [Ridge and Lasso as MAP Estimates: From Priors to Penalties](https://www.deep-ml.com/math-problems/651)
+- [Grid and Laplace Approximations to a Beta-Bernoulli Posterior](https://www.deep-ml.com/problems/1752)
+
+## Sources
+
+- [Lecture 21: Bayesian Statistical Inference I](https://www.youtube.com/watch?v=1jDBM9UM9xk), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, sections 8.1 and 8.2
+- [Introduction to Probability, Statistics and Random Processes](https://www.probabilitycourse.com/chapter9/9_1_2_MAP_estimation.php), Hossein Pishro-Nik, section 9.1.2 on MAP (free)

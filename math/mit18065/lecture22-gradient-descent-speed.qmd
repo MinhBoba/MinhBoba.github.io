@@ -1,0 +1,244 @@
+---
+title: "How Fast Does Gradient Descent Converge?"
+subtitle: "Matrix Methods · Lecture 22"
+lecture: 22
+route: 281
+date: "2026-12-24"
+description: "Why a long, narrow valley is slow, how large a step may be, and two ways to get to the bottom sooner."
+categories: ["Matrix Methods", Optimization, Gradient descent]
+---
+
+{{< video https://www.youtube.com/watch?v=AeRwohPuUHQ title="Lecture 22: Gradient Descent: Downhill to a Minimum (MIT 18.065)" >}}
+
+**After this page you can** say which step sizes work and which one is best, predict how many steps gradient descent needs, and make a slow problem fast.
+
+**Read first:** [Linear regression and gradient descent](../../ml/cs229/lecture02-linear-regression.qmd), [Eigenvalues](../mit1806/lecture21-eigenvalues.qmd) and [Positive definite matrices](../mit1806/lecture27-positive-definite.qmd).
+
+## The idea
+
+You want the moon in the middle of a telescope. It is 10 units off in height and 10 to the side.
+
+One motor turns the telescope up and down, another one left and right. After each look, both correct the error they see, and one **knob** sets the speed of both. The side motor is 9 times as strong as the height motor.
+
+What is left of the error after one correction?
+
+| Knob | Height | Side |
+|------:|:------|:------|
+| 0.1 | 90% | 10% |
+| 0.2 | 80% | 80%, but on the other side |
+| 0.25 | 75% | 125%, on the other side |
+
+- At 0.1, the side is almost right after one correction, but the height crawls.
+- At 0.25, the side motor jumps past the moon and lands farther away than before.
+- At 0.2, both errors shrink by 20% each time, so 21 corrections remove 99%. At any other setting, one of them does worse.
+
+If both motors were equally strong, one correction could be enough. The problem is that they are **different** and share one knob.
+
+Gradient descent has one knob too: the learning rate. The directions of a loss are its motors, some steep and some flat. When they are very different, the loss is a long, narrow valley: you zigzag between the walls or crawl along the floor.
+
+## The formulas
+
+The loss here is a bowl with its lowest point at $\mathbf{0}$: $f(\mathbf{x}) = \frac{1}{2}\mathbf{x}^\top \mathbf{A}\mathbf{x}$, with a symmetric positive definite $\mathbf{A}$. Its slope is $\mathbf{A}\mathbf{x}$, so one step is $\mathbf{x}_{k+1} = \mathbf{x}_k - \alpha \mathbf{A}\mathbf{x}_k$.
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Every direction shrinks on its own
+
+$$\mathbf{v}_i^\top \mathbf{x}_k = (1 - \alpha \lambda_i)^k \; \mathbf{v}_i^\top \mathbf{x}_0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{v}_i, \lambda_i$ | Eigenvector $i$ of $\mathbf{A}$ with length 1, and its eigenvalue: how steep this direction is |
+| $\mathbf{v}_i^\top \mathbf{x}_k$ | How far you are from the bottom in direction $i$ after $k$ steps |
+| $1 - \alpha\lambda_i$ | What is left after one step; below 0 means that you jump to the other side |
+
+:::
+
+::: {.formula-part}
+
+### Which step sizes work
+
+$$0 < \alpha < \frac{2}{\lambda_{\max}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\alpha$ | Step size (learning rate), the same for all directions |
+| $\lambda_{\max}$ | Largest eigenvalue: the steepest direction sets the limit |
+| $\frac{2}{\lambda_{\max}}$ | At exactly this step, $1 - \alpha\lambda_{\max}$ is $-1$: you jump from wall to wall forever |
+
+:::
+
+::: {.formula-part}
+
+### The best fixed step
+
+$$\alpha^* = \frac{2}{\lambda_{\min} + \lambda_{\max}}, \qquad r = \frac{\kappa - 1}{\kappa + 1}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\kappa = \frac{\lambda_{\max}}{\lambda_{\min}}$ | [Condition number](lecture10-condition-number.qmd): how different the steepest and the flattest direction are |
+| $r$ | Size of the factor in the flattest and in the steepest direction |
+
+:::
+
+::: {.formula-part}
+
+### A promise for strongly convex losses
+
+$$f(\mathbf{x}_k) - f^* \le \left(1 - \frac{m}{L}\right)^k \left(f(\mathbf{x}_0) - f^*\right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f^*$ | The lowest value of $f$ |
+| $L$ | Smoothness: the curvature is never above $L$, anywhere |
+| $m$ | Strong convexity: the curvature is never below $m$, and $m > 0$ |
+| $\alpha = \frac{1}{L}$ | The step size for which the promise holds |
+
+:::
+
+:::
+
+Why does each direction have its own factor? One step multiplies $\mathbf{x}$ by $\mathbf{I} - \alpha\mathbf{A}$. An eigenvector keeps its direction, so it is only multiplied by $1 - \alpha\lambda_i$. A symmetric matrix has enough eigenvectors, all at right angles, to build every $\mathbf{x}$. To reach the bottom from every start, all factors must lie between $-1$ and $1$; the steepest direction breaks this first. The best step makes the flattest and the steepest direction equally slow: $1 - \alpha\lambda_{\min} = -(1 - \alpha\lambda_{\max})$.
+
+Why does the promise hold? A step of $\frac{1}{L}$ lowers $f$ by at least $\frac{1}{2L}\lVert \nabla f \rVert_2^2$. Strong convexity says that a high place has a large slope: $\lVert \nabla f \rVert_2^2 \ge 2m\,(f - f^*)$. So each step removes at least the share $\frac{m}{L}$ of what is left. If a smooth loss is only [convex](../ee364a/lecture03-convex-functions.qmd), with a lowest point, the gap falls at least like $\frac{1}{k}$.
+
+## Worked example
+
+The telescope is the bowl $f(\mathbf{x}) = \frac{1}{2}(x_1^2 + 9x_2^2)$, where $x_1$ is the error in height and $x_2$ the error to the side. The matrix is diagonal, so the eigenvalues are 1 and 9. Start at $(10, 10)$.
+
+| $\alpha$ | $1 - \alpha \cdot 1$ | $1 - \alpha \cdot 9$ | After 1 step | After 2 steps |
+|---:|---:|---:|:------|:------|
+| 0.1 | 0.9 | 0.1 | (9, 1) | (8.1, 0.1) |
+| 0.2 | 0.8 | -0.8 | (8, -8) | (6.4, 6.4) |
+| 0.25 | 0.75 | -1.25 | (7.5, -12.5) | (5.625, 15.625) |
+
+- **Limit:** $\frac{2}{9} = \mathbf{0.222}$.
+- **Best step:** $\frac{2}{1 + 9} = \mathbf{0.2}$. With $\kappa = 9$, the factor is $r = \frac{9 - 1}{9 + 1} = \mathbf{0.8}$.
+- **Number of steps:** 1% is left when $0.8^k = 0.01$, so $k = \frac{\log 0.01}{\log 0.8} = 20.6$, or **21** full steps.
+- **The promise:** with $m = 1$, $L = 9$ and $\alpha = \frac{1}{9}$, one step leaves at most $1 - \frac{1}{9} = 0.889$ of $f$. At the start, $f = \frac{1}{2}(100 + 900) = 500$, so you get 444.4 or less. The real step goes to $(8.89, 0)$, where $f$ is only **39.5**.
+
+For a large $\kappa$, removing 99% takes about $2.3\,\kappa$ steps of the best size.
+
+## Write the code
+
+### The telescope
+
+```{.python filename="telescope.py"}
+import numpy as np
+
+def descend(A, x, alpha, steps):
+    """Gradient descent on 1/2 x^T A x. Returns all points, start included."""
+    path = [x]
+    for _ in range(steps):
+        x = x - alpha * A @ x              # the slope is A x
+        path.append(x)
+    return np.array(path)
+
+A = np.diag([1.0, 9.0])                    # height, side
+start = np.array([10.0, 10.0])
+print("step size   after 1            after 2            after 21")
+for alpha in (0.1, 0.2, 0.25):
+    path = descend(A, start, alpha, steps=21)
+    points = [str(tuple(path[k].round(3).tolist())) for k in (1, 2, 21)]
+    print(f"{alpha:<9}", *[f"{point:18s}" for point in points])
+```
+
+```{.text filename="Output"}
+step size   after 1            after 2            after 21
+0.1       (9.0, 1.0)         (8.1, 0.1)         (1.094, 0.0)
+0.2       (8.0, -8.0)        (6.4, 6.4)         (0.092, -0.092)
+0.25      (7.5, -12.5)       (5.625, 15.625)    (0.024, -1084.202)
+```
+
+At 0.25, the side is off by more than 1,000 after 21 steps.
+
+### Narrow valleys, and how momentum helps
+
+[Momentum](../../ml/deep-learning-book/lecture08-05-optimizers.qmd) keeps a part $\beta$ of the last velocity. For a bowl, its best settings are known too. Count the steps until 1% of the distance is left:
+
+```{.python filename="narrow_valleys.py"}
+def steps_needed(kappa, alpha, beta=0.0):
+    """Steps until 1% of the distance is left. beta=0 is plain gradient descent."""
+    steepness = np.array([1.0, kappa])
+    x, v, steps = np.ones(2), np.zeros(2), 0
+    while np.linalg.norm(x) > 0.01 * np.sqrt(2):       # the start has length sqrt(2)
+        v = beta * v + steepness * x
+        x = x - alpha * v
+        steps += 1
+    return steps
+
+print("kappa   plain  momentum")
+for kappa in (10, 100, 1000, 10000):
+    root = np.sqrt(kappa)                              # below: the best settings
+    plain = steps_needed(kappa, alpha=2 / (1 + kappa))
+    heavy = steps_needed(kappa, 4 / (1 + root) ** 2, ((root - 1) / (root + 1)) ** 2)
+    print(f"{kappa:5d} {plain:7d} {heavy:9d}")
+```
+
+```{.text filename="Output"}
+kappa   plain  momentum
+   10      23        11
+  100     231        44
+ 1000    2303       158
+10000   23026       564
+```
+
+Ten times $\kappa$ costs plain gradient descent ten times the steps, and momentum four times or less: its steps grow roughly like $\sqrt{\kappa}$. This needs a bowl and settings that fit its $\lambda_{\min}$ and $\lambda_{\max}$.
+
+### Rescale the features
+
+In regression you can change the valley itself. Guess the sweetness of 200 invented apples from the weight in grams and the width in cm. With half the mean squared error as the loss, the matrix is $\mathbf{X}^\top\mathbf{X}/n$:
+
+```{.python filename="rescale.py"}
+rng = np.random.default_rng(0)
+grams = rng.normal(150, 20, 200)
+width = 7 + 0.03 * (grams - 150) + rng.normal(0, 0.4, 200)       # heavy apples are wide
+sweet = 10 - 0.02 * (grams - 150) - 0.8 * (width - 7) + rng.normal(0, 0.3, 200)
+
+def try_descent(name, X, y, steps=100):
+    """Print kappa, and how far the loss is above its lowest value."""
+    H = X.T @ X / len(y)
+    lam = np.linalg.eigvalsh(H)
+    best = np.linalg.lstsq(X, y, rcond=None)[0]
+    w = np.zeros(X.shape[1])
+    for _ in range(steps):
+        w = w - X.T @ (X @ w - y) / len(y) / lam[-1]             # alpha = 1 / L
+    gap = 0.5 * (np.mean((X @ w - y) ** 2) - np.mean((X @ best - y) ** 2))
+    print(f"{name}: kappa = {lam[-1] / lam[0]:,.0f}, loss above the best = {gap:.3f}")
+
+raw = np.column_stack([np.ones(200), grams, width])
+scaled = raw.copy()
+scaled[:, 1:] = (raw[:, 1:] - raw[:, 1:].mean(axis=0)) / raw[:, 1:].std(axis=0)
+try_descent("raw   ", raw, sweet)
+try_descent("scaled", scaled, sweet)
+```
+
+```{.text filename="Output"}
+raw   : kappa = 2,469,044, loss above the best = 2.188
+scaled: kappa = 9, loss above the best = 0.000
+```
+
+The apples and the model are the same; only the units and the zero points changed. But $\kappa$ is still 9, because weight and width rise together.
+
+## Common mistakes
+
+- **Looking for a bug when the loss explodes.** First check the step size: it must be below $2/\lambda_{\max}$.
+- **Thinking that a small slope means "almost there".** In a flat direction the slope is small even when the bottom is far away.
+- **Using these formulas for a whole neural network.** Its curvature changes from place to place. The formulas describe only the area close to a minimum that curves up in every direction.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [One step size per direction](https://www.deep-ml.com/intuition/one-step-size-per-direction)
+- [Step Size, Condition Number and the Zig-Zag](https://www.deep-ml.com/math-problems/416)
+- [Subgradients, Lipschitz Smoothness and Strong Convexity](https://www.deep-ml.com/math-problems/418)
+- [Why Heavy-Ball Momentum Gives a Square-Root Speedup](https://www.deep-ml.com/math-problems/963)
+
+## Sources
+
+- [Lecture 22: Gradient Descent: Downhill to a Minimum](https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/resources/lecture-22-gradient-descent-downhill-to-a-minimum/), Gilbert Strang, MIT 18.065; it picks a new best step size at every step
+- [Why Momentum Really Works](https://distill.pub/2017/momentum/), Gabriel Goh, Distill
+- [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/), Boyd and Vandenberghe, section 9.3 (free PDF); the book writes $M$ for $L$

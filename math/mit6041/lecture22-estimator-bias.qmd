@@ -1,0 +1,219 @@
+---
+title: "Is the Estimate Fair? Bias, Variance and n − 1"
+subtitle: "Probability · Lecture 22"
+lecture: 22
+route: 64
+date: "2026-12-24"
+description: "Judge an estimate by two kinds of error: wrong on average, and different every time."
+categories: ["Probability", Estimation, Variance]
+---
+
+{{< video https://www.youtube.com/watch?v=sHRBg6BhKjI title="StatQuest: Why Dividing By N Underestimates the Variance" >}}
+
+Full lecture: [MIT 6.041 Lecture 22 on YouTube](https://www.youtube.com/watch?v=XtNXQJkgkhI). The video above is a shorter companion on bias.
+
+**After this page you can** compute the bias and the variance of an estimate, explain where $n - 1$ comes from, and say when a slightly wrong recipe beats a fair one.
+
+**Read first:** [Random variables, averages and spread](lecture05-random-variables.qmd) and [The central limit theorem](lecture20-central-limit-theorem.qmd), for the variance of an average.
+
+## The idea
+
+A strawberry plant gives 1 or 3 ripe strawberries a day. Both happen equally often, and one day does not affect the next. So the true average is 2. Every day is exactly 1 away from it, so the true variance is 1.
+
+You do not know this. You pick strawberries on two days and estimate the variance from your two numbers. You need a recipe, for example "take the average squared distance". Such a recipe is called an **estimator**, and the number it gives is an **estimate**.
+
+On two other days, the same recipe would have given another estimate. So do not judge one estimate. Judge the recipe over all samples you could have seen. It can fail in two ways:
+
+- **It is wrong on average.** This is the **bias**.
+- **It jumps.** Every sample gives a very different number. This is the **variance**.
+
+The recipe "average squared distance" has a bias. Suppose that you see 1 and 1. Your average is 1, both distances are 0, and you report no spread at all. The true average is 2, but you cannot know that. You measure from the average of your own sample, and it always sits as close to your numbers as possible. So the distances come out too small.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Bias and variance
+
+$$
+\begin{aligned}
+\operatorname{Bias}(\hat{\theta}) &= \mathbb{E}[\hat{\theta}] - \theta \\
+\operatorname{Var}(\hat{\theta}) &= \mathbb{E}\!\left[ \left( \hat{\theta} - \mathbb{E}[\hat{\theta}] \right)^2 \right]
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\theta$ | The true number; it is fixed, but you do not know it |
+| $\hat{\theta}$ | The estimate; it changes with the sample |
+| $\mathbb{E}[\hat{\theta}]$ | Average of the estimates over all possible samples |
+| $\operatorname{Bias} = 0$ | The recipe is called **unbiased**, or fair |
+
+:::
+
+::: {.formula-part}
+
+### Mean squared error
+
+$$\mathbb{E}\!\left[ (\hat{\theta} - \theta)^2 \right] = \operatorname{Bias}(\hat{\theta})^2 + \operatorname{Var}(\hat{\theta})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $(\hat{\theta} - \theta)^2$ | How wrong one estimate is, squared |
+| $\operatorname{Bias}^2$ | The part that stays the same in every sample |
+| $\operatorname{Var}$ | The part that comes from the luck of the sample |
+
+:::
+
+::: {.formula-part}
+
+### Dividing by n gives too little
+
+$$\mathbb{E}\!\left[ \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \right] = \frac{n - 1}{n}\, \sigma^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_1, \dots, x_n$ | Independent results from the same source |
+| $\bar{x}$ | Average of this sample |
+| $\sigma^2$ | The true variance |
+| $\frac{n-1}{n}$ | Below 1. Dividing by $n - 1$ in place of $n$ cancels it |
+
+:::
+
+:::
+
+**Why the error splits in two.** Write $\hat{\theta} - \theta$ as (distance from the average estimate) + (bias) and take the square. The mixed term is 2 × bias × distance. The bias is a fixed number, and the average distance from an average is 0. So on average the mixed term disappears.
+
+**Why n − 1.** Let $\mu$ be the true mean. Split $x_i - \mu$ into $(x_i - \bar{x}) + (\bar{x} - \mu)$ in the same way. The mixed terms cancel, so for every sample
+
+$$\sum_{i=1}^{n} (x_i - \bar{x})^2 = \sum_{i=1}^{n} (x_i - \mu)^2 - n\,(\bar{x} - \mu)^2$$
+
+The first sum is $n\sigma^2$ on average. The last term is $n \cdot \frac{\sigma^2}{n} = \sigma^2$ on average, because the variance of $\bar{x}$ is $\sigma^2 / n$ for independent results. The rest is $(n - 1)\,\sigma^2$.
+
+An estimator is **consistent** if a miss of any fixed size becomes as unlikely as you like when $n$ grows. That is so when bias and variance both go to 0.
+
+## Worked example
+
+Two days give four possible samples, all equally likely. The true variance is 1.
+
+| Sample | $\bar{x}$ | Sum of squared distances | Divide by $n = 2$ | Divide by $n - 1 = 1$ |
+|:------|---:|---:|---:|---:|
+| 1, 1 | 1 | 0 | 0 | 0 |
+| 1, 3 | 2 | 1 + 1 = 2 | 1 | 2 |
+| 3, 1 | 2 | 1 + 1 = 2 | 1 | 2 |
+| 3, 3 | 3 | 0 | 0 | 0 |
+| average | **2** | 1 | **0.5** | **1** |
+
+- **Dividing by n** gives 0.5 on average, as $\frac{n-1}{n} \cdot 1 = \frac{1}{2}$ predicts. The bias is $0.5 - 1 = -0.5$.
+- **Dividing by n − 1** gives 1 on average. The bias is 0.
+
+Now the jumps. The four estimates with $n$ are 0, 1, 1, 0, and each is 0.5 away from their average 0.5. The four with $n - 1$ are 0, 2, 2, 0, and each is 1 away from 1.
+
+| Recipe | Bias² | Variance | Mean squared error |
+|:------|---:|---:|---:|
+| divide by $n$ | 0.25 | 0.25 | **0.5** |
+| divide by $n - 1$ | 0 | 1 | **1** |
+
+Here the unfair recipe has the smaller squared error, because it jumps less. This is not a rule: with five strawberry days, the fair recipe wins, 0.100 against 0.104.
+
+## Write the code
+
+### All samples at once
+
+```{.python filename="all_samples.py"}
+import itertools
+import numpy as np
+
+def judge(estimates, truth):
+    """Bias, variance and mean squared error over all possible samples."""
+    bias = np.mean(estimates) - truth
+    # np.var divides by n: right here, because these are all the samples there are
+    return bias, np.var(estimates), np.mean((estimates - truth) ** 2)
+
+samples = np.array(list(itertools.product([1, 3], repeat=2)))   # the 4 possible pairs
+print("averages:", samples.mean(axis=1))
+for name, ddof in [("divide by n    ", 0), ("divide by n - 1", 1)]:
+    estimates = samples.var(axis=1, ddof=ddof)  # one per sample, divided by n - ddof
+    bias, variance, mse = judge(estimates, truth=1)
+    print(f"{name}: {estimates}  bias {bias:.2f}  "
+          f"variance {variance:.2f}  mse {mse:.2f}")
+```
+
+```{.text filename="Output"}
+averages: [1. 2. 2. 3.]
+divide by n    : [0. 1. 1. 0.]  bias -0.50  variance 0.25  mse 0.50
+divide by n - 1: [0. 2. 2. 0.]  bias 0.00  variance 1.00  mse 1.00
+```
+
+### More days
+
+Pick strawberries for more days and repeat every experiment 200,000 times:
+
+```{.python filename="more_days.py"}
+rng = np.random.default_rng(0)
+print("days  (n-1)/n  divide by n  divide by n-1  jumps by")
+for n in [2, 5, 20, 100]:
+    days = rng.choice([1, 3], size=(200_000, n))         # one row per experiment
+    by_n, by_n_1 = days.var(axis=1), days.var(axis=1, ddof=1)
+    print(f"{n:4d}  {(n - 1) / n:7.2f}  {by_n.mean():11.2f}"
+          f"  {by_n_1.mean():13.2f}  {by_n_1.std():8.2f}")
+```
+
+```{.text filename="Output"}
+days  (n-1)/n  divide by n  divide by n-1  jumps by
+   2     0.50         0.50           1.00      1.00
+   5     0.80         0.80           1.00      0.32
+  20     0.95         0.95           1.00      0.07
+ 100     0.99         0.99           1.00      0.01
+```
+
+- Dividing by $n$ gives the predicted share $(n-1)/n$ of the true variance 1. Dividing by $n - 1$ is right on average for every $n$.
+- The last column, the standard deviation of the fair estimates, goes down to 0. So does the bias of the other recipe: **both are consistent**.
+
+### Unfair on purpose
+
+Now estimate the **mean** from two days. The average is unbiased: 2 in the table. What if you shrink it towards 0?
+
+```{.python filename="shrink.py"}
+averages = samples.mean(axis=1)                  # 1, 2, 2, 3; the true mean is 2
+for factor in [1.0, 0.9, 0.8, 0.6]:
+    bias, variance, mse = judge(factor * averages, truth=2)
+    print(f"factor {factor}: bias squared {bias ** 2:.2f} "
+          f"+ variance {variance:.2f} = {mse:.2f}")
+```
+
+```{.text filename="Output"}
+factor 1.0: bias squared 0.00 + variance 0.50 = 0.50
+factor 0.9: bias squared 0.04 + variance 0.41 = 0.45
+factor 0.8: bias squared 0.16 + variance 0.32 = 0.48
+factor 0.6: bias squared 0.64 + variance 0.18 = 0.82
+```
+
+A little shrinking adds a small bias and removes more variance, so the total error falls. Too much makes it worse. The best factor depends on the true mean, which you do not know.
+
+This is the reason behind [ridge regression](../../ml/cs229/lecture08-overfitting-regularization.qmd), where $\lambda$ shrinks the weights and validation data chooses $\lambda$. A model that is too stiff has a high bias: it **underfits**. One that is too flexible has a high variance: it **overfits**.
+
+## Common mistakes
+
+- **Forgetting `ddof=1`.** `np.var` and `np.std` divide by $n$ unless you ask for $n - 1$. With 5 days, `np.var` gives only 80% of the true variance on average.
+- **Thinking that $n - 1$ repairs everything.** It needs independent results: if a rainy day makes the next day poor too, the formula is wrong. And it repairs the variance, not the standard deviation. The square root of a fair variance is still too small on average, most of all in small samples.
+- **Thinking that unbiased means close.** An unbiased recipe can miss by a lot in every single sample, as 0 and 2 do above. Look at the mean squared error.
+- **Dividing by $n - 1$ when you know the true mean.** If you measure distances from $\mu$ itself, dividing by $n$ is already fair.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How spread out?](https://www.deep-ml.com/intuition/how-spread-out)
+- [Standard Error and the Sampling Distribution of an Estimator](https://www.deep-ml.com/math-problems/73)
+- [Combining Unbiased Estimators: Inverse-Variance Weights and the BLUE](https://www.deep-ml.com/math-problems/620)
+- [Bias-Variance Decomposition from Bootstrap](https://www.deep-ml.com/problems/804)
+
+## Sources
+
+- [Why Dividing By N Underestimates the Variance](https://www.youtube.com/watch?v=sHRBg6BhKjI), StatQuest
+- [Lecture 22: Bayesian Statistical Inference II](https://www.youtube.com/watch?v=XtNXQJkgkhI), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Deep Learning](https://www.deeplearningbook.org/contents/ml.html), Goodfellow, Bengio and Courville, section 5.4 (free)

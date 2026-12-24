@@ -1,0 +1,235 @@
+---
+title: "Maximum, Minimum and the Second Derivative"
+subtitle: "Calculus · Lecture 3"
+lecture: 3
+route: 25
+date: "2026-12-24"
+description: "Find the highest and lowest points of a curve, and tell them apart by how the slope changes."
+categories: ["Calculus", Second derivative, Optimization]
+---
+
+{{< video https://www.youtube.com/watch?v=tBBJ2TSTa1Q title="Max and Min and Second Derivative (MIT OpenCourseWare)" >}}
+
+**After this page you can** find the highest and lowest values of a function on an interval, tell a peak from a valley with the second derivative, and compute a second derivative by nudging.
+
+**Read first:** [Derivatives and the downhill step](lecture02-derivatives.qmd).
+
+## The idea
+
+You walk 6 km along the coast. The path starts 20 m above the sea. It climbs to a hilltop of 31 m after 1 km, goes down to a valley of 4 m after 4 km, and climbs again to 56 m, where the walk ends.
+
+On the hilltop the path is **flat** for a moment. Before it you go up, after it you go down. In the valley it is flat too. So to find tops and bottoms, look for flat places.
+
+How do you tell a hilltop from a valley? Watch how the steepness **changes**:
+
+- Over a hilltop you go up, flat, down. The slope is falling.
+- Through a valley you go down, flat, up. The slope is rising.
+
+"How fast does the slope change?" is the **second derivative**. It is the slope of the slope.
+
+There are two traps. First, a path can be flat for a moment in the middle of a climb. That is neither a top nor a bottom. Second, the highest place of this walk is not the hilltop but the end, at 56 m, where the path is steep. So always check the two ends as well.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Second derivative
+
+$$f''(x) = \lim_{h \to 0} \frac{f'(x + h) - f'(x)}{h}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f'(x)$ | The slope at $x$ |
+| $f'(x+h) - f'(x)$ | How much the slope changed after a tiny step $h$ |
+| $f''(x) > 0$ | The slope is rising: the curve bends up, like a cup |
+| $f''(x) < 0$ | The slope is falling: the curve bends down, like a hill |
+
+:::
+
+::: {.formula-part}
+
+### Second derivative test
+
+$$\begin{aligned} f'(c) = 0,\; f''(c) > 0 &\;\Rightarrow\; \text{minimum} \\ f'(c) = 0,\; f''(c) < 0 &\;\Rightarrow\; \text{maximum} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $c$ | A flat point, not at an end of the interval |
+| minimum | Lowest point among its neighbours: a **local** minimum |
+| maximum | Highest point among its neighbours: a **local** maximum |
+| $f''(c) = 0$ | The test says **nothing**; look at both sides of $c$ |
+
+:::
+
+::: {.formula-part}
+
+### The highest value on an interval
+
+$$\begin{aligned} \max_{a \le x \le b} f(x) = \max\{&f(a),\; f(b), \\ &f(c_1), \dots, f(c_m)\} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a, b$ | The two ends; both belong to the interval |
+| $c_1, \dots, c_m$ | Every inside point where the slope is 0, or where there is no slope (a corner, as in $\lvert x \rvert$ at 0) |
+| $f$ | Must be continuous: no jumps |
+| lowest value | The same formula with $\min$ on both sides |
+
+:::
+
+::: {.formula-part}
+
+### Second derivative on a computer
+
+$$f''(x) \approx \frac{f(x + h) - 2f(x) + f(x - h)}{h^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f(x+h) - f(x)$ | Rise on the right side |
+| $f(x) - f(x-h)$ | Rise on the left side |
+| top | Right rise minus left rise |
+| $h^2$ | Divide by $h$ twice: once to turn the rises into slopes, once to get the change of slope per unit |
+| $h$ | About $10^{-4}$, larger than for a first derivative |
+
+:::
+
+:::
+
+Why must the slope be 0 at an inside peak? If it were positive, a small step to the right would be higher. If it were negative, a small step to the left would be higher.
+
+The test works for a similar reason. If $f'(c) = 0$ and $f''(c) > 0$, the slope is rising while it passes 0. So it is negative just before $c$ and positive just after. The curve goes down and then up: a valley. The test sees only the points close to $c$. A deeper valley may exist somewhere else.
+
+## Worked example
+
+The path of the story has this formula, with $x$ in km and the height in metres:
+
+$$f(x) = 2x^3 - 15x^2 + 24x + 20, \quad 0 \le x \le 6$$
+
+1. **Slope:** $f'(x) = 6x^2 - 30x + 24 = 6(x - 1)(x - 4)$. It is 0 at $x = \mathbf{1}$ and $x = \mathbf{4}$.
+2. **Second derivative:** $f''(x) = 12x - 30$.
+3. **Test:** $f''(1) = \mathbf{-18}$, so km 1 is a hilltop. $f''(4) = \mathbf{18}$, so km 4 is a valley.
+4. **Compare all candidates**, the ends included:
+
+| Place | $x$ | Height | Slope |
+|:------------|------:|------:|------:|
+| Start | 0 | 20 | 24 |
+| Hilltop | 1 | 31 | 0 |
+| Valley | 4 | **4** | 0 |
+| End | 6 | **56** | 60 |
+
+**Where does the bend change?** $12x - 30 = 0$ at $x = \mathbf{2.5}$. Before it the path bends down, after it the path bends up. Such a point is called an **inflection point**.
+
+## Write the code
+
+### The walk
+
+```{.python filename="walk.py"}
+import numpy as np
+
+def height(x):
+    return 2 * x**3 - 15 * x**2 + 24 * x + 20
+
+def bend(x):
+    """Second derivative of the height."""
+    return 12 * x - 30
+
+flat = sorted(np.roots([6, -30, 24]).tolist())     # where the slope is 0
+for x in flat:
+    kind = "valley" if bend(x) > 0 else "hilltop"
+    print(f"km {x:.0f}: height {height(x):.0f}, bend {bend(x):.0f}, {kind}")
+
+candidates = [0.0, 6.0] + flat                     # the ends, and the flat places inside
+print("highest at km", round(max(candidates, key=height), 2))
+print("lowest at km ", round(min(candidates, key=height), 2))
+```
+
+```{.text filename="Output"}
+km 1: height 31, bend -18, hilltop
+km 4: height 4, bend 18, valley
+highest at km 6.0
+lowest at km  4.0
+```
+
+### A second derivative by nudging
+
+You do not always have a formula for the slope. Then use three heights: left, middle and right. How small should the step be? Test it on $e^x$ at $x = 1$. The slope of $e^x$ is $e^x$ again, and so is its second derivative. The right answer is $e \approx 2.71828$:
+
+```{.python filename="second.py"}
+def second(f, x, h=1e-4):
+    """Second derivative from three values of f."""
+    return (f(x + h) - 2 * f(x) + f(x - h)) / h**2
+
+print("walk:", round(second(height, 1.0), 3), round(second(height, 4.0), 3))
+for h in (1, 1e-1, 1e-2, 1e-4, 1e-8):
+    print(f"h = {h:<6}: {second(np.exp, 1.0, h):.5f}")
+```
+
+```{.text filename="Output"}
+walk: -18.0 18.0
+h = 1     : 2.95249
+h = 0.1   : 2.72055
+h = 0.01  : 2.71830
+h = 0.0001: 2.71828
+h = 1e-08 : 0.00000
+```
+
+Smaller is better at first, and then the answer is completely wrong. With $h = 10^{-8}$ the three values are almost equal. The computer keeps only about 16 digits, so the small difference between them is lost.
+
+### When the test says nothing
+
+Five functions are flat at 0, and the test decides only two of them. So compare the value at 0 with a neighbour on each side:
+
+```{.python filename="flat_points.py"}
+def by_bend(bend):
+    if bend == 0:
+        return "no answer"
+    return "minimum" if bend > 0 else "maximum"
+
+def by_neighbours(f, c, step=0.01):
+    """Compare f(c) with one point on each side."""
+    left, right = f(c - step) - f(c), f(c + step) - f(c)
+    if left > 0 and right > 0:
+        return "minimum"
+    if left < 0 and right < 0:
+        return "maximum"
+    return "neither"
+
+flat_at_zero = [("x^2", lambda x: x**2, 2), ("-x^2", lambda x: -x**2, -2),
+                ("x^3", lambda x: x**3, 0), ("x^4", lambda x: x**4, 0),
+                ("-x^4", lambda x: -x**4, 0)]
+for name, f, bend_at_0 in flat_at_zero:
+    print(f"{name:5} {by_bend(bend_at_0):10} {by_neighbours(f, 0.0)}")
+```
+
+```{.text filename="Output"}
+x^2   minimum    minimum
+-x^2  maximum    maximum
+x^3   no answer  neither
+x^4   no answer  minimum
+-x^4  no answer  maximum
+```
+
+The last three have slope 0 and second derivative 0, but three different answers. The step must be so small that no other flat point lies between the neighbours.
+
+In machine learning, the bend also limits the learning rate: a strong bend needs small steps (see [how fast gradient descent converges](../mit18065/lecture22-gradient-descent-speed.qmd)). With many inputs, the second derivatives form a table, the Hessian. If it is [positive definite](../mit1806/lecture27-positive-definite.qmd) at a flat point, the point is a local minimum.
+
+## Common mistakes
+
+- **Forgetting the ends.** On a limited interval, the best value can be at an end, where the slope is not 0.
+- **Reading $f''(c) = 0$ as "neither".** It means "no answer yet". $x^4$ has a minimum at 0.
+- **Calling every point with $f'' = 0$ an inflection point.** The bend must change its sign there. For $x^4$ it does not.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Numerical Derivatives: Forward, Centered and Second Differences](https://www.deep-ml.com/problems/2854)
+- [Optimization: Convexity and Critical Points](https://www.deep-ml.com/math-problems/6)
+- [Classify Critical Points Using Hessian Eigenvalues](https://www.deep-ml.com/problems/311): for several inputs
+
+## Sources
+
+- [Max and Min and Second Derivative](https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/max-and-min-and-second-derivative/), Gilbert Strang, MIT OCW RES.18-005
+- [Calculus Volume 1, section 4.3](https://openstax.org/books/calculus-volume-1/pages/4-3-maxima-and-minima), OpenStax: maxima and minima on an interval
+- [Calculus Volume 1, section 4.5](https://openstax.org/books/calculus-volume-1/pages/4-5-derivatives-and-the-shape-of-a-graph), OpenStax: the second derivative and the shape of a curve

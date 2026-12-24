@@ -1,0 +1,289 @@
+---
+title: "A = LU: Elimination You Can Reuse"
+subtitle: "Linear Algebra · Lecture 4"
+lecture: 4
+route: 15
+date: "2026-12-24"
+description: "Do the slow part of elimination once, write it down, and solve every new right side fast."
+categories: ["Linear Algebra", Linear systems, Matrices]
+---
+
+{{< video https://www.youtube.com/watch?v=MsIvs_6vC38 title="Lecture 4: Factorization into A = LU (MIT 18.06)" >}}
+
+**After this page you can** split a matrix into two triangles by hand, solve many systems with the same split, and say when you must swap rows.
+
+**Read first:** [Solving linear systems by elimination](lecture02-elimination.qmd). This page keeps what that page throws away.
+
+## The idea
+
+You mix your own paint from three tubes. One spoon from a tube gives this many drops of colour (the numbers are invented):
+
+| Drops per spoon | Tube A | Tube B | Tube C |
+|:------|------:|------:|------:|
+| Red | 1 | 2 | 1 |
+| Yellow | 2 | 5 | 3 |
+| Blue | 1 | 5 | 6 |
+
+You want to paint a frog. Its green needs 7 drops of red, 18 of yellow and 25 of blue. How many spoons of each tube? Three unknowns, three equations: elimination finds the answer.
+
+The next day you paint a turtle, which needs 9, 23 and 28 drops. Do you start again from zero?
+
+Look at what elimination did: "subtract the red row 2 times from the yellow row", and so on. Those numbers came from the **tubes**, not from the frog. The tubes are the same today, so every step on the table is the same.
+
+So write the numbers down the first time. You keep two things:
+
+- the **triangle** that is left of the table at the end
+- the **list of steps** that led to it
+
+For the turtle, you repeat the steps on its three numbers only, and then go up through the triangle. The slow part is done once for all animals.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Two triangles
+
+$$\mathbf{A} = \mathbf{L}\mathbf{U}, \qquad A_{ij} = \sum_{k=1}^{n} L_{ik}\, U_{kj}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}$ | A square matrix, $n$ by $n$ (the tubes) |
+| $\mathbf{U}$ | Upper triangle: what elimination leaves, with the pivots on its diagonal |
+| $\mathbf{L}$ | Lower triangle: ones on the diagonal, the multipliers below it |
+| $L_{ik}$, $i > k$ | How many times you subtracted pivot row $k$ from row $i$ |
+
+:::
+
+::: {.formula-part}
+
+### Down, then up
+
+$$\begin{aligned} y_i &= b_i - \sum_{k=1}^{i-1} L_{ik}\, y_k \\ x_i &= \frac{1}{U_{ii}} \Big( y_i - \sum_{k=i+1}^{n} U_{ik}\, x_k \Big) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{b}$ | The right side (what the animal needs) |
+| $\mathbf{y}$ | The right side after all the steps. It solves $\mathbf{L}\mathbf{y} = \mathbf{b}$, and you find $y_1$ first |
+| $\mathbf{x}$ | The answer (spoons). It solves $\mathbf{U}\mathbf{x} = \mathbf{y}$, and you find $x_n$ first |
+
+:::
+
+::: {.formula-part}
+
+### With row swaps
+
+$$\mathbf{P}\mathbf{A} = \mathbf{L}\mathbf{U}, \qquad \det(\mathbf{A}) = (-1)^{s} \prod_{i=1}^{n} U_{ii}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{P}$ | Puts the rows in a new order |
+| $s$ | How many times you swapped two rows; each swap changes the sign |
+| $\prod_{i=1}^{n} U_{ii}$ | Multiply the pivots; $\mathbf{L}$ changes nothing, because its determinant is 1 |
+
+:::
+
+::: {.formula-part}
+
+### The cost
+
+$$\underbrace{\tfrac{1}{3} n^3}_{\text{once}} \;+\; \underbrace{q \cdot n^2}_{\text{for } q \text{ right sides}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\frac{1}{3} n^3$ | About this many "multiply and subtract" steps to find $\mathbf{L}$ and $\mathbf{U}$ |
+| $n^2$ | About this many to go down and up for one right side |
+| $q$ | Number of right sides |
+
+:::
+
+:::
+
+Why does $\mathbf{L}$ hold the multipliers? Row $i$ of $\mathbf{U}$ is row $i$ of $\mathbf{A}$, minus $L_{ik}$ times each finished row $k$ above it. Read this backwards: row $i$ of $\mathbf{A}$ is row $i$ of $\mathbf{U}$ **plus** those multiples. That is what $\mathbf{L}\mathbf{U}$ computes. Why down, then up? $\mathbf{A}\mathbf{x} = \mathbf{b}$ is now $\mathbf{L}(\mathbf{U}\mathbf{x}) = \mathbf{b}$. Call the bracket $\mathbf{y}$. Find $\mathbf{y}$ first, then $\mathbf{x}$.
+
+With swaps, every square matrix can be split. If it has no inverse, $\mathbf{U}$ has a 0 on its diagonal, and you cannot go up. Without swaps, a matrix that has an inverse can be split exactly when no pivot becomes 0 on the way.
+
+## Worked example
+
+**Split the table.**
+
+$$\begin{bmatrix} 1 & 2 & 1 \\ 2 & 5 & 3 \\ 1 & 5 & 6 \end{bmatrix}
+\;\to\;
+\begin{bmatrix} 1 & 2 & 1 \\ 0 & 1 & 1 \\ 0 & 3 & 5 \end{bmatrix}
+\;\to\;
+\begin{bmatrix} 1 & 2 & 1 \\ 0 & 1 & 1 \\ 0 & 0 & 2 \end{bmatrix}$$
+
+1. **Column 1:** the pivot is 1. Subtract row 1 from row 2 **2** times, and from row 3 **1** time.
+2. **Column 2:** the pivot is 1. Subtract row 2 from row 3 **3** times.
+
+Put the multipliers 2, 1 and 3 in the places that they cleared:
+
+$$\mathbf{L} = \begin{bmatrix} 1 & 0 & 0 \\ \mathbf{2} & 1 & 0 \\ \mathbf{1} & \mathbf{3} & 1 \end{bmatrix}, \qquad \mathbf{U} = \begin{bmatrix} 1 & 2 & 1 \\ 0 & 1 & 1 \\ 0 & 0 & 2 \end{bmatrix}$$
+
+Check the last row of $\mathbf{L}\mathbf{U}$: $1 \cdot (1, 2, 1) + 3 \cdot (0, 1, 1) + (0, 0, 2) = (1, 5, 6)$. Correct.
+
+**The frog**, $\mathbf{b} = (7, 18, 25)$:
+
+- Down: $y_1 = 7$, then $y_2 = 18 - 2 \cdot 7 = 4$, then $y_3 = 25 - 1 \cdot 7 - 3 \cdot 4 = 6$
+- Up: $2 x_3 = 6$, so $x_3 = \mathbf{3}$. Then $x_2 = 4 - 3 = \mathbf{1}$, and $x_1 = 7 - 2 \cdot 1 - 3 = \mathbf{2}$
+
+**The turtle**, $\mathbf{b} = (9, 23, 28)$, with the same two triangles:
+
+- Down: $y_1 = 9$, then $y_2 = 23 - 18 = 5$, then $y_3 = 28 - 9 - 15 = 4$
+- Up: $x_3 = \mathbf{2}$, then $x_2 = 5 - 2 = \mathbf{3}$, and $x_1 = 9 - 6 - 2 = \mathbf{1}$
+
+**The determinant** comes for free: multiply the pivots, $1 \cdot 1 \cdot 2 = \mathbf{2}$.
+
+## Write the code
+
+### Split once, solve twice
+
+```{.python filename="lu.py"}
+import numpy as np
+
+def lu(A):
+    """Split A into two triangles, without row swaps."""
+    U = A.astype(float)
+    L = np.eye(len(U))                        # ones on the diagonal
+    for j in range(len(U)):
+        for i in range(j + 1, len(U)):
+            L[i, j] = U[i, j] / U[j, j]       # write the multiplier down
+            U[i] = U[i] - L[i, j] * U[j]
+    return L, U
+
+def solve_lu(L, U, b):
+    """Go down through L, then up through U."""
+    n = len(b)
+    y, x = np.zeros(n), np.zeros(n)
+    for i in range(n):
+        y[i] = b[i] - L[i, :i] @ y[:i]
+    for i in reversed(range(n)):
+        x[i] = (y[i] - U[i, i + 1:] @ x[i + 1:]) / U[i, i]
+    return x
+
+tubes = np.array([[1, 2, 1], [2, 5, 3], [1, 5, 6]])     # red, yellow, blue
+L, U = lu(tubes)
+print(L)
+print(U)
+print("frog:  ", solve_lu(L, U, np.array([7, 18, 25])))
+print("turtle:", solve_lu(L, U, np.array([9, 23, 28])))
+```
+
+```{.text filename="Output"}
+[[1. 0. 0.]
+ [2. 1. 0.]
+ [1. 3. 1.]]
+[[1. 2. 1.]
+ [0. 1. 1.]
+ [0. 0. 2.]]
+frog:   [2. 1. 3.]
+turtle: [1. 3. 2.]
+```
+
+### What you save
+
+Count the steps. Each pivot changes a square block of the table, and the block gets smaller each time:
+
+```{.python filename="cost.py"}
+def steps_split(n):
+    """Multiply-and-subtract steps to find L and U, without the zeros."""
+    return sum(k * k for k in range(n))       # blocks of (n-1)^2, (n-2)^2, ..., 1
+
+def steps_solve(n):
+    """Steps to go down and up for one right side."""
+    return n * n
+
+print("   n        split      solve  saving")
+for n in [10, 100, 1000]:                               # 100 right sides
+    again = 100 * (steps_split(n) + steps_solve(n))     # start from zero each time
+    reuse = steps_split(n) + 100 * steps_solve(n)       # split once
+    print(f"{n:4} {steps_split(n):12,} {steps_solve(n):10,} {again / reuse:6.0f}x")
+```
+
+```{.text filename="Output"}
+   n        split      solve  saving
+  10          285        100      4x
+ 100      328,350     10,000     25x
+1000  332,833,500  1,000,000     77x
+```
+
+With 1,000 unknowns and 100 right sides, you need 77 times fewer steps.
+
+### Swap rows, and take the biggest pivot
+
+The matrix with rows $(0, 1)$ and $(1, 0)$ has no $\mathbf{L}\mathbf{U}$. The top left number of $\mathbf{L}\mathbf{U}$ is $U_{11}$, so $U_{11}$ must be 0. But then the number below it, $L_{21} U_{11}$, is 0 too. It should be 1.
+
+So the code brings the biggest number of the column up before it clears, and remembers the new order of the rows:
+
+```{.python filename="lu_swaps.py"}
+def lu_swaps(A, swap=True):
+    """Split A so that A[order] = L @ U. Also count the swaps."""
+    n = len(A)
+    U, L, order, swaps = A.astype(float), np.eye(n), np.arange(n), 0
+    for j in range(n):
+        best = j + np.argmax(np.abs(U[j:, j])) if swap else j
+        if abs(U[best, j]) < 1e-12:
+            raise ValueError("no pivot in this column")
+        if best != j:
+            U[[j, best]] = U[[best, j]]
+            L[[j, best], :j] = L[[best, j], :j]         # old multipliers move too
+            order[[j, best]] = order[[best, j]]
+            swaps += 1
+        L[j + 1:, j] = U[j + 1:, j] / U[j, j]
+        U[j + 1:] -= np.outer(L[j + 1:, j], U[j])       # clear all rows below
+    return order, swaps, L, U
+
+order, swaps, L, U = lu_swaps(tubes)
+frog = np.array([7, 18, 25])
+print("order:", order, " swaps:", swaps)
+print("frog:", solve_lu(L, U, frog[order]).round(3))      # b in the same order
+print("determinant:", round((-1) ** swaps * float(np.prod(np.diag(U))), 3))
+```
+
+```{.text filename="Output"}
+order: [1 2 0]  swaps: 2
+frog: [2. 1. 3.]
+determinant: 2.0
+```
+
+The new order is yellow, blue, red. The triangles are different, but the spoons and the determinant are the same. Now no multiplier is bigger than 1 in size, because the pivot is the biggest number left in its column. A big multiplier makes small rounding errors big. See it in 300 random tables:
+
+```{.python filename="biggest_pivot.py"}
+rng = np.random.default_rng(0)
+tables = [rng.normal(size=(30, 30)) for _ in range(300)]
+for swap in (True, False):
+    biggest = worst = 0.0
+    for A in tables:
+        order, _, L, U = lu_swaps(A, swap)
+        biggest = max(biggest, np.abs(L).max())
+        worst = max(worst, np.abs(L @ U - A[order]).max())      # should be 0
+    print(f"swap={swap}: multipliers up to {biggest:.0f},",
+          f"error below 1e-13: {worst < 1e-13}")
+```
+
+```{.text filename="Output"}
+swap=True: multipliers up to 1, error below 1e-13: True
+swap=False: multipliers up to 21496, error below 1e-13: False
+```
+
+Without swaps there was no error message, but the worst error was more than 10,000 times bigger.
+
+## Common mistakes
+
+- **Forgetting the order of the rows.** After swaps, $\mathbf{L}\mathbf{U}$ is equal to $\mathbf{P}\mathbf{A}$ and not to $\mathbf{A}$. Reorder $\mathbf{b}$ in the same way before you go down.
+- **Swapping only in $\mathbf{U}$.** The multipliers belong to their rows, so they move too.
+- **Computing the inverse to use it again.** It takes about three times as many steps as the split, it is less exact, and each right side still costs $n^2$ steps.
+- **Calling `np.linalg.solve` in a loop.** Each call splits the same matrix again. Put all right sides in the columns of one matrix `B` and call `solve(A, B)`, or use `lu_factor` and `lu_solve` from SciPy.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [LU Decomposition of a Square Matrix](https://www.deep-ml.com/problems/333)
+- [Matrix Decompositions: LU and QR](https://www.deep-ml.com/math-problems/15): read [Gram-Schmidt and QR](lecture17-gram-schmidt-qr.qmd) first
+
+## Sources
+
+- [Lecture 4: Factorization into A = LU](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-4-factorization-into-a-lu/), Gilbert Strang, MIT 18.06
+- [Understanding Linear Algebra, section 5.1](https://understandinglinearalgebra.org/sec-gaussian-revisited.html), David Austin: partial pivoting and LU (free book)

@@ -1,0 +1,272 @@
+---
+title: "Gram-Schmidt and QR: Keep Only What Is New"
+subtitle: "Linear Algebra · Lecture 17"
+lecture: 17
+route: 24
+date: "2026-12-24"
+description: "Turn columns that overlap into directions at right angles, and use them to fit a model."
+categories: ["Linear Algebra", QR, Projections]
+---
+
+{{< video https://www.youtube.com/watch?v=0MtwqhIwdrI title="Lecture 17: Orthogonal Matrices and Gram-Schmidt (MIT 18.06)" >}}
+
+**After this page you can** turn columns into directions at right angles by hand, write a matrix as $\mathbf{Q}\mathbf{R}$, and use it to solve a least squares problem.
+
+**Read first:** [Projections and least squares](lecture16-projections-least-squares.qmd).
+
+## The idea
+
+You record a song with two microphones. The first one hears only a drum. The second one hears the drum and a flute. What does the second recording bring that is **new**?
+
+A recording is a list of numbers. Here are three moments (invented numbers):
+
+| Moment | Mic 1 | Mic 2 |
+|------:|------:|------:|
+| 1 | 1 | 4 |
+| 2 | 2 | 2 |
+| 3 | 2 | 5 |
+
+Try to subtract mic 1 from mic 2. That leaves 3, 0, 3. Does this still go along with mic 1? The dot product is $3 \cdot 1 + 0 \cdot 2 + 3 \cdot 2 = 9$. This is not 0, so yes.
+
+Subtract mic 1 three times instead: 1, −4, −1. Now the dot product is −9: too much.
+
+Subtract it **two** times: 2, −2, 1. The dot product is $2 - 4 + 2 = 0$. This part has nothing in common with mic 1. It is what mic 2 adds.
+
+**Gram-Schmidt** does this with any number of columns. Keep the first one. From each next column, take away everything that the earlier ones already say. Then bring every column to the same volume, length 1.
+
+Columns at right angles to each other, each with length 1, are called **orthonormal**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Orthonormal columns
+
+$$\mathbf{q}_i^\top \mathbf{q}_j = \begin{cases} 1 & \text{if } i = j \\ 0 & \text{if } i \neq j \end{cases}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{q}_i$ | Column $i$ of the matrix $\mathbf{Q}$ |
+| 1 and 0 | Every column has length 1, and every pair stands at a right angle |
+| $\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$ | The same rule for all columns at once |
+| $\mathbf{Q}\mathbf{Q}^\top = \mathbf{I}$ | True only if $\mathbf{Q}$ is square |
+
+:::
+
+::: {.formula-part}
+
+### Gram-Schmidt
+
+$$\begin{aligned} \mathbf{v}_j &= \mathbf{a}_j - \sum_{i=1}^{j-1} (\mathbf{q}_i^\top \mathbf{a}_j)\, \mathbf{q}_i \\ \mathbf{q}_j &= \frac{\mathbf{v}_j}{\lVert \mathbf{v}_j \rVert_2} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{a}_j$ | Column $j$ of $\mathbf{A}$ |
+| $(\mathbf{q}_i^\top \mathbf{a}_j)\, \mathbf{q}_i$ | Its shadow on the earlier direction $\mathbf{q}_i$ |
+| $\mathbf{v}_j$ | What is new in column $j$ |
+| $\lVert \mathbf{v}_j \rVert_2$ | The length of the new part; it must not be 0 |
+
+:::
+
+::: {.formula-part}
+
+### Write the amounts down
+
+$$\mathbf{A} = \mathbf{Q}\mathbf{R}, \qquad \mathbf{a}_j = \sum_{i=1}^{j} R_{ij}\, \mathbf{q}_i$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}$, $\mathbf{Q}$ | Both have $n$ rows and $d$ columns; the columns of $\mathbf{A}$ are independent |
+| $R_{ij}$, $i < j$ | $\mathbf{q}_i^\top \mathbf{a}_j$: how much of direction $i$ is in column $j$ |
+| $R_{jj}$ | $\lVert \mathbf{v}_j \rVert_2$: how much is new |
+| $\mathbf{R}$ | An upper triangle, $d$ by $d$, because column $j$ uses only the directions 1 to $j$ |
+
+:::
+
+::: {.formula-part}
+
+### Least squares
+
+$$\mathbf{R}\mathbf{w} = \mathbf{Q}^\top \mathbf{y}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{y}$ | The target that you want to come close to |
+| $\mathbf{w}$ | The best weights for the columns of $\mathbf{A}$ |
+| $\mathbf{Q}^\top\mathbf{y}$ | One dot product per direction |
+| $\mathbf{R}$ | A triangle, so you go up from the last weight to the first |
+
+:::
+
+:::
+
+Orthonormal columns are easy to work with, because $\lVert \mathbf{Q}\mathbf{x} \rVert_2^2 = \mathbf{x}^\top \mathbf{Q}^\top \mathbf{Q} \mathbf{x} = \mathbf{x}^\top \mathbf{x}$. So multiplying by $\mathbf{Q}$ keeps every length, and in the same way every angle.
+
+The last formula comes from the normal equations $\mathbf{A}^\top\mathbf{A}\mathbf{w} = \mathbf{A}^\top\mathbf{y}$. Put in $\mathbf{A} = \mathbf{Q}\mathbf{R}$. Since $\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$, this becomes $\mathbf{R}^\top\mathbf{R}\mathbf{w} = \mathbf{R}^\top\mathbf{Q}^\top\mathbf{y}$. With independent columns no $R_{jj}$ is 0, so $\mathbf{R}^\top$ has an inverse and you can remove it on both sides.
+
+## Worked example
+
+The two recordings are the columns of $\mathbf{A}$: $\mathbf{a}_1 = (1, 2, 2)$ and $\mathbf{a}_2 = (4, 2, 5)$.
+
+1. **Length of column 1:** $R_{11} = \sqrt{1 + 4 + 4} = \mathbf{3}$, so $\mathbf{q}_1 = \frac{1}{3}(1, 2, 2)$.
+2. **How much of $\mathbf{q}_1$ is in column 2:** $R_{12} = \frac{1}{3}(4 + 4 + 10) = \mathbf{6}$.
+3. **Take the shadow away:** $\mathbf{v}_2 = (4, 2, 5) - 6 \cdot \frac{1}{3}(1, 2, 2) = (\mathbf{2, -2, 1})$. The same as in the story.
+4. **Length of the new part:** $R_{22} = \sqrt{4 + 4 + 1} = \mathbf{3}$, so $\mathbf{q}_2 = \frac{1}{3}(2, -2, 1)$.
+
+$$\begin{bmatrix} 1 & 4 \\ 2 & 2 \\ 2 & 5 \end{bmatrix} = \frac{1}{3}\begin{bmatrix} 1 & 2 \\ 2 & -2 \\ 2 & 1 \end{bmatrix} \begin{bmatrix} 3 & 6 \\ 0 & 3 \end{bmatrix}$$
+
+**Now least squares.** A third recording is $\mathbf{y} = (8, 7, 7)$. Which mix of the two mics comes closest to it?
+
+- $\mathbf{q}_1^\top \mathbf{y} = \frac{1}{3}(8 + 14 + 14) = 12$ and $\mathbf{q}_2^\top \mathbf{y} = \frac{1}{3}(16 - 14 + 7) = 3$
+- Last row of $\mathbf{R}$: $3 w_2 = 3$, so $w_2 = \mathbf{1}$
+- First row: $3 w_1 + 6 \cdot 1 = 12$, so $w_1 = \mathbf{2}$
+
+The mix is $2 \cdot (1, 2, 2) + (4, 2, 5) = (6, 6, 9)$, and the error is $(2, 1, -2)$. Its dot products with the two columns are $2 + 2 - 4 = 0$ and $8 + 2 - 10 = 0$, so no other mix comes closer.
+
+## Write the code
+
+### Split a matrix into Q and R
+
+```{.python filename="gram_schmidt.py"}
+import numpy as np
+
+def gram_schmidt(A, modified=False):
+    """Split A into Q (orthonormal columns) and R (upper triangle)."""
+    n, d = A.shape
+    Q, R = np.zeros((n, d)), np.zeros((d, d))
+    for j in range(d):
+        v = A[:, j].astype(float)
+        for i in range(j):
+            source = v if modified else A[:, j]     # explained below
+            R[i, j] = Q[:, i] @ source              # how much of direction i
+            v = v - R[i, j] * Q[:, i]               # take the shadow away
+        R[j, j] = np.linalg.norm(v)
+        Q[:, j] = v / R[j, j]
+    return Q, R
+
+mics = np.array([[1, 4], [2, 2], [2, 5]])
+Q, R = gram_schmidt(mics)
+print(Q.round(3))
+print(R.round(3))
+print("Q^T Q = I:", np.allclose(Q.T @ Q, np.eye(2)))
+print("Q Q^T = I:", np.allclose(Q @ Q.T, np.eye(3)))    # Q is not square
+
+y = np.array([8, 7, 7])
+print("weights:", np.linalg.solve(R, Q.T @ y).round(3))
+```
+
+```{.text filename="Output"}
+[[ 0.333  0.667]
+ [ 0.667 -0.667]
+ [ 0.667  0.333]]
+[[3. 6.]
+ [0. 3.]]
+Q^T Q = I: True
+Q Q^T = I: False
+weights: [2. 1.]
+```
+
+`np.linalg.qr` gives the same split with the same sizes, but it may turn some directions around. If $\mathbf{q}_j$ and row $j$ of $\mathbf{R}$ both change their sign, the product stays the same:
+
+```{.python filename="signs.py"}
+Q2, R2 = np.linalg.qr(mics)
+print(R2.round(3))
+sign = np.sign(np.diag(R2))                         # make the diagonal positive
+print("same Q:", np.allclose(Q2 * sign, Q))
+```
+
+```{.text filename="Output"}
+[[-3. -6.]
+ [ 0. -3.]]
+same Q: True
+```
+
+### When columns are nearly equal
+
+The columns $1, t, t^2, t^3, \dots$ are popular for fitting curves. For $t$ between 0 and 1, the high powers look almost the same. Then very little of each column is new, and rounding errors are large next to it. The function above has two versions. The **classical** one measures each shadow on the original column. The **modified** one measures it on what is left at that moment, so it also removes small errors from the steps before. Without rounding, both give the same numbers. On a computer they do not:
+
+```{.python filename="nearly_equal.py"}
+t = np.linspace(0, 1, 100)
+
+def powers(d):
+    """Columns 1, t, t^2, ..., with d columns in total."""
+    return np.column_stack([t ** k for k in range(d)])
+
+def overlap(Q):
+    """Largest number in Q^T Q - I (should be 0), as a power of ten."""
+    largest = np.abs(Q.T @ Q - np.eye(Q.shape[1])).max()
+    return 10.0 ** np.round(np.log10(largest))      # the digits are only noise
+
+print("columns  classical  modified     NumPy")
+for d in [6, 9, 12]:
+    X = powers(d)
+    old, new, lib = gram_schmidt(X)[0], gram_schmidt(X, True)[0], np.linalg.qr(X)[0]
+    print(f"{d:7} {overlap(old):10.0e} {overlap(new):9.0e} {overlap(lib):9.0e}")
+```
+
+```{.text filename="Output"}
+columns  classical  modified     NumPy
+      6      1e-10     1e-13     1e-15
+      9      1e-04     1e-11     1e-15
+     12      1e+00     1e-09     1e-15
+```
+
+With 12 columns, the classical version fails completely: two of its columns point almost the same way. As a rule of thumb, its error grows to about $\kappa^2$ times the rounding error of $10^{-16}$, and that of the modified version to about $\kappa$ times. Here $\kappa$ is the [condition number](../mit18065/lecture10-condition-number.qmd) of the columns, about $10^8$ for 12 of them. NumPy uses another method (Householder reflections), and its right angles do not depend on $\kappa$.
+
+For least squares, QR usually loses fewer digits than the normal equations, because $\mathbf{X}^\top\mathbf{X}$ squares $\kappa$.
+
+### When a column brings nothing new
+
+Add a third column that is mic 1 plus mic 2. After the shadows, only rounding dust is left of it. Dividing dust by its tiny length gives a column that means nothing:
+
+```{.python filename="dependent.py"}
+three = np.column_stack([mics, mics[:, 0] + mics[:, 1]])
+Q, R = gram_schmidt(three)
+print("new parts:", np.diag(R).round(3))
+print("Q^T Q = I:", np.allclose(Q.T @ Q, np.eye(3)))
+
+def useful_columns(A, tol=1e-10):
+    """Positions of the columns that bring something new."""
+    found, keep = [], []
+    for j, a in enumerate(A.T):
+        v = a.astype(float)
+        for q in found:
+            v = v - (q @ v) * q
+        if np.linalg.norm(v) > tol * np.linalg.norm(a):     # more than dust
+            found.append(v / np.linalg.norm(v))
+            keep.append(j)
+    return keep
+
+print("keep columns:", useful_columns(three))
+```
+
+```{.text filename="Output"}
+new parts: [3. 3. 0.]
+Q^T Q = I: False
+keep columns: [0, 1]
+```
+
+The repair looks at the length first and skips the column. The number of columns that you keep is the [rank](lecture09-independence-rank.qmd).
+
+## Common mistakes
+
+- **Forgetting to divide by the length.** The shadow is $(\mathbf{q}^\top\mathbf{a})\,\mathbf{q}$ only if $\mathbf{q}$ has length 1.
+- **Writing $\mathbf{Q}\mathbf{Q}^\top = \mathbf{I}$ for a tall $\mathbf{Q}$.** Then $\mathbf{Q}\mathbf{Q}^\top\mathbf{y}$ is the shadow of $\mathbf{y}$ on the space of the columns, and not $\mathbf{y}$ itself.
+- **Using your own loop for real data.** Use `np.linalg.qr` for the split. For the weights use `np.linalg.lstsq`, which also works when columns repeat each other.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The shadow](https://www.deep-ml.com/intuition/the-shadow)
+- [Gram–Schmidt and Orthonormal Bases](https://www.deep-ml.com/math-problems/47)
+- [Compute Orthonormal Basis for 2D Vectors](https://www.deep-ml.com/problems/117)
+- [QR Decomposition](https://www.deep-ml.com/problems/201)
+
+## Sources
+
+- [Lecture 17: Orthogonal Matrices and Gram-Schmidt](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-17-orthogonal-matrices-and-gram-schmidt/), Gilbert Strang, MIT 18.06
+- [Introduction to Applied Linear Algebra](https://web.stanford.edu/~boyd/vmls/), Boyd and Vandenberghe, sections 5.4, 10.4 and 12.3 (free PDF)
+- [numpy.linalg.qr](https://numpy.org/doc/stable/reference/generated/numpy.linalg.qr.html), NumPy documentation

@@ -1,0 +1,277 @@
+---
+title: "LSTM and GRU: A Memory with Gates"
+subtitle: "Deep Learning Theory · Section 10.10"
+lecture: 10.91
+route: 331
+date: "2026-12-24"
+description: "Keep a signal for many steps: add to the memory, and let gates decide what stays."
+categories: ["Deep Learning Theory", LSTM, Sequences]
+---
+
+{{< video https://www.youtube.com/watch?v=YCzL96nL7j0 title="StatQuest: Long Short-Term Memory (LSTM), Clearly Explained" >}}
+
+These notes follow section 10.10 of the Deep Learning book. The book has no lecture of its own, so the video is a companion from StatQuest.
+
+**After this page you can** run one step of an LSTM and a GRU by hand, explain why an LSTM forgets more slowly, and count the weights of both.
+
+**Read first:** [Recurrent networks](lecture10-02-recurrent-networks.qmd) and [Backpropagation](lecture06-05-backpropagation.qmd).
+
+## The idea
+
+You collect rain in a barrel. On day 1 a storm brings 100 litres. After ten dry nights, how big was the storm?
+
+**The old barrel leaks.** Every night it loses half of its water. After 10 nights 0.1 litres are left: the storm is forgotten.
+
+A plain recurrent network has this problem. It uses **the same weights at every step**. If the factor per step is below 1, old signals fade. If it is above 1, they can explode: with 1.5 per night, 100 litres become 5,767.
+
+**The new barrel has three taps.** Each is closed (0), open (1) or in between:
+
+- The **forget gate** says how much old water stays: 1 means "keep everything".
+- The **input gate** says how much of today's rain goes in.
+- The **output gate** says how much water you show today.
+
+The rain is **added** to the old water, and the taps are set again **every day**. If the forget gate stays at 0.99 on dry days, 90 litres are left after 10 nights.
+
+This is the **LSTM** (long short-term memory). In the smaller **GRU** (gated recurrent unit), one tap does two jobs: more new water in means more old water out.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### LSTM: three gates and new content
+
+$$\begin{aligned} \mathbf{s}_g &= \mathbf{W}_g \begin{bmatrix} \mathbf{x}_t \\ \mathbf{h}_{t-1} \end{bmatrix} + \mathbf{b}_g, \quad g \in \{f, i, o, c\} \\ \mathbf{f}_t &= \sigma(\mathbf{s}_f), \quad \mathbf{i}_t = \sigma(\mathbf{s}_i) \\ \mathbf{o}_t &= \sigma(\mathbf{s}_o), \quad \tilde{\mathbf{c}}_t = \tanh(\mathbf{s}_c) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}_t \in \mathbb{R}^d$ | Input at step $t$ |
+| $\mathbf{h}_{t-1} \in \mathbb{R}^m$ | Hidden state: what the cell showed last time |
+| $\mathbf{W}_g$ | Weights of block $g$, shape $m \times (d + m)$; the bias $\mathbf{b}_g$ has $m$ numbers |
+| $\mathbf{f}_t,\ \mathbf{i}_t,\ \mathbf{o}_t$ | Forget, input and output gate; $m$ numbers each, between 0 and 1 |
+| $\tilde{\mathbf{c}}_t$ | New content between -1 and 1; the book has $\sigma$ here, but $\tanh$ is usual |
+
+:::
+
+::: {.formula-part}
+
+### LSTM: keep, add, show
+
+$$\begin{aligned} \mathbf{c}_t &= \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t \\ \mathbf{h}_t &= \mathbf{o}_t \odot \tanh(\mathbf{c}_t) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{c}_t \in \mathbb{R}^m$ | Memory cell: the water in the barrel |
+| $\odot$ | Multiply number by number: every entry has its own taps |
+| $\mathbf{h}_t \in \mathbb{R}^m$ | New hidden state, seen by the next step and the next layer |
+
+:::
+
+::: {.formula-part}
+
+### What is left along the cell
+
+$$\left. \frac{\partial c_T}{\partial c_1} \right|_{\text{cell path}} = \prod_{t=2}^{T} f_t$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $c_t,\ f_t$ | One entry of the memory and its forget gate |
+| cell path | Only the direct way $c_1 \to c_2 \to \dots \to c_T$ |
+| $\prod$ | One factor per step; if all are near 1, the product shrinks slowly |
+
+:::
+
+::: {.formula-part}
+
+### GRU: two gates, one memory
+
+$$\begin{aligned} \mathbf{z}_t &= \sigma\left( \mathbf{W}_z \begin{bmatrix} \mathbf{x}_t \\ \mathbf{h}_{t-1} \end{bmatrix} + \mathbf{b}_z \right) \\ \mathbf{r}_t &= \sigma\left( \mathbf{W}_r \begin{bmatrix} \mathbf{x}_t \\ \mathbf{h}_{t-1} \end{bmatrix} + \mathbf{b}_r \right) \\ \tilde{\mathbf{h}}_t &= \tanh\left( \mathbf{W}_h \begin{bmatrix} \mathbf{x}_t \\ \mathbf{r}_t \odot \mathbf{h}_{t-1} \end{bmatrix} + \mathbf{b}_h \right) \\ \mathbf{h}_t &= (1 - \mathbf{z}_t) \odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{z}_t$ | Update gate: share of new content; $1 - \mathbf{z}_t$ is the share that stays |
+| $\mathbf{r}_t$ | Reset gate: how much of the old state the new content may look at |
+| $\mathbf{h}_t$ | Memory and output in one; there is no separate cell |
+
+:::
+
+:::
+
+Why the product of the forget gates? On the direct way, each step multiplies the old memory by $f_t$ and then adds a fixed number. Adding does not change a slope, so the step has the slope $f_t$, and the [chain rule](../../math/calculus/lecture08-chain-rule.qmd) multiplies the steps. In a plain network the factor is $w(1 - h_t^2)$, with the same $w$ every time. An LSTM chooses its factor again at each step.
+
+This is only **one** path. The gates and the new content also look at $\mathbf{h}_{t-1}$, which depends on the old memory. Signals on these side paths can still fade or explode.
+
+## Worked example
+
+One input number, one memory number: $x = 1$, $h = 0.6$ and $c = 1$. The weights are chosen by hand:
+
+| Block | Score | Result |
+|:------|:------------|:------------|
+| forget | $1 \cdot x + 0 \cdot h + 1 = 2$ | $f = \sigma(2) = 0.881$ |
+| input | $1 \cdot x + 0 \cdot h + 0 = 1$ | $i = \sigma(1) = 0.731$ |
+| output | $2 \cdot x - 5 \cdot h + 0 = -1$ | $o = \sigma(-1) = 0.269$ |
+| content | $0.4 \cdot x + 1 \cdot h + 0 = 1$ | $\tilde{c} = \tanh(1) = 0.762$ |
+
+- keep and add: $c = 0.881 \cdot 1 + 0.731 \cdot 0.762 = 0.881 + 0.557 = \mathbf{1.438}$
+- show: $h = 0.269 \cdot \tanh(1.438) = 0.269 \cdot 0.893 = \mathbf{0.240}$
+
+**The same day with a GRU.** The update score is $1 \cdot x = 1$ and the reset score is $-3 \cdot x + 5 \cdot h = 0$.
+
+- $z = \sigma(1) = 0.731$ and $r = \sigma(0) = 0.5$, so the new content sees $0.5 \cdot 0.6 = 0.3$
+- new content: $\tanh(0.4 \cdot 1 + 2 \cdot 0.3) = \tanh(1) = 0.762$
+- mix: $h = 0.269 \cdot 0.6 + 0.731 \cdot 0.762 = 0.161 + 0.557 = \mathbf{0.718}$
+
+**How long does a memory live?** Suppose the forget gate has the same value at every step:
+
+| Forget score | Forget gate | Left after 10 steps | Left after 50 steps |
+|------:|------:|------:|------:|
+| 0 | 0.500 | 0.001 | 0.000 |
+| 1 | 0.731 | 0.044 | 0.000 |
+| 5 | 0.993 | **0.935** | **0.715** |
+
+Before training, weights are small, so the score is close to the bias. With a bias of 0, half of the memory is lost at every step, and the network can hardly learn from old signals. That is why many people **start the forget bias at 1**. It is only a better start: after 50 steps, almost nothing is left either.
+
+## Write the code
+
+### One step of both cells
+
+```{.python filename="cells.py"}
+import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def lstm_step(x, h, c, W, b):
+    """x: (d,), h and c: (m,), W: (4m, d + m), b: (4m,). Returns h, c."""
+    scores = W @ np.concatenate([x, h]) + b
+    f, i, o, new = np.split(scores, 4)               # four blocks of length m
+    f, i, o = sigmoid(f), sigmoid(i), sigmoid(o)
+    c = f * c + i * np.tanh(new)                     # keep, then add
+    return o * np.tanh(c), c
+
+def gru_step(x, h, W, b):
+    """x: (d,), h: (m,), W: (3m, d + m), b: (3m,). Returns h."""
+    m = len(h)
+    gates = sigmoid(W[:2 * m] @ np.concatenate([x, h]) + b[:2 * m])
+    z, r = np.split(gates, 2)
+    new = np.tanh(W[2 * m:] @ np.concatenate([x, r * h]) + b[2 * m:])
+    return (1 - z) * h + z * new
+
+W_lstm = np.array([[1.0, 0.0],      # forget; columns: input x, old state h
+                   [1.0, 0.0],      # input
+                   [2.0, -5.0],     # output
+                   [0.4, 1.0]])     # new content
+b_lstm = np.array([1.0, 0.0, 0.0, 0.0])
+W_gru = np.array([[1.0, 0.0],       # update
+                  [-3.0, 5.0],      # reset
+                  [0.4, 2.0]])      # new content
+x, h, c = np.array([1.0]), np.array([0.6]), np.array([1.0])
+h_lstm, c_lstm = lstm_step(x, h, c, W_lstm, b_lstm)
+print("LSTM: c", c_lstm.round(3), "h", h_lstm.round(3))
+print("GRU:  h", gru_step(x, h, W_gru, np.zeros(3)).round(3))
+```
+
+```{.text filename="Output"}
+LSTM: c [1.438] h [0.24]
+GRU:  h [0.718]
+```
+
+### How long does the first day survive?
+
+Give a network two rows of 51 days that differ **only on day 1**: storm or no storm. If the two memories become equal, day 1 is forgotten. The weights are random. In the plain network, the largest [eigenvalue](../../math/mit1806/lecture21-eigenvalues.qmd) of $\mathbf{W}$ has size 0.9.
+
+```{.python filename="survival.py"}
+def run_plain(xs, U, W):
+    """States of a plain recurrent network: (T, m)."""
+    h, states = np.zeros(len(W)), []
+    for x in xs:
+        h = np.tanh(U @ x + W @ h)
+        states.append(h)
+    return np.array(states)
+
+def run_lstm(xs, W, b):
+    """Memory cells of an LSTM: (T, m)."""
+    h, c, cells = np.zeros(len(b) // 4), np.zeros(len(b) // 4), []
+    for x in xs:
+        h, c = lstm_step(x, h, c, W, b)
+        cells.append(c)
+    return np.array(cells)
+
+def left(a, b):
+    """Difference of two runs, 10 and 50 days later, as a share of day 1."""
+    gap = np.linalg.norm(a - b, axis=1) / np.linalg.norm(a[0] - b[0])
+    return f"{gap[10]:8.4f} {gap[50]:8.4f}"
+
+m, rng = 8, np.random.default_rng(0)
+storm = rng.random((51, 1))                          # rain of 51 days
+calm = storm.copy()
+storm[0], calm[0] = 1.0, 0.0                         # only day 1 is different
+
+U, W = rng.normal(size=(m, 1)), rng.normal(size=(m, m))
+W *= 0.9 / np.abs(np.linalg.eigvals(W)).max()
+print("days later                10       50")
+print("plain network      ", left(run_plain(storm, U, W), run_plain(calm, U, W)))
+
+W4 = rng.normal(0, 0.05, size=(4 * m, 1 + m))        # small random weights
+for bias in [0, 1, 5]:
+    b = np.zeros(4 * m)
+    b[:m] = bias                                     # only the forget gate
+    cells, cells2 = run_lstm(storm, W4, b), run_lstm(calm, W4, b)
+    print(f"LSTM, forget bias {bias}", left(cells, cells2))
+```
+
+```{.text filename="Output"}
+days later                10       50
+plain network         0.0170   0.0000
+LSTM, forget bias 0   0.0011   0.0000
+LSTM, forget bias 1   0.0444   0.0000
+LSTM, forget bias 5   0.9432   0.8954
+```
+
+With a bias of 0, the LSTM forgets even faster than this plain network. With a bias of 5, 0.895 is left after 50 days, but the table above says 0.715. The rest travels on the side paths.
+
+### Count the parameters
+
+A plain network has 1 block of weights, a GRU has 3 and an LSTM has 4:
+
+```{.python filename="count.py"}
+def count(blocks, d, m):
+    """Each block has a matrix (m, d + m) and a bias (m,)."""
+    return blocks * (m * (d + m) + m)
+
+for name, blocks in [("plain", 1), ("GRU", 3), ("LSTM", 4)]:
+    print(f"{name:5s} d=1, m=1: {count(blocks, 1, 1):2d}   "
+          f"d=100, m=128: {count(blocks, 100, 128):,}")
+```
+
+```{.text filename="Output"}
+plain d=1, m=1:  3   d=100, m=128: 29,312
+GRU   d=1, m=1:  9   d=100, m=128: 87,936
+LSTM  d=1, m=1: 12   d=100, m=128: 117,248
+```
+
+The 9 and the 12 are the numbers of the worked example, biases included. A GRU has three quarters of the numbers of an LSTM.
+
+## Common mistakes
+
+- **Not checking the forget bias.** Keras starts it at 1. PyTorch starts all biases near 0, so set it yourself.
+- **Mixing up the two ways to write a GRU.** The book, the original paper, Keras and PyTorch swap $\mathbf{z}_t$ and $1 - \mathbf{z}_t$. Both forms are correct, but do not copy weights from one to the other.
+- **Expecting the count of a library to match.** PyTorch keeps two biases per block, so the LSTM above has 117,760 numbers instead of 117,248.
+- **Thinking that gates stop exploding gradients.** The side paths can still explode. Clip the gradient.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [LSTM Parameter Count and Gate Arithmetic](https://www.deep-ml.com/math-problems/159)
+- [Implement an LSTM Cell from Scratch](https://www.deep-ml.com/problems/907)
+- [Implement GRU Cell](https://www.deep-ml.com/problems/287)
+- [LSTM Backpropagation Through Time by Hand](https://www.deep-ml.com/problems/1429)
+
+## Sources
+
+- [Deep Learning, chapter 10](https://www.deeplearningbook.org/contents/rnn.html), Goodfellow, Bengio and Courville, sections 10.10 and 10.11
+- [Learning Phrase Representations using RNN Encoder-Decoder](https://arxiv.org/abs/1406.1078), Cho and others: the paper that introduced the GRU
+- [Understanding LSTM Networks](https://colah.github.io/posts/2015-08-Understanding-LSTMs/), Christopher Olah: the form of this page
+- [Long Short-Term Memory (LSTM), Clearly Explained](https://www.youtube.com/watch?v=YCzL96nL7j0), StatQuest

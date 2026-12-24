@@ -1,0 +1,256 @@
+---
+title: "Joint Densities and the Multivariate Normal"
+subtitle: "Probability · Lecture 9"
+lecture: 9
+route: 130
+date: "2026-12-24"
+description: "Describe several numbers that move together with one bell-shaped cloud, and find the points that do not fit."
+categories: ["Probability", Normal distribution, Covariance]
+---
+
+{{< video https://www.youtube.com/watch?v=CadZXGNauY0 title="MIT 6.041 Lecture 9: Multiple Continuous Random Variables" >}}
+
+**After this page you can** measure how unusual a pair of numbers is, guess one number from the other with the right uncertainty, and draw random points that move together.
+
+**Read first:** [The normal curve](lecture08-normal-distribution.qmd) and [Covariance and correlation](lecture11-covariance-correlation.qmd).
+
+## The idea
+
+You grow oranges (the numbers are invented). The average weight is 200 g, with a standard deviation of 20 g. The average width is 70 mm, with a standard deviation of 5 mm. Wide oranges are usually heavy.
+
+Two oranges lie on the table:
+
+- Orange A: 240 g and 80 mm, 2 standard deviations heavier **and** 2 wider than average.
+- Orange B: 180 g and 75 mm, 1 standard deviation lighter but 1 wider.
+
+Which one is stranger? One number at a time, it is A, because 2 is more than 1. But A is a normal big orange. B is wide but light: perhaps it is dry inside. **B is the strange one**, and you only see it with both numbers together.
+
+Draw every orange as a point. The points form a cloud: dense in the middle, thin at the edges, and tilted, because heavy goes with wide. A lies far out along the tilt, among other big oranges. B lies closer to the middle, but where the cloud is thin.
+
+The **multivariate normal** is the bell curve for such a cloud. It needs only the averages and the covariance matrix.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Joint density and marginal
+
+$$p(x_1) = \int_{-\infty}^{\infty} p(x_1, x_2)\, dx_2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(x_1, x_2)$ | Joint density: height of the cloud at this pair. A chance is a volume under it |
+| $\int \dots dx_2$ | Add over every possible width |
+| $p(x_1)$ | Marginal density: the curve of the weight alone |
+| Independent | Means $p(x_1, x_2) = p(x_1)\, p(x_2)$ for every pair |
+
+:::
+
+::: {.formula-part}
+
+### Multivariate normal density
+
+$$\begin{aligned} D^2 &= (\mathbf{x} - \boldsymbol{\mu})^\top \boldsymbol{\Sigma}^{-1} (\mathbf{x} - \boldsymbol{\mu}) \\[4pt] p(\mathbf{x}) &= \frac{1}{\sqrt{(2\pi)^d \det(\boldsymbol{\Sigma})}}\; e^{-D^2/2} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}$ | One orange: a vector of $d$ numbers |
+| $\boldsymbol{\mu}$ | The averages: the middle of the cloud |
+| $\boldsymbol{\Sigma}$ | Covariance matrix: width and tilt of the cloud |
+| $D$ | **Mahalanobis distance**: like a z-score for a whole vector, but never negative |
+| $\det(\boldsymbol{\Sigma})$ | Makes the total volume 1: a wider cloud is lower. It must not be 0 |
+
+:::
+
+::: {.formula-part}
+
+### Guess one part from the other
+
+$$\begin{aligned} \boldsymbol{\mu}_{1 \mid 2} &= \boldsymbol{\mu}_1 + \boldsymbol{\Sigma}_{12} \boldsymbol{\Sigma}_{22}^{-1} (\mathbf{x}_2 - \boldsymbol{\mu}_2) \\ \boldsymbol{\Sigma}_{1 \mid 2} &= \boldsymbol{\Sigma}_{11} - \boldsymbol{\Sigma}_{12} \boldsymbol{\Sigma}_{22}^{-1} \boldsymbol{\Sigma}_{21} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $1,\ 2$ | Part 1 is unknown (weight), part 2 is known (width) |
+| $\boldsymbol{\mu}_{1 \mid 2}$ | New mean of part 1: your best guess |
+| $\mathbf{x}_2 - \boldsymbol{\mu}_2$ | How far the known part is from its average |
+| $\boldsymbol{\Sigma}_{11},\ \boldsymbol{\Sigma}_{22}$ | Blocks of $\boldsymbol{\Sigma}$: covariances inside each part |
+| $\boldsymbol{\Sigma}_{12},\ \boldsymbol{\Sigma}_{21}$ | Blocks with the covariances between the two parts |
+| $\boldsymbol{\Sigma}_{12} \boldsymbol{\Sigma}_{22}^{-1}$ | Grams per millimetre; with two numbers it is $\Sigma_{12} / \Sigma_{22}$ |
+| $\boldsymbol{\Sigma}_{1 \mid 2}$ | What is still uncertain. It does not depend on the value of $\mathbf{x}_2$ |
+
+:::
+
+::: {.formula-part}
+
+### Draw a random point
+
+$$\mathbf{x} = \boldsymbol{\mu} + \mathbf{L}\mathbf{z}, \qquad \boldsymbol{\Sigma} = \mathbf{L}\mathbf{L}^\top$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{z}$ | $d$ independent normal numbers with mean 0 and standard deviation 1 |
+| $\mathbf{L}$ | Lower triangular matrix from the [Cholesky factorisation](../mit1806/lecture27-positive-definite.qmd) |
+| $\mathbf{x}$ | A random point of the cloud |
+
+:::
+
+:::
+
+Numbers that can be built as $\boldsymbol{\mu} + \mathbf{L}\mathbf{z}$ are called **jointly normal**. $\mathbf{L}$ stretches and tilts a round cloud, and $D$ undoes that: it is the length of $\mathbf{z} = \mathbf{L}^{-1}(\mathbf{x} - \boldsymbol{\mu})$. The stretching makes every area $\sqrt{\det(\boldsymbol{\Sigma})}$ times larger, so the cloud becomes lower by the same factor.
+
+For the guess, take the part of the weight that the width cannot explain. Its covariance with the width is 0. For jointly normal numbers, covariance 0 means **independent**, so this rest is a bell with the same spread, whatever the width is.
+
+## Worked example
+
+Weight comes first, width second. Their covariance is 80, so the correlation is $80 / (20 \cdot 5) = 0.8$.
+
+$$\boldsymbol{\Sigma} = \begin{bmatrix} 400 & 80 \\ 80 & 25 \end{bmatrix}, \quad \boldsymbol{\Sigma}^{-1} = \frac{1}{3600} \begin{bmatrix} 25 & -80 \\ -80 & 400 \end{bmatrix}$$
+
+The determinant is $400 \cdot 25 - 80 \cdot 80 = 3600$.
+
+**Which orange is stranger?** The distances from the averages are $(40, 10)$ for A and $(-20, 5)$ for B. Multiplied out, a distance $(a, b)$ gives $D^2 = (25a^2 - 2 \cdot 80\,ab + 400b^2) / 3600$.
+
+- A: $25 \cdot 40^2 - 2 \cdot 80 \cdot 40 \cdot 10 + 400 \cdot 10^2 = 16000$, so $D^2 = 16000 / 3600 = \mathbf{4.44}$
+- B: $25 \cdot 20^2 + 2 \cdot 80 \cdot 20 \cdot 5 + 400 \cdot 5^2 = 36000$, so $D^2 = 36000 / 3600 = \mathbf{10}$
+
+The middle term is the tilt: it makes A less strange and B stranger.
+
+**An orange is 80 mm wide. How heavy is it?**
+
+- grams per millimetre: $80 / 25 = 3.2$
+- guess: $200 + 3.2 \cdot (80 - 70) = \mathbf{232}$ g
+- variance that is left: $400 - 80 \cdot 80 / 25 = 144$, so give or take $\mathbf{12}$ g, not 20
+
+**Draw one orange.** Here $\mathbf{L} = \begin{bmatrix} 20 & 0 \\ 4 & 3 \end{bmatrix}$. Check: $20^2 = 400$, $20 \cdot 4 = 80$, $4^2 + 3^2 = 25$. With $\mathbf{z} = (1, 0.5)$ the weight is $200 + 20 \cdot 1 = \mathbf{220}$ g and the width is $70 + 4 \cdot 1 + 3 \cdot 0.5 = \mathbf{75.5}$ mm. Both use the 1, so they move together.
+
+## Write the code
+
+### Distance, density and guess
+
+`np.linalg.solve(cov, v)` computes $\boldsymbol{\Sigma}^{-1}\mathbf{v}$ without building the inverse.
+
+```{.python filename="cloud.py"}
+import numpy as np
+
+def squared_distance(X, mean, cov):
+    """Squared Mahalanobis distance of every row of X. X: (n, d)."""
+    diff = X - mean                                      # (n, d)
+    return np.sum(diff * np.linalg.solve(cov, diff.T).T, axis=1)
+
+def density(X, mean, cov):
+    """Height of the normal cloud at every row of X."""
+    top = 1 / np.sqrt((2 * np.pi) ** len(mean) * np.linalg.det(cov))
+    return top * np.exp(-squared_distance(X, mean, cov) / 2)
+
+def guess(known, mean, cov):
+    """Mean and variance of number 0 when number 1 is known."""
+    slope = cov[0, 1] / cov[1, 1]
+    return mean[0] + slope * (known - mean[1]), cov[0, 0] - slope * cov[1, 0]
+
+mean = np.array([200.0, 70.0])                           # weight in g, width in mm
+cov = np.array([[400.0, 80.0], [80.0, 25.0]])
+A_and_B = np.array([[240.0, 80.0], [180.0, 75.0]])
+print("squared distance:", squared_distance(A_and_B, mean, cov).round(2))
+height_a, height_b = density(A_and_B, mean, cov)
+print("height at A / height at B:", round(height_a / height_b, 1))
+
+weight, variance = guess(80, mean, cov)
+print(f"80 mm wide: {weight:.0f} g, give or take {np.sqrt(variance):.0f} g")
+```
+
+```{.text filename="Output"}
+squared distance: [ 4.44 10.  ]
+height at A / height at B: 16.1
+80 mm wide: 232 g, give or take 12 g
+```
+
+### Draw oranges and check the guess
+
+```{.python filename="draw.py"}
+rng = np.random.default_rng(0)
+
+def draw(n, mean, cov):
+    """n random points from the cloud, shape (n, d)."""
+    L = np.linalg.cholesky(cov)
+    z = rng.normal(size=(n, len(mean)))                  # a round cloud
+    return mean + z @ L.T                                # stretch and tilt it
+
+oranges = draw(200_000, mean, cov)
+print("averages:", oranges.mean(axis=0).round(1))
+print("covariance:\n", np.cov(oranges, rowvar=False).round(0))
+
+near_80 = oranges[np.abs(oranges[:, 1] - 80) < 0.5, 0]   # weights at about 80 mm
+print(f"about 80 mm wide: {near_80.mean():.0f} g, give or take {near_80.std():.0f} g")
+```
+
+```{.text filename="Output"}
+averages: [200.  70.]
+covariance:
+ [[401.  80.]
+ [ 80.  25.]]
+about 80 mm wide: 232 g, give or take 12 g
+```
+
+Counting gives the same 232 and 12 as the formula. With many known numbers, the same rule is the heart of a [Gaussian process](../../ml/cs229/lecture07-2-gaussian-processes.qmd).
+
+### Find the dry oranges
+
+Of 1,000 oranges, 10 are dry: each weighs 50 g less than it should for its width. Rule 1 looks at one column at a time and flags everything beyond 3 standard deviations. Rule 2 uses $D^2$. With two jointly normal numbers, $D^2 > t$ has the chance $e^{-t/2}$, so $t = -2 \ln 0.01 = 9.21$ flags about 1% of the good oranges. Take the average of 500 baskets:
+
+```{.python filename="outliers.py"}
+is_dry = np.arange(1000) < 10                            # the first 10 are dry
+
+def two_rules(basket):
+    """Which oranges does each rule flag? Two arrays of True and False."""
+    m, C = basket.mean(axis=0), np.cov(basket, rowvar=False)     # learned from the data
+    z = (basket - m) / np.sqrt(np.diag(C))
+    rule_1 = np.any(np.abs(z) > 3, axis=1)
+    rule_2 = squared_distance(basket, m, C) > -2 * np.log(0.01)
+    return rule_1, rule_2
+
+counts = []
+for _ in range(500):
+    basket = draw(1000, mean, cov)
+    basket[is_dry, 0] -= 50
+    counts.append([[np.sum(flagged & is_dry), np.sum(flagged & ~is_dry)]
+                   for flagged in two_rules(basket)])
+
+print("rule  dry ones found  false alarms")
+for name, (found, false_alarms) in zip("12", np.mean(counts, axis=0)):
+    print(f"{name:4s}  {found:14.1f}  {false_alarms:12.1f}")
+```
+
+```{.text filename="Output"}
+rule  dry ones found  false alarms
+1                2.6           3.9
+2                8.4           7.0
+```
+
+Rule 2 finds three times as many dry oranges, for a few more false alarms.
+
+One cloud per class, all with the same covariance matrix, gives a classifier: Gaussian discriminant analysis, in [Naive Bayes and Gaussian classifiers](../../ml/cs229/lecture05-generative-classifiers.qmd).
+
+## Common mistakes
+
+- **Judging $D$ like a z-score.** With two numbers, $D > 2$ has a chance of $e^{-2} = 13.5\%$, not 5%. For $d$ numbers, use a chi-square table with $d$ degrees of freedom for $D^2$.
+- **"Both are normal with correlation 0, so they are independent."** Only if they are **jointly** normal. Take a normal $x$ with mean 0, and let $y$ be $x$ with a random sign. Both are normal with correlation 0, but $y$ is always as far out as $x$.
+- **Multiplying $\mathbf{z}$ by $\boldsymbol{\Sigma}$.** Use $\mathbf{L}$. For one number that is the standard deviation, not the variance.
+- **A covariance matrix without an inverse.** One column is a combination of the others, or you do not have more rows than columns. Remove columns, or add a small number to the diagonal.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Conditional Probability from Joint Distribution](https://www.deep-ml.com/problems/180)
+- [Multivariate Gaussians](https://www.deep-ml.com/math-problems/36)
+- [Gaussian Conditioning in Moment and Precision Form](https://www.deep-ml.com/problems/1725)
+- [Cholesky at Work: Triangular Solves, Log-Determinant and MVN Sampling](https://www.deep-ml.com/problems/1776)
+
+## Sources
+
+- [Lecture 9: Multiple Continuous Random Variables](https://www.youtube.com/watch?v=CadZXGNauY0), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [The Bivariate Normal Distribution](http://athenasc.com/Bivariate-Normal.pdf), Bertsekas and Tsitsiklis: a free section from the first edition of their book
+- [Mathematics for Machine Learning](https://mml-book.github.io/), Deisenroth, Faisal and Ong, section 6.5 (free PDF)

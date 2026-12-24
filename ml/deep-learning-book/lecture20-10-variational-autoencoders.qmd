@@ -1,0 +1,234 @@
+---
+title: "Variational Autoencoders and the ELBO"
+subtitle: "Deep Learning Theory · Section 20.10"
+lecture: 20.1
+route: 500
+date: "2026-12-24"
+description: "Squeeze data into small clouds of codes, so that a random code gives something new and sensible."
+categories: ["Deep Learning Theory", Variational autoencoder, Generative models]
+---
+
+{{< video https://www.youtube.com/watch?v=9zKuYvjFFS8 title="Arxiv Insights: Variational Autoencoders" >}}
+
+These notes follow sections 20.9 and 20.10.3 of the Deep Learning book. The book has no lecture of its own, so the video is a companion from Arxiv Insights.
+
+**After this page you can** compute the ELBO of a small model by hand, explain why it is a lower bound, and train a tiny variational autoencoder.
+
+**Read first:** [KL divergence](../../math/information-theory/lecture02-kl-mutual-information.qmd) and [K-means and EM](../cs229/lecture13-kmeans-em.qmd).
+
+## The idea
+
+You and a friend cook the same soups in two cities. A soup has 20 ingredients, but on the phone you may say only **one number**. Your friend cooks the soup from that number.
+
+After much practice this works: "2.1" means tomato soup, "7.4" means pumpkin soup. You are the **encoder**, the number is the **code**, and your friend is the **decoder**. Together you are an **autoencoder**.
+
+Now your friend wants a new soup and picks 5.0. Nobody practised 5.0, so the result can be terrible.
+
+A **variational autoencoder** (VAE) adds two rules:
+
+1. **Say a cloud, not a point.** You say "about 2.1, give or take 0.5", and your friend draws a number from that cloud. So every number near 2.1 must give good tomato soup.
+2. **Keep all clouds near the same place.** A cloud pays a price for being far from 0, or much wider or narrower than 1. So your friend knows where to pick a random number: around 0, give or take 1.
+
+Rebuilding wants narrow clouds, far apart. The price wants all clouds to be the same. Training balances the two.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The lower bound (ELBO)
+
+$$\begin{aligned} \log p(\mathbf{x}) \ \ge\ & \mathbb{E}_{q(\mathbf{z} \mid \mathbf{x})}\big[ \log p(\mathbf{x} \mid \mathbf{z}) \big] \\ & - D_{\mathrm{KL}}\big( q(\mathbf{z} \mid \mathbf{x}) \,\|\, p(\mathbf{z}) \big) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x},\ \mathbf{z}$ | The example and its hidden code |
+| $p(\mathbf{z})$ | Where codes should be: standard normal |
+| $p(\mathbf{x} \mid \mathbf{z})$ | Decoder: how likely $\mathbf{x}$ is for this code |
+| $q(\mathbf{z} \mid \mathbf{x})$ | Encoder: the cloud of codes for this example |
+| First term | Quality of the rebuilding, on average over the cloud |
+| Second term | Price for not being standard normal |
+
+The right side is the **evidence lower bound** (ELBO); $p(\mathbf{x})$ is called the evidence.
+
+:::
+
+::: {.formula-part}
+
+### How large is the gap?
+
+$$\begin{aligned} & \log p(\mathbf{x}) - \text{ELBO} \\ & \quad = D_{\mathrm{KL}}\big( q(\mathbf{z} \mid \mathbf{x}) \,\|\, p(\mathbf{z} \mid \mathbf{x}) \big) \ \ge\ 0 \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(\mathbf{z} \mid \mathbf{x})$ | The true cloud (Bayes' rule): which codes could have made $\mathbf{x}$ |
+| $\ge 0$ | It is 0 only if both clouds are the same |
+
+:::
+
+::: {.formula-part}
+
+### The price of a normal cloud
+
+$$D_{\mathrm{KL}} = \frac{1}{2} \sum_{j=1}^{m} \left( \mu_j^2 + \sigma_j^2 - 1 - \log \sigma_j^2 \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mu_j,\ \sigma_j$ | Mean and spread of code number $j$; the encoder gives both |
+| $m$ | Length of the code; its numbers are independent inside the cloud |
+| $\mu_j^2$ | Price for being away from 0 |
+| $\sigma_j^2 - 1 - \log \sigma_j^2$ | Price for a spread that is not 1 (natural log) |
+
+:::
+
+::: {.formula-part}
+
+### Draw a code (reparameterisation)
+
+$$\mathbf{z} = \boldsymbol{\mu} + \boldsymbol{\sigma} \odot \boldsymbol{\epsilon}, \qquad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\boldsymbol{\epsilon}$ | Standard normal numbers that depend on no weight |
+| $\odot$ | Multiply number by number |
+| slopes | $\partial z / \partial \mu = 1$ and $\partial z / \partial \sigma = \epsilon$ |
+
+:::
+
+:::
+
+**Why a bound?** $p(\mathbf{x})$ is an average over all possible codes, and with a neural network nobody can compute it exactly. Write it with codes from the cloud: $p(\mathbf{x}) = \mathbb{E}_q\big[ p(\mathbf{x} \mid \mathbf{z})\, p(\mathbf{z}) / q(\mathbf{z} \mid \mathbf{x}) \big]$. The log bends downwards, so **the log of an average is never below the average of the logs** (Jensen's inequality). Try 1 and 4: $\log 2.5 = 0.916$, but the average of $\log 1$ and $\log 4$ is $0.693$. So move the log inside the average: the value cannot rise, and the log splits into the two terms of the ELBO.
+
+**Why the trick with ε?** If a program only calls `rng.normal(mu, sigma)`, there is no slope from $z$ back to $\mu$ and $\sigma$. With $z = \mu + \sigma \epsilon$ the randomness comes from outside, and [backpropagation](lecture06-05-backpropagation.qmd) works as usual.
+
+## Worked example
+
+Take a model so small that everything is known: a code $z \sim \mathcal{N}(0, 1)$, and $x = z + \text{noise}$ with separate noise, also $\mathcal{N}(0, 1)$. Then $x$ is normal with mean 0 and variance $1 + 1 = 2$. You observe $x = 2$.
+
+**The true answer:** $\log p(2) = -\frac{1}{2} \log(2\pi \cdot 2) - \frac{2^2}{2 \cdot 2} = -1.266 - 1 = \mathbf{-2.266}$.
+
+**The ELBO** for a cloud with mean $\mu$ and variance $\sigma^2$ has two parts. Over the cloud, $(x - z)^2$ is on average $(x - \mu)^2 + \sigma^2$, so:
+
+- rebuilding: $-\frac{1}{2} \log(2\pi) - \frac{1}{2} \big( (x - \mu)^2 + \sigma^2 \big)$
+- price: $\frac{1}{2} \big( \mu^2 + \sigma^2 - 1 - \log \sigma^2 \big)$
+
+For $\mu = 1$ and $\sigma^2 = 0.5$: rebuilding is $-0.919 - \frac{1}{2}(1 + 0.5) = -1.669$, and the price is $\frac{1}{2}(1 + 0.5 - 1 + 0.693) = 0.597$. Three other clouds do worse:
+
+| Cloud | $\mu$ | $\sigma^2$ | Rebuilding | Price | ELBO |
+|:------|---:|---:|---:|---:|---:|
+| pays nothing | 0 | 1 | −3.419 | 0.000 | −3.419 |
+| nearly a point | 2 | 0.01 | −0.924 | 3.808 | −4.732 |
+| right place, too wide | 1 | 1 | −1.919 | 0.500 | −2.419 |
+| the best one | 1 | 0.5 | −1.669 | 0.597 | **−2.266** |
+
+No cloud can be above −2.266, and the best one touches it: it is the true $p(z \mid x)$. Code and noise have the same spread, so the best guess for the code is half of $x$.
+
+## Write the code
+
+### The bound, by formula
+
+```{.python filename="elbo.py"}
+import numpy as np
+
+def rebuilding(x, mu, var):
+    """Average log p(x | z) over the cloud N(mu, var), for x = z + noise."""
+    return -0.5 * np.log(2 * np.pi) - 0.5 * ((x - mu) ** 2 + var)
+
+def price(mu, var):
+    """KL divergence from the cloud N(mu, var) to the standard normal."""
+    return 0.5 * (mu ** 2 + var - 1 - np.log(var))
+
+x = 2.0
+for mu, var in [(0, 1), (2, 0.01), (1, 1), (1, 0.5)]:
+    fit, cost = rebuilding(x, mu, var), price(mu, var)
+    print(f"mu {mu}  var {var:4}  {fit:.3f} - {cost:.3f} = {fit - cost:.3f}")
+print("true log p(x):", round(-0.5 * np.log(2 * np.pi * 2) - x ** 2 / 4, 3))
+```
+
+```{.text filename="Output"}
+mu 0  var    1  -3.419 - 0.000 = -3.419
+mu 2  var 0.01  -0.924 - 3.808 = -4.732
+mu 1  var    1  -1.919 - 0.500 = -2.419
+mu 1  var  0.5  -1.669 - 0.597 = -2.266
+true log p(x): -2.266
+```
+
+### A tiny VAE
+
+In its first step, EM computes the true cloud of every example, so the gap is 0. With a neural network as decoder, that is out of reach. So a VAE trains **one encoder** that guesses the cloud for any $\mathbf{x}$.
+
+Here are 1,000 invented soups with two numbers, chilli and tomato. One hidden number, "how strong", drives both. The encoder is $\mu = \mathbf{a}^\top \mathbf{x}$ with one shared $\sigma$. The decoder is $z\,\mathbf{w}$ plus normal noise with spread 0.5, so $-\log p(\mathbf{x} \mid z)$ is the squared error divided by $2 \cdot 0.5^2$, plus a constant. A new number $\beta$ multiplies the price:
+
+```{.python filename="tiny_vae.py"}
+rng = np.random.default_rng(0)
+strength = rng.normal(size=(1000, 1))
+X = strength * np.array([2.0, 1.0]) + 0.5 * rng.normal(size=(1000, 2))
+X = X - X.mean(axis=0)
+
+def train_vae(X, beta, steps=3000, lr=0.01, noise=0.5):
+    """Encoder mu = X @ a, decoder z * w. Returns a, sigma, w."""
+    rng = np.random.default_rng(0)
+    a, w = 0.1 * rng.normal(size=(2, X.shape[1]))     # two small random vectors
+    log_sigma = 0.0                                   # the log keeps sigma positive
+    for _ in range(steps):
+        mu, sigma = X @ a, np.exp(log_sigma)
+        eps = rng.normal(size=len(X))
+        z = mu + sigma * eps                          # (n,)
+        error = (np.outer(z, w) - X) / noise ** 2     # (n, 2)
+        slope_z = error @ w                           # blame of each code
+        slope_a = (slope_z + beta * mu) @ X / len(X)
+        slope_s = np.mean(slope_z * eps) * sigma + beta * (sigma ** 2 - 1)
+        slope_w = z @ error / len(X)
+        a, w = a - lr * slope_a, w - lr * slope_w
+        log_sigma -= lr * slope_s
+    return a, np.exp(log_sigma), w
+
+print("spread of the real soups:", X.std(axis=0).round(2))
+print("beta  error  price  codes  new soups")
+for beta in [0, 1, 30]:
+    a, sigma, w = train_vae(X, beta)
+    mu = X @ a
+    error = np.mean(np.sum((np.outer(mu, w) - X) ** 2, axis=1))
+    cost = np.mean(price(mu, sigma ** 2))
+    codes = rng.normal(size=(5000, 1))                # random codes: N(0, 1)
+    new = codes * w + 0.5 * rng.normal(size=(5000, 2))
+    print(f"{beta:4d}  {error:5.2f}  {cost:5.2f}  {mu.std():5.2f}",
+          "", new.std(axis=0).round(2))
+```
+
+```{.text filename="Output"}
+spread of the real soups: [2.02 1.09]
+beta  error  price  codes  new soups
+   0   0.25  12.77   4.72  [0.65 0.54]
+   1   0.27   1.50   0.98  [2.01 1.09]
+  30   5.27   0.00   0.01  [0.5 0.5]
+```
+
+"Codes" is the spread of $\mu$ over the real soups, "new soups" the spread of soups made from random codes.
+
+- **β = 0** acts like a normal autoencoder. It rebuilds best, but its codes are spread out far more than 1. Random codes around 0 all give nearly the same soup.
+- **β = 1** is the ELBO. It rebuilds almost as well, and the new soups vary like the real ones.
+- **β = 30** makes the price too high. Every cloud becomes the standard normal, and the decoder always cooks the average soup. This is **posterior collapse**. A very strong decoder can cause it even with $\beta = 1$.
+
+## Common mistakes
+
+- **Taking the ELBO for $\log p(\mathbf{x})$.** A higher ELBO can mean a better model or only a smaller gap.
+- **Mixing up $\sigma$ and $\log \sigma^2$.** Most encoders give $\log \sigma^2$. Then $\sigma = e^{\frac{1}{2} \log \sigma^2}$, with the $\frac{1}{2}$.
+- **Changing the scale of one term.** Dividing the rebuilding error by the number of pixels, but not the price, changes $\beta$.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Reparameterization Trick and the VAE Prior KL](https://www.deep-ml.com/problems/1384)
+- [ELBO Decomposition with Gaussian KL](https://www.deep-ml.com/math-problems/136)
+- [Implement Variational Autoencoder (VAE) Loss (ELBO)](https://www.deep-ml.com/problems/393)
+- [Variational Inference: ELBO Computation](https://www.deep-ml.com/problems/206)
+
+## Sources
+
+- [Deep Learning, chapter 20](https://www.deeplearningbook.org/contents/generative_models.html), Goodfellow, Bengio and Courville, sections 20.9 and 20.10.3
+- [Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114), Kingma and Welling: the original paper
+- [An Introduction to Variational Autoencoders](https://arxiv.org/abs/1906.02691), Kingma and Welling
+- [Variational Autoencoders](https://www.youtube.com/watch?v=9zKuYvjFFS8), Arxiv Insights

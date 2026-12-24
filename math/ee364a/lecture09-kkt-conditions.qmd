@@ -1,0 +1,237 @@
+---
+title: "KKT Conditions: Four Checks for the Best Choice"
+subtitle: "Convex Optimization · Lecture 9"
+lecture: 9
+route: 171
+date: "2026-12-24"
+description: "How to recognise the best allowed choice, and how to find it by guessing which limits matter."
+categories: ["Convex Optimization", Constraints, KKT conditions]
+---
+
+{{< video https://www.youtube.com/watch?v=3Q9mMluX3Gw title="Lecture 9, Convex Optimization I (Stanford EE364A)" >}}
+
+**After this page you can** test whether a choice is the best one under several limits, solve a small problem by trying which limits are active, and find the support vectors of an SVM.
+
+**Read first:** [Lagrange multipliers and duality](lecture08-duality.qmd).
+
+## The idea
+
+Your watering can holds 4 litres, and you want to empty it before you leave for a week. Three plants would like 5, 3 and 1 litres. That is 9, so somebody gets less.
+
+One litre too little is not bad, but many litres too little are. So you make the sum of the **squared** shortages small.
+
+First take the same amount from each plant. You are 5 litres short, so each gets $5/3 = 1.67$ litres less: 3.33, 1.33 and **−0.67** litres. The last one is impossible: you cannot take water out of a pot.
+
+So plant 3 gets 0. Now 4 litres are left for plants 1 and 2, who want 8 together. Each gets 2 less: 3, 1 and 0 litres.
+
+Is this the best choice? Ask four questions:
+
+1. Is it **allowed**? Yes: 4 litres in total, and nothing below 0.
+2. Is every **price** 0 or more? As in lecture 8, a price says how much a limit hurts.
+3. Do only the limits that you **touch** have a price? Yes: only plant 3 touches "not below 0".
+4. At these prices, is there **nothing left to improve**?
+
+These are the **KKT conditions**, named after Karush, Kuhn and Tucker. If the problem is convex and all four answers are yes, no other choice is better.
+
+## The formulas
+
+You minimise $f(\mathbf{x})$, and all functions have slopes everywhere. There are limits $c_i(\mathbf{x}) \le 0$ with prices $\lambda_i$, and now also equations $h_j(\mathbf{x}) = 0$ with prices $\nu_j$. The Lagrangian is $L = f(\mathbf{x}) + \sum_i \lambda_i c_i(\mathbf{x}) + \sum_j \nu_j h_j(\mathbf{x})$.
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### 1. The point is allowed
+
+$$c_i(\mathbf{x}^*) \le 0, \qquad h_j(\mathbf{x}^*) = 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}^*$ | The choice that you test |
+| $c_i$ | Limit $i$; "not below 0" is written $-x_i \le 0$ |
+| $h_j$ | Equation $j$; "4 litres in total" is written $\sum_i x_i - 4 = 0$ |
+
+:::
+
+::: {.formula-part}
+
+### 2. No price is negative
+
+$$\lambda_i^* \ge 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\lambda_i^*$ | Price of limit $i$; a negative one says that you would be better off away from this limit |
+| $\nu_j^*$ | Price of equation $j$; it may have **any** sign, because you can miss an equation on both sides |
+
+:::
+
+::: {.formula-part}
+
+### 3. Price or slack
+
+$$\lambda_i^*\, c_i(\mathbf{x}^*) = 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $c_i(\mathbf{x}^*) = 0$ | You touch the limit: it is **active** and may have a price |
+| $c_i(\mathbf{x}^*) < 0$ | There is room (slack), so the price must be 0 |
+
+:::
+
+::: {.formula-part}
+
+### 4. The slope of the Lagrangian is 0
+
+$$\begin{aligned} \nabla f(\mathbf{x}^*) &+ \sum_{i} \lambda_i^* \nabla c_i(\mathbf{x}^*) \\ &+ \sum_{j} \nu_j^* \nabla h_j(\mathbf{x}^*) = \mathbf{0} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $-\nabla f$ | The push of the cost: downhill |
+| $-\lambda_i^* \nabla c_i$ | The push of limit $i$: back to the allowed side |
+| $-\nu_j^* \nabla h_j$ | The push of equation $j$, to either side |
+| $= \mathbf{0}$ | All pushes cancel |
+
+:::
+
+:::
+
+**Why is this enough for a convex problem?** Convex means here that $f$ and all $c_i$ are convex and all $h_j$ are linear plus a constant. With fixed prices, $L$ is then a convex function of $\mathbf{x}$, and a slope of 0 is its lowest point. So for every allowed $\mathbf{x}$: $f(\mathbf{x}) \ge L(\mathbf{x}) \ge L(\mathbf{x}^*) = f(\mathbf{x}^*)$. The three steps need condition 2, condition 4, and conditions 1 and 3.
+
+**Must the best point pass?** Yes, if the problem is convex and Slater's condition holds: some allowed point leaves room at every limit. (Limits that are linear plus a constant, such as $-x_i \le 0$, do not need it.) If the problem is **not** convex, the four conditions only give candidates. The best point is among them if, for example, the slopes of its active limits and of the equations are [linearly independent](../mit1806/lecture09-independence-rank.qmd).
+
+## Worked example
+
+The cost is $f(\mathbf{x}) = \frac{1}{2}\sum_i (x_i - y_i)^2$ with the wishes $\mathbf{y} = (5, 3, 1)$. Condition 4, for each plant:
+
+$$(x_i - y_i) - \lambda_i + \nu = 0 \quad\Rightarrow\quad x_i = y_i - \nu + \lambda_i$$
+
+A plant that gets water has $\lambda_i = 0$, so it gets its wish minus $\nu$. You do not know which plants get water, so guess:
+
+| Guess: plants at 0 | $\nu$ | $\mathbf{x}$ | Prices $\boldsymbol{\lambda}$ | Verdict |
+|:------|---:|:------|:------|:------|
+| none | 1.67 | (3.33, 1.33, −0.67) | (0, 0, 0) | not allowed |
+| 3 | 2 | (3, 1, 0) | (0, 0, 1) | **all four hold** |
+| 2 and 3 | 1 | (4, 0, 0) | (0, −2, 0) | a price is negative |
+
+The second row: $(5 - \nu) + (3 - \nu) = 4$, so $\nu = \mathbf{2}$. Then $x_1 = 5 - 2 = \mathbf{3}$ and $x_2 = 3 - 2 = \mathbf{1}$. For plant 3, $0 = 1 - 2 + \lambda_3$, so $\lambda_3 = \mathbf{1}$.
+
+The cost is $\frac{1}{2}(4 + 4 + 1) = \mathbf{4.5}$. The third row costs $\frac{1}{2}(1 + 9 + 1) = 5.5$. The negative price said it: plant 2 should not be at 0.
+
+## Write the code
+
+### Check the four conditions
+
+```{.python filename="kkt_check.py"}
+import numpy as np
+
+def kkt_check(x, lam, nu, want, total):
+    """The four conditions for sharing `total` litres; True means it holds."""
+    limits = -x                                      # c_i(x) <= 0
+    slope = (x - want) - lam + nu                    # slope of the Lagrangian
+    return {
+        "allowed": bool(np.all(limits <= 1e-9) and np.isclose(x.sum(), total)),
+        "prices": bool(np.all(lam >= -1e-9)),
+        "price or slack": bool(np.allclose(lam * limits, 0)),
+        "slope": bool(np.allclose(slope, 0)),
+    }
+
+want = np.array([5.0, 3.0, 1.0])
+for at_zero in ([], [2], [1, 2]):                    # guess which plants get nothing
+    wet = np.setdiff1d(np.arange(3), at_zero)
+    nu = (want[wet].sum() - 4) / len(wet)            # the others share the shortage
+    x, lam = np.zeros(3), np.zeros(3)
+    x[wet] = want[wet] - nu
+    lam[at_zero] = nu - want[at_zero]
+    failed = [name for name, ok in kkt_check(x, lam, nu, want, 4).items() if not ok]
+    print(x.round(2), "prices", lam.round(2), "failed:", failed)
+```
+
+```{.text filename="Output"}
+[ 3.33  1.33 -0.67] prices [0. 0. 0.] failed: ['allowed']
+[3. 1. 0.] prices [0. 0. 1.] failed: []
+[4. 0. 0.] prices [ 0. -2.  0.] failed: ['prices']
+```
+
+### One number decides everything
+
+With 1,000 plants there are far too many guesses. But the conditions say that each plant gets its wish minus $\nu$, or 0 if that is negative: $x_i = \max(0,\, y_i - \nu)$. A larger $\nu$ gives less water in total, so search for the $\nu$ that empties the can exactly:
+
+```{.python filename="share.py"}
+def share(want, total):
+    """Closest amounts to `want` that are >= 0 and add up to `total` > 0."""
+    low, high = want.min() - total, want.max()       # too much water, no water
+    for _ in range(100):
+        nu = (low + high) / 2
+        if np.maximum(0, want - nu).sum() > total:
+            low = nu                                 # too much water: cut more
+        else:
+            high = nu
+    return np.maximum(0, want - nu), nu
+
+for total in (4, 12):
+    x, nu = share(want, total)
+    print(f"{total} litres: {x.round(2)}, nu = {nu:.2f}")
+
+rng = np.random.default_rng(0)
+many = rng.uniform(0, 5, size=1000)                  # the wishes of 1,000 plants
+x, nu = share(many, total=1000)
+lam = np.maximum(0, nu - many)                       # price for the plants at 0
+checks = kkt_check(x, lam, nu, many, 1000)
+print((x > 0).sum(), "of 1,000 plants get water, all four hold:", all(checks.values()))
+```
+
+```{.text filename="Output"}
+4 litres: [3. 1. 0.], nu = 2.00
+12 litres: [6. 4. 2.], nu = -1.00
+648 of 1,000 plants get water, all four hold: True
+```
+
+With 12 litres, more than the plants want, $\nu$ is negative: each plant gets 1 litre too much. With a total of 1, the function turns any list of scores into the closest list of shares that are never negative and add up to 1. This is the **projection onto the simplex**.
+
+### Support vectors are the points with a price
+
+A [support vector machine](../../ml/cs229/lecture06-support-vector-machines.qmd) minimises $\frac{1}{2}\lVert\mathbf{w}\rVert_2^2$ with one limit per point: $1 - y^{(i)}(\mathbf{w}^\top\mathbf{x}^{(i)} + b) \le 0$. Condition 4 says that $\mathbf{w} = \sum_i \lambda_i y^{(i)} \mathbf{x}^{(i)}$ and $\sum_i \lambda_i y^{(i)} = 0$.
+
+Take the seven houses of that page, and guess that only two touch the street: $\mathbf{x}_+$ and $\mathbf{x}_-$, one from each village. Then both have the same price $\lambda$, so $\mathbf{w} = \lambda(\mathbf{x}_+ - \mathbf{x}_-)$. Their scores are $+1$ and $-1$, so $\mathbf{w}^\top(\mathbf{x}_+ - \mathbf{x}_-) = 2$ and $\lambda = 2 / \lVert\mathbf{x}_+ - \mathbf{x}_-\rVert_2^2$. Try all pairs:
+
+```{.python filename="svm_kkt.py"}
+X = np.array([[1, 1], [0, 1], [1, 0], [3, 3], [4, 3], [3, 4], [1.5, 2.0]])
+y = np.array([-1.0, -1, -1, 1, 1, 1, 1])
+
+for minus in X[y < 0]:
+    for plus in X[y > 0]:
+        gap = plus - minus
+        price = 2 / (gap @ gap)                      # never negative
+        w = price * gap                              # slope of the Lagrangian is 0
+        b = 1 - w @ plus                             # both houses touch the street
+        if np.all(y * (X @ w + b) >= 1 - 1e-9):      # are the others allowed too?
+            print("w =", w.round(2), " b =", round(float(b), 2))
+            print("touching:", minus, plus, " price of each:", round(float(price), 2))
+```
+
+```{.text filename="Output"}
+w = [0.8 1.6]  b = -3.4
+touching: [1. 1.] [1.5 2. ]  price of each: 1.6
+```
+
+One pair passes all four conditions, and the problem is convex, so this is the best street. The other five houses have price 0: remove them, and the street stays.
+
+## Common mistakes
+
+- **Forgetting the signs of the prices.** The third guess above passes conditions 1, 3 and 4. Only the price of $-2$ shows that it is bad.
+- **Stopping at the first point that passes in a problem that is not convex.** The [egg box](lecture03-convex-functions.qmd) $x^4 - 3x^2 + x$ with the limit $x \le 1$ has three: $-1.30$, $0.17$ and $1$. Only the first is best, so compare the costs.
+- **Thinking that the best point always passes.** Minimise $x$ with $x^2 \le 0$. Only $x = 0$ is allowed, so it is the best, but no point leaves room: condition 4 needs $1 + \lambda \cdot 0 = 0$, and no price can do that.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Lagrange Multipliers for Constrained Quadratic Optimization](https://www.deep-ml.com/problems/314)
+- [The SVM Dual, KKT and the Bias: Solving a Two-Point SVM by Hand](https://www.deep-ml.com/math-problems/494)
+- [Active-Set QP with KKT Certificates](https://www.deep-ml.com/problems/1785)
+
+## Sources
+
+- [Lecture 9, Convex Optimization I](https://see.stanford.edu/Course/EE364A), Stephen Boyd, Stanford EE364A, [transcript](https://see.stanford.edu/materials/lsocoee364a/transcripts/ConvexOptimizationI-Lecture09.html)
+- [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/), Boyd and Vandenberghe, section 5.5.3 and example 5.2, water-filling (free PDF)

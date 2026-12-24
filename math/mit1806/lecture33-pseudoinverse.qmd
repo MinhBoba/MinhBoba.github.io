@@ -1,0 +1,236 @@
+---
+title: "The Pseudoinverse: Undo What Can Be Undone"
+subtitle: "Linear Algebra · Lecture 33"
+lecture: 33
+route: 205
+date: "2026-12-24"
+description: "One formula for every table of numbers: the best answer, and the shortest of all best answers."
+categories: ["Linear Algebra", SVD, Regression]
+---
+
+{{< video https://www.youtube.com/watch?v=Go2aLo7ZOlU title="Lecture 33: Left and Right Inverses; Pseudoinverse (MIT 18.06)" >}}
+
+**After this page you can** build the pseudoinverse of any matrix from its SVD, say what it does when there is no exact answer or more than one, and choose a safe cut-off for tiny singular values.
+
+**Read first:** [Projections and least squares](lecture16-projections-least-squares.qmd) and [The SVD](lecture29-svd.qmd). For the words row space and column space, see [The four subspaces](lecture10-four-subspaces.qmd).
+
+## The idea
+
+You fill a small pool with two garden hoses and read the water level twice:
+
+- Both hoses open for 1 minute: 6 litres.
+- Both hoses open for 2 minutes: 17 litres.
+
+How many litres per minute does **each** hose give?
+
+**The readings do not agree.** The first one says 6 litres per minute for both hoses together, the second 8.5. The marks on the wall are rough, so no answer fits both.
+
+**Both hoses always ran for the same time.** Even with perfect readings you know only the sum. 8 litres per minute could be 4 and 4, or 3 and 5, or 0 and 8.
+
+So no inverse can undo the measurement exactly. The **pseudoinverse** does the next best thing, in two steps:
+
+1. Choose the sum with the smallest squared error. That is 8, with errors of 2 litres and 1 litre: $4 + 1 = 5$.
+2. Many splits give 8. Take the **shortest** one, with the smallest sum of squares: 4 and 4. It gives $16 + 16 = 32$, while 3 and 5 give $9 + 25 = 34$.
+
+This does not prove that the hoses are equal. It says: nothing in the data points to a difference, so do not invent one.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Inverse from one side
+
+$$\begin{aligned} \mathbf{L} &= (\mathbf{A}^\top\mathbf{A})^{-1}\mathbf{A}^\top, & \mathbf{L}\mathbf{A} &= \mathbf{I}_n \\ \mathbf{R} &= \mathbf{A}^\top(\mathbf{A}\mathbf{A}^\top)^{-1}, & \mathbf{A}\mathbf{R} &= \mathbf{I}_m \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}$ | Any table with $m$ rows and $n$ columns |
+| $\mathbf{L}$ | A left inverse. It needs $n$ independent columns, so $m \ge n$ |
+| $\mathbf{R}$ | A right inverse. It needs $m$ independent rows, so $m \le n$ |
+| $\mathbf{I}_n,\ \mathbf{I}_m$ | Identity matrices: "nothing changed" |
+
+:::
+
+::: {.formula-part}
+
+### Pseudoinverse, for every matrix
+
+$$\mathbf{A}^+ = \mathbf{V}\boldsymbol{\Sigma}^+\mathbf{U}^\top = \sum_{i=1}^{r} \frac{1}{\sigma_i}\, \mathbf{v}_i \mathbf{u}_i^\top$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{U}, \mathbf{V}, \sigma_i$ | From the SVD $\mathbf{A} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ |
+| $\boldsymbol{\Sigma}^+$ | $\boldsymbol{\Sigma}^\top$ with every $\sigma_i > 0$ replaced by $1/\sigma_i$; a 0 stays 0 |
+| $r$ | The rank: how many $\sigma_i$ are not 0 |
+
+:::
+
+::: {.formula-part}
+
+### The shortest best answer
+
+$$\mathbf{x}^+ = \mathbf{A}^+\mathbf{b}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{b}$ | What you measured |
+| best | No $\mathbf{x}$ makes $\lVert \mathbf{A}\mathbf{x} - \mathbf{b} \rVert_2$ smaller |
+| shortest | Among all best answers, $\mathbf{x}^+$ has the smallest $\lVert \mathbf{x} \rVert_2$ |
+
+:::
+
+::: {.formula-part}
+
+### There and back
+
+$$\begin{aligned} \mathbf{A}^+\mathbf{A} &= \sum_{i=1}^{r} \mathbf{v}_i \mathbf{v}_i^\top \\ \mathbf{A}\mathbf{A}^+ &= \sum_{i=1}^{r} \mathbf{u}_i \mathbf{u}_i^\top \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}^+\mathbf{A}$ | Shadow on the row space; it is $\mathbf{I}_n$ only if $r = n$ |
+| $\mathbf{A}\mathbf{A}^+$ | Shadow on the column space; it is $\mathbf{I}_m$ only if $r = m$ |
+
+:::
+
+:::
+
+**Why it works.** $\mathbf{A}$ takes the part of $\mathbf{x}$ along $\mathbf{v}_i$, stretches it by $\sigma_i$ and puts it on $\mathbf{u}_i$. To undo this, go back from $\mathbf{u}_i$ to $\mathbf{v}_i$ and divide by $\sigma_i$.
+
+- A part of $\mathbf{b}$ that is on no $\mathbf{u}_i$ with $\sigma_i > 0$ cannot be reached by any $\mathbf{x}$. It is dropped. What remains is the shadow of $\mathbf{b}$, so the error is as small as possible.
+- A part of $\mathbf{x}$ along a direction with $\sigma_i = 0$ does not change $\mathbf{A}\mathbf{x}$. It stands at a right angle to the other parts, so it would only make $\mathbf{x}$ longer. The shortest answer has 0 there.
+
+If $\mathbf{A}$ has an inverse, then $\mathbf{A}^+ = \mathbf{A}^{-1}$. With independent columns $\mathbf{A}^+ = \mathbf{L}$, and $\mathbf{L}\mathbf{b}$ solves the [normal equations](lecture16-projections-least-squares.qmd). With independent rows $\mathbf{A}^+ = \mathbf{R}$.
+
+## Worked example
+
+One row per reading, one column per hose. The numbers are the minutes:
+
+$$\mathbf{A} = \begin{bmatrix} 1 & 1 \\ 2 & 2 \end{bmatrix}, \qquad \mathbf{b} = \begin{bmatrix} 6 \\ 17 \end{bmatrix}$$
+
+The columns are equal, so $\mathbf{A}$ has no inverse.
+
+**1. The SVD.** $\mathbf{A}^\top\mathbf{A}$ has a 5 in all four places. Its trace is 10 and its determinant is 0, so its eigenvalues are 10 and 0. That gives $\sigma_1 = \sqrt{10}$ and $\sigma_2 = 0$. The eigenvector for 10, with length 1, is $\mathbf{v}_1 = \frac{1}{\sqrt{2}}(1, 1)$. Then $\mathbf{u}_1 = \mathbf{A}\mathbf{v}_1 / \sigma_1 = \frac{1}{\sqrt{5}}(1, 2)$.
+
+**2. Invert only $\sigma_1$.** The three roots multiply to $\sqrt{10}\,\sqrt{2}\,\sqrt{5} = 10$:
+
+$$\begin{aligned} \mathbf{A}^+ &= \frac{1}{\sigma_1}\mathbf{v}_1\mathbf{u}_1^\top = \frac{1}{10}\begin{bmatrix} 1 & 2 \\ 1 & 2 \end{bmatrix} \\ &= \begin{bmatrix} \mathbf{0.1} & \mathbf{0.2} \\ \mathbf{0.1} & \mathbf{0.2} \end{bmatrix} \end{aligned}$$
+
+**3. Solve.** Both hoses get $0.1 \cdot 6 + 0.2 \cdot 17 = 0.6 + 3.4 = \mathbf{4}$ litres per minute.
+
+**4. Check.** The predictions are $4 + 4 = 8$ and $8 + 8 = 16$ litres, so the errors are $6 - 8 = -2$ and $17 - 16 = 1$. The column (1, 2) stands at a right angle to them: $1 \cdot (-2) + 2 \cdot 1 = 0$.
+
+| Hose 1 | Hose 2 | Squared error | Sum of squares |
+|------:|------:|------:|------:|
+| 4 | 4 | **5** | **32** |
+| 3 | 5 | **5** | 34 |
+| 0 | 8 | **5** | 64 |
+| 4 | 5 | 10 | 41 |
+
+**5. There and back.** $\mathbf{A}^+\mathbf{A}$ has 0.5 in all four places. It sends (3, 5) to (4, 4): the sum survives, the difference is lost.
+
+## Write the code
+
+### Build it from the SVD
+
+```{.python filename="pinv.py"}
+import numpy as np
+
+def pinv(A, rcond=1e-10):
+    """Pseudoinverse: invert only singular values that are clearly above 0."""
+    U, sigma, Vt = np.linalg.svd(A, full_matrices=False)
+    keep = sigma > rcond * sigma[0]                 # compare with the biggest one
+    return Vt[keep].T / sigma[keep] @ U[:, keep].T
+
+A = np.array([[1, 1],
+              [2, 2]])
+b = np.array([6, 17])
+A_plus = pinv(A)
+x = A_plus @ b
+print(A_plus.round(3))
+print("litres per minute:", x.round(3), " predicted:", (A @ x).round(3))
+print("there and back:", (A_plus @ A @ [3, 5]).round(3))
+```
+
+```{.text filename="Output"}
+[[0.1 0.2]
+ [0.1 0.2]]
+litres per minute: [4. 4.]  predicted: [ 8. 16.]
+there and back: [4. 4.]
+```
+
+### Without a cut-off
+
+In real data a singular value is rarely exactly 0. Suppose a clock shows 2.000000001 minutes for the second hose. Now $\mathbf{A}$ has an exact inverse:
+
+```{.python filename="cut_off.py"}
+A_noisy = np.array([[1, 1],
+                    [2, 2.000000001]])
+print("sigma 2 is tiny:", f"{np.linalg.svd(A_noisy)[1][1]:.1e}")
+
+x_default = np.linalg.pinv(A_noisy) @ b             # NumPy's cut-off is 1e-15
+x_cut = np.linalg.pinv(A_noisy, rcond=1e-6) @ b
+print("default, in billions:", (x_default / 1e9).round(2))
+print("rcond=1e-6:          ", x_cut.round(3))
+```
+
+```{.text filename="Output"}
+sigma 2 is tiny: 3.2e-10
+default, in billions: [-5.  5.]
+rcond=1e-6:           [4. 4.]
+```
+
+One hose gives 5 billion litres per minute, and the other takes 5 billion away. This fits both readings, but it is nonsense: it divides by a $\sigma$ that is only noise. NumPy drops a $\sigma_i$ if it is at most `rcond` times the biggest one. The default is too small for errors in the data, and in a large table it can be too small even for rounding. If your numbers are good to 6 digits, start with a cut-off near $10^{-6}$.
+
+### More weights than examples
+
+Take 3 examples and 10 weights. Infinitely many weight vectors have error 0. Which one does gradient descent find?
+
+```{.python filename="gradient_descent.py"}
+rng = np.random.default_rng(0)
+X = rng.normal(size=(3, 10))                        # 3 examples, 10 weights
+y = np.array([1.0, 2.0, 3.0])
+
+def gradient_descent(w, rate=0.02, steps=5000):
+    """Lower half the squared error, step by step."""
+    for _ in range(steps):
+        w = w - rate * X.T @ (X @ w - y)
+    return w
+
+shortest = np.linalg.pinv(X) @ y
+print(f"pseudoinverse: length {np.linalg.norm(shortest):.3f}")
+for name, start in {"zero": np.zeros(10), "random": rng.normal(size=10)}.items():
+    w = gradient_descent(start)
+    print(f"start {name:6}: length {np.linalg.norm(w):.3f},",
+          "fits:", np.allclose(X @ w, y), " shortest:", np.allclose(w, shortest))
+```
+
+```{.text filename="Output"}
+pseudoinverse: length 2.343
+start zero  : length 2.343, fits: True  shortest: True
+start random: length 2.803, fits: True  shortest: False
+```
+
+From zero, gradient descent ends at the shortest answer. The gradient $\mathbf{X}^\top(\mathbf{X}\mathbf{w} - \mathbf{y})$ is always a mix of the rows of $\mathbf{X}$. So $\mathbf{w}$ never leaves the row space, and the only best answer in there is the shortest one. A random start brings a part from outside, and no step ever removes it. This holds for linear models with a squared error and a small enough step.
+
+## Common mistakes
+
+- **Inverting a tiny singular value.** $1/\sigma$ becomes huge and multiplies the noise. Look at the singular values first. See [Condition number](../mit18065/lecture10-condition-number.qmd).
+- **Using $(\mathbf{A}^\top\mathbf{A})^{-1}\mathbf{A}^\top$ for every table.** With dependent columns this inverse does not exist. The SVD form always works.
+- **Reading the shortest answer as the truth.** The hoses may give 3 and 5. Only a new kind of measurement can tell, for example with one hose alone.
+- **Building $\mathbf{A}^+$ to solve one system.** `np.linalg.lstsq(A, b)` gives the same $\mathbf{x}^+$ directly. Its cut-off grows with the size of the table.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Calculate 2x2 Matrix Inverse](https://www.deep-ml.com/problems/8)
+- [Inverse and Rank](https://www.deep-ml.com/math-problems/12)
+- [Pseudoinverse and Minimum-Norm Least Squares](https://www.deep-ml.com/math-problems/48)
+
+## Sources
+
+- [Lecture 33: Left and Right Inverses; Pseudoinverse](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-33-left-and-right-inverses-pseudoinverse/), Gilbert Strang, MIT 18.06
+- [Deep Learning, chapter 2](https://www.deeplearningbook.org/contents/linear_algebra.html), Goodfellow, Bengio and Courville, section 2.9
+- [What Is the Pseudoinverse of a Matrix?](https://nhigham.com/2023/07/25/what-is-the-pseudoinverse-of-a-matrix/), Nicholas Higham

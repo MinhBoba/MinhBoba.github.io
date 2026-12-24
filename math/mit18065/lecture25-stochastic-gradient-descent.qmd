@@ -1,0 +1,245 @@
+---
+title: "Stochastic Gradient Descent: A Few Examples at a Time"
+subtitle: "Matrix Methods · Lecture 25"
+lecture: 25
+route: 282
+date: "2026-12-24"
+description: "Why a rough guess of the slope from a few examples can beat the exact slope from all of them, and how to calm the noise."
+categories: ["Matrix Methods", Optimization, Sampling]
+---
+
+{{< video https://www.youtube.com/watch?v=k3AiUhwHQ28 title="Lecture 25: Stochastic Gradient Descent (MIT 18.065)" >}}
+
+**After this page you can** say how noisy a small batch is, compare training methods by the work they do, and make the weights settle at the end of training.
+
+**Read first:** [Linear regression and gradient descent](../../ml/cs229/lecture02-linear-regression.qmd) and [Mean and variance](../mit6041/lecture05-random-variables.qmd).
+
+## The idea
+
+You cook soup for 1,000 guests at a street festival. Every guest wants a different amount of salt, and you look for the amount that fits them best on average. You start with no salt.
+
+**The careful way.** Ask all 1,000 guests, take the average wish, and move half of the way toward it. That is one step for 1,000 questions.
+
+**The quick way.** Ask one guest, and move half of the way toward that wish. Then ask the next one. Now 1,000 questions give 1,000 steps.
+
+Each quick step is a little wrong, because one guest is not all guests. But you choose the guests at random, so the steps are right **on average**.
+
+- **At the start** there is no salt, and everybody says "more". One guest is enough to know the direction.
+- **Near the end** some say "more" and others say "less". Now the amount jumps around with the last guest you asked.
+
+You can calm the jumps: ask a few guests per step, make the steps smaller over time, or take the average of your last amounts.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The full slope is an average
+
+$$\nabla J(\mathbf{w}) = \frac{1}{n} \sum_{i=1}^{n} \nabla \ell_i(\mathbf{w})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\ell_i(\mathbf{w})$ | Loss of example $i$ (one guest) |
+| $\nabla \ell_i(\mathbf{w})$ | The slope that this example alone would give |
+| $J(\mathbf{w})$ | The average loss over all $n$ examples |
+
+:::
+
+::: {.formula-part}
+
+### One step from a batch
+
+$$\begin{aligned} \mathbf{g}_t &= \frac{1}{B} \sum_{i \in \text{batch } t} \nabla \ell_i(\mathbf{w}_t) \\ \mathbf{w}_{t+1} &= \mathbf{w}_t - \alpha_t\, \mathbf{g}_t \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $B$ | Batch size: number of random examples in one step |
+| $\mathbf{g}_t$ | A guess of the full slope |
+| $\alpha_t$ | Step size (learning rate) in step $t$ |
+
+:::
+
+::: {.formula-part}
+
+### Right on average, with noise
+
+$$\begin{aligned} \mathbb{E}[\mathbf{g}] &= \nabla J(\mathbf{w}) \\ \mathbb{E}\lVert \mathbf{g} - \nabla J(\mathbf{w}) \rVert_2^2 &= \frac{\sigma^2}{B} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbb{E}$ | Average over all batches that you could draw at the same $\mathbf{w}$ |
+| first line | The guess is **unbiased**: right on average |
+| $\sigma^2$ | Variance of a single example: average squared distance of its slope from the full slope |
+| $\frac{\sigma^2}{B}$ | Variance of the batch slope, if the examples are drawn with replacement (one can come twice) |
+
+:::
+
+::: {.formula-part}
+
+### Steps that let the weights settle
+
+$$\sum_{t=1}^{\infty} \alpha_t = \infty, \qquad \sum_{t=1}^{\infty} \alpha_t^2 < \infty$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| left sum | All steps together can go any distance, so a bad start is not a problem |
+| right sum | The steps shrink fast enough to make the total noise finite |
+| example | $\alpha_t = \frac{1}{t}$ does both; a fixed step fails on the right |
+
+:::
+
+:::
+
+Why $\frac{1}{B}$? The examples of a batch are drawn independently, so their variances add up to $B\sigma^2$, and dividing the sum by $B$ divides its variance by $B^2$. The typical error is the square root, so **half the error costs four times the examples**. In practice a batch never holds the same example twice. This makes the variance smaller by the factor $\frac{n - B}{n - 1}$, so it is 0 when the batch is the whole data set.
+
+The two rules for the steps are enough for smooth, strongly convex losses with limited noise. For a neural network they are only a guide.
+
+## Worked example
+
+Four guests want 12, 4, 9 and 7 grams of salt per litre (invented numbers). The best amount for the squared miss is their average, **8**. The loss of guest $i$ is $\ell_i(w) = \frac{1}{2}(w - x_i)^2$, so the slope is $w - x_i$. Start at $w = 0$ with $\alpha = 0.5$.
+
+**Unbiased.** The single slopes are $-12, -4, -9, -7$. Their average is $\mathbf{-8}$, which is the full slope.
+
+**Four questions, two ways.**
+
+- All guests at once: $0 - 0.5 \cdot (-8) = \mathbf{4}$. One step.
+- One after the other: $0 \to 6 \to 5 \to 7 \to \mathbf{7}$. The second step goes half of the way from 6 to 4.
+
+For the same work, the single steps come closer to 8, in whatever order you ask.
+
+**Noise.** The single slopes are $-4, +4, -1, +1$ away from $-8$, so $\sigma^2 = \frac{16 + 16 + 1 + 1}{4} = \mathbf{8.5}$. A batch of 2, drawn with replacement, has the variance $\frac{8.5}{2} = \mathbf{4.25}$.
+
+**It does not settle.** A second round from 7 gives $7 \to 9.5 \to 6.75 \to 7.88 \to 7.44$, still jumping around 8.
+
+**Shrinking steps.** With $\alpha_t = \frac{1}{t}$, the steps are $1, \frac{1}{2}, \frac{1}{3}, \frac{1}{4}$, and the amounts are $12 \to 8 \to 8.33 \to \mathbf{8}$. Each one is the average of all answers so far.
+
+## Write the code
+
+### The soup
+
+```{.python filename="soup.py"}
+import numpy as np
+from itertools import combinations, product
+
+wishes = np.array([12.0, 4.0, 9.0, 7.0])
+
+def ask_one_by_one(w, wishes, step):
+    """One step per guest. step(t) is the step size, t = 1, 2, 3, ..."""
+    path = []
+    for t, wish in enumerate(wishes, start=1):
+        w = w - step(t) * (w - wish)              # slope of this guest only
+        path.append(round(float(w), 2))
+    return path
+
+print("all at once:    ", 0 - 0.5 * np.mean(0 - wishes))
+print("fixed step 0.5: ", ask_one_by_one(0.0, np.tile(wishes, 2), lambda t: 0.5))
+print("shrinking 1 / t:", ask_one_by_one(0.0, np.tile(wishes, 2), lambda t: 1 / t))
+```
+
+```{.text filename="Output"}
+all at once:     4.0
+fixed step 0.5:  [6.0, 5.0, 7.0, 7.0, 9.5, 6.75, 7.88, 7.44]
+shrinking 1 / t: [12.0, 8.0, 8.33, 8.0, 8.8, 8.0, 8.14, 8.0]
+```
+
+### How noisy is a batch?
+
+With four guests, you can go through **every** possible batch:
+
+```{.python filename="batch_noise.py"}
+slopes = 0 - wishes                               # at w = 0; the average is -8
+print("B  average  with replacement  without")
+for B in (1, 2, 3, 4):
+    repeats = np.mean(list(product(slopes, repeat=B)), axis=1)      # guests can repeat
+    distinct = np.mean(list(combinations(slopes, B)), axis=1)       # no guest twice
+    print(f"{B} {repeats.mean():8.2f} {repeats.var():17.2f} {distinct.var():8.2f}")
+```
+
+```{.text filename="Output"}
+B  average  with replacement  without
+1    -8.00              8.50     8.50
+2    -8.00              4.25     2.83
+3    -8.00              2.83     0.94
+4    -8.00              2.12     0.00
+```
+
+The average is always $-8$: no batch size is biased. The third column is $8.5 / B$.
+
+### Compare the work, not the steps
+
+One **epoch** is one pass through all examples. Here that is 1 step with the full slope, 63 with batches of 32, or 2,000 with single examples. The number of slopes to compute is the same, so compare per epoch. For this regression, the full slope uses the [safe step $1/L$](lecture22-gradient-descent-speed.qmd), which is about 1:
+
+```{.python filename="same_work.py"}
+rng = np.random.default_rng(0)
+n = 2000
+X = rng.normal(size=(n, 5)) * np.array([1.0, 0.7, 0.5, 0.3, 0.2])    # steep and flat
+y = X @ np.array([2.0, -1.0, 1.5, 3.0, -2.0]) + rng.normal(size=n)
+
+def loss(w):
+    return 0.5 * np.mean((X @ w - y) ** 2)
+
+lowest = loss(np.linalg.lstsq(X, y, rcond=None)[0])
+
+def train(batch, step, epochs=10):
+    """Returns the weights after every step, one row per step."""
+    rng = np.random.default_rng(1)
+    w, path = np.zeros(5), []
+    for _ in range(epochs):
+        order = rng.permutation(n)                # shuffle again in every epoch
+        for i in range(0, n, batch):
+            rows = order[i:i + batch]
+            Xb, yb = X[rows], y[rows]
+            w = w - step(len(path)) * (Xb @ w - yb) @ Xb / len(rows)
+            path.append(w)
+    return np.array(path)
+
+def report(name, path):
+    ends = [path[len(path) * epoch // 10 - 1] for epoch in (1, 3, 10)]
+    print(f"{name:20s}", *[f"{loss(w) - lowest:8.5f}" for w in ends])
+
+one = train(1, lambda t: 0.02)
+print("loss above the lowest after epoch 1        3       10")
+report("all, step 1", train(n, lambda t: 1.0))
+report("batch 32, step 0.1", train(32, lambda t: 0.1))
+report("one, step 0.02", one)
+report("one, shrinking step", train(1, lambda t: 0.02 / (1 + t / n)))
+average = one[n:].mean(axis=0)                    # skip epoch 1: still far away
+print(f"one, average of the weights from epochs 2 to 10: {loss(average) - lowest:.5f}")
+```
+
+```{.text filename="Output"}
+loss above the lowest after epoch 1        3       10
+all, step 1           0.60467  0.34883  0.09849
+batch 32, step 0.1    0.19825  0.03038  0.00072
+one, step 0.02        0.00973  0.01398  0.00269
+one, shrinking step   0.01316  0.00098  0.00012
+one, average of the weights from epochs 2 to 10: 0.00002
+```
+
+- **All examples:** a smooth path, but few steps. After 10 epochs it is ten times as far above the lowest loss as single examples are after one.
+- **One example, fixed step:** far ahead after one epoch, but then the loss goes up and down.
+- **Shrinking steps or averaged weights:** the same quick start, and the jumps almost disappear.
+- **Batches of 32:** a slower start, but smaller jumps. This is the usual choice, because one matrix product with 32 examples takes far less time than 32 separate steps.
+
+## Common mistakes
+
+- **Keeping a large step until the end.** The loss stops falling, but the weights still jump. Lower the step size before you decide that training is done.
+- **Making the batch larger and expecting the same progress.** Four times the batch only halves the error of the slope, and leaves only a quarter of the steps per epoch.
+- **Reading sorted data in order.** Then the batches are not random, and the last examples of each epoch win. Shuffle before every epoch, with the same order for $\mathbf{X}$ and $\mathbf{y}$.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Why Minibatches: Gradient Variance vs Batch Size](https://www.deep-ml.com/math-problems/130)
+- [One SGD Update Step](https://www.deep-ml.com/problems/1234)
+- [Stochastic Gradient Descent Step for Linear Regression](https://www.deep-ml.com/problems/802)
+- [Mini-Batch Gradient Descent Step for Linear Regression](https://www.deep-ml.com/problems/803)
+
+## Sources
+
+- [Lecture 25: Stochastic Gradient Descent](https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/resources/lecture-25-stochastic-gradient-descent/), MIT 18.065, a guest lecture by Suvrit Sra
+- [Deep Learning, chapter 8](https://www.deeplearningbook.org/contents/optimization.html), Goodfellow, Bengio and Courville, sections 8.1.3 (batches) and 8.3.1 (the step size)
+- [Optimization Methods for Large-Scale Machine Learning](https://arxiv.org/abs/1606.04838), Bottou, Curtis and Nocedal

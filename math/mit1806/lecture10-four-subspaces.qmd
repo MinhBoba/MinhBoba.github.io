@@ -1,0 +1,250 @@
+---
+title: "The Four Subspaces of a Matrix"
+subtitle: "Linear Algebra · Lecture 10"
+lecture: 10
+route: 16
+date: "2026-12-24"
+description: "See what a matrix can reach, what it ignores, and when a system has an answer."
+categories: ["Linear Algebra", Subspaces, Rank]
+---
+
+{{< video https://www.youtube.com/watch?v=nHlE7EgJFds title="Lecture 10: The Four Fundamental Subspaces (MIT 18.06)" >}}
+
+**After this page you can** find the four subspaces of a small matrix by hand, say whether $\mathbf{A}\mathbf{x} = \mathbf{b}$ has an answer, and write down all the answers.
+
+**Read first:** [Independence, basis and rank](lecture09-independence-rank.qmd) and [Dot products and matrix multiplication](lecture03-matrix-multiplication.qmd).
+
+## The idea
+
+A market sells fruit in four kinds of bags:
+
+| In one bag | Apple bag | Pear bag | Mixed bag | Family bag |
+|:------|------:|------:|------:|------:|
+| Apples | 1 | 0 | 1 | 2 |
+| Pears | 0 | 1 | 1 | 1 |
+| Pieces of fruit | 1 | 1 | 2 | 3 |
+
+You choose how many bags of each kind, and the table tells you what is in your basket. (Half bags are allowed, and you may give bags back.) Now ask four questions.
+
+- **What can be in the basket?** 3 apples, 2 pears and 5 pieces is possible. With 6 pieces it is not.
+- **Which changes make no difference?** Give back an apple bag and a pear bag, and take a mixed bag. The basket is the same.
+- **Which part of your choice counts?** What is left when you remove such useless changes.
+- **Which check does every basket pass?** Apples plus pears minus pieces is 0.
+
+Each answer is a whole set of vectors. Do two useless changes: useless again. Do one of them three times: still useless. A set that you cannot leave by adding or by scaling is called a **subspace**. It always contains the zero vector, because you may scale by 0. Every matrix has four: two for the choices and two for the baskets.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Column space: what you can reach
+
+$$\mathbf{A}\mathbf{x} = \sum_{j=1}^{n} x_j\, \mathbf{a}_j$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}$ | A matrix with $m$ rows and $n$ columns |
+| $\mathbf{a}_j$ | Column $j$ (what is in one bag of kind $j$) |
+| $x_j$ | How many of column $j$ you take |
+| column space | All vectors $\mathbf{A}\mathbf{x}$. $\mathbf{A}\mathbf{x} = \mathbf{b}$ has an answer exactly when $\mathbf{b}$ is one of them |
+
+:::
+
+::: {.formula-part}
+
+### Nullspace: what makes no difference
+
+$$\sum_{j=1}^{n} A_{ij}\, x_j = 0 \quad \text{for every row } i$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| nullspace | All $\mathbf{x}$ with $\mathbf{A}\mathbf{x} = \mathbf{0}$ |
+| row space | Everything you can build from the rows of $\mathbf{A}$ |
+| left nullspace | All $\mathbf{y}$ with $\mathbf{A}^\top\mathbf{y} = \mathbf{0}$ |
+
+:::
+
+::: {.formula-part}
+
+### How big they are
+
+$$\begin{aligned} \underbrace{r}_{\text{row space}} + \underbrace{(n - r)}_{\text{nullspace}} &= n \\ \underbrace{r}_{\text{column space}} + \underbrace{(m - r)}_{\text{left nullspace}} &= m \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $r$ | The rank: the number of pivots |
+| dimension | How many vectors a basis of the subspace has |
+| $n - r$ | Columns without a pivot: unknowns that you may choose freely |
+
+:::
+
+::: {.formula-part}
+
+### All the answers
+
+$$\mathbf{x} = \mathbf{x}_0 + \sum_{k=1}^{n-r} c_k\, \mathbf{n}_k$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}_0$ | One answer of $\mathbf{A}\mathbf{x} = \mathbf{b}$, any one, if there is one |
+| $\mathbf{n}_k$ | The vectors of a basis of the nullspace |
+| $c_k$ | Any numbers you like |
+
+:::
+
+:::
+
+$\mathbf{A}\mathbf{x} = \mathbf{0}$ says that each row has dot product 0 with $\mathbf{x}$. Then everything built from the rows does too. So **the row space and the nullspace stand at a right angle**. For $\mathbf{A}^\top$, the same sentence is about the column space and the left nullspace.
+
+Their dimensions add up to all of $n$ (or $m$), so each pair fills its whole space. Every choice $\mathbf{x}$ is a row space part plus a nullspace part, and only the first part counts. And $\mathbf{b}$ can be reached exactly when it has dot product 0 with the whole left nullspace.
+
+Each pivot gives one basis vector of the row space and one of the column space, so both have dimension $r$.
+
+Why does the last formula give all answers? A nullspace vector adds $\mathbf{0}$ to the result. And two answers always differ by a nullspace vector, because $\mathbf{A}(\mathbf{x} - \mathbf{x}_0) = \mathbf{b} - \mathbf{b} = \mathbf{0}$.
+
+## Worked example
+
+**Find the rank.** Row 3 is row 1 plus row 2, so elimination turns it into zeros:
+
+$$\begin{bmatrix} 1 & 0 & 1 & 2 \\ 0 & 1 & 1 & 1 \\ 1 & 1 & 2 & 3 \end{bmatrix}
+\;\to\;
+\begin{bmatrix} 1 & 0 & 1 & 2 \\ 0 & 1 & 1 & 1 \\ 0 & 0 & 0 & 0 \end{bmatrix}$$
+
+The pivots are in columns 1 and 2. So $m = 3$, $n = 4$ and $r = \mathbf{2}$.
+
+**Find the nullspace.** The two rows say $x_1 = -x_3 - 2x_4$ and $x_2 = -x_3 - x_4$. Choose the free unknowns $x_3$ and $x_4$:
+
+- $x_3 = 1$, $x_4 = 0$ gives $(\mathbf{-1, -1, 1, 0})$, as in the story
+- $x_3 = 0$, $x_4 = 1$ gives $(\mathbf{-2, -1, 0, 1})$
+
+**Find the left nullspace.** Row 1 plus row 2 minus row 3 is zero, so $\mathbf{y} = (\mathbf{1, 1, -1})$.
+
+All four together ($\mathbb{R}^4$ means: all vectors with 4 numbers):
+
+| Subspace | Lives in | Dimension | A basis |
+|:------|:------|------:|:---------------|
+| Row space | $\mathbb{R}^4$ | 2 | $(1, 0, 1, 2)$, $(0, 1, 1, 1)$ |
+| Nullspace | $\mathbb{R}^4$ | 2 | $(-1, -1, 1, 0)$, $(-2, -1, 0, 1)$ |
+| Column space | $\mathbb{R}^3$ | 2 | $(1, 0, 1)$, $(0, 1, 1)$ |
+| Left nullspace | $\mathbb{R}^3$ | 1 | $(1, 1, -1)$ |
+
+**Check a right angle.** $(1, 0, 1, 2) \cdot (-2, -1, 0, 1) = -2 + 0 + 0 + 2 = 0$. Yes.
+
+**Is there an answer?** Take the dot product of the basket with $(1, 1, -1)$.
+
+- $(3, 2, 5)$: $3 + 2 - 5 = \mathbf{0}$, so yes. Three apple bags and two pear bags do it: $\mathbf{x}_0 = (3, 2, 0, 0)$.
+- $(3, 2, 6)$: $3 + 2 - 6 = \mathbf{-1}$, so no.
+
+**All answers for (3, 2, 5).** Add nullspace vectors to $\mathbf{x}_0$. The first gives $(2, 1, 1, 0)$, the second $(1, 1, 0, 1)$. Both hold 3 apples and 2 pears.
+
+## Write the code
+
+### All four from one SVD
+
+The [SVD](lecture29-svd.qmd) finds directions with $\mathbf{A}\mathbf{v}_i = \sigma_i \mathbf{u}_i$. Where $\sigma_i > 0$, $\mathbf{v}_i$ belongs to the row space and $\mathbf{u}_i$ to the column space. The other $\mathbf{v}_i$ are a basis of the nullspace, and the other $\mathbf{u}_i$ of the left nullspace.
+
+```{.python filename="four_subspaces.py"}
+import numpy as np
+
+def four_subspaces(A, tol=1e-10):
+    """A basis of each subspace, in the columns of a matrix."""
+    U, sigma, Vt = np.linalg.svd(A)              # full sizes: (m, m), (n, n)
+    r = int(np.sum(sigma > tol * sigma[0]))      # rank: sizes that are not 0
+    return {"row space": Vt[:r].T, "nullspace": Vt[r:].T,
+            "column space": U[:, :r], "left nullspace": U[:, r:]}
+
+A = np.array([[1, 0, 1, 2],                      # apples
+              [0, 1, 1, 1],                      # pears
+              [1, 1, 2, 3]])                     # pieces
+spaces = four_subspaces(A)
+for name, B in spaces.items():
+    print(f"{name:14} dimension {B.shape[1]}, {B.shape[0]} numbers each")
+
+check = spaces["left nullspace"][:, 0]
+print("left nullspace:", (check / check[0]).round(3))     # first number to 1
+print("A times nullspace is 0:", np.allclose(A @ spaces["nullspace"], 0))
+```
+
+```{.text filename="Output"}
+row space      dimension 2, 4 numbers each
+nullspace      dimension 2, 4 numbers each
+column space   dimension 2, 3 numbers each
+left nullspace dimension 1, 3 numbers each
+left nullspace: [ 1.  1. -1.]
+A times nullspace is 0: True
+```
+
+The dimensions and the check $(1, 1, -1)$ are the same as by hand. The other basis vectors differ, because a subspace has many bases.
+
+### Is there an answer, and how many?
+
+```{.python filename="answers.py"}
+def one_answer(A, b):
+    """Return one x with A x = b, or None if b cannot be reached."""
+    left = four_subspaces(A)["left nullspace"]
+    if np.linalg.norm(left.T @ b) > 1e-10 * np.linalg.norm(b):
+        return None                              # b fails a check
+    return np.linalg.lstsq(A, b, rcond=None)[0]
+
+print("6 pieces:", one_answer(A, np.array([3, 2, 6])))
+b = np.array([3, 2, 5])
+x0 = one_answer(A, b)
+print("5 pieces:", x0.round(3))
+
+rng = np.random.default_rng(0)
+c = rng.normal(size=(2, 1000))                   # 1000 random mixes
+many = x0[:, None] + spaces["nullspace"] @ c     # one answer per column
+print("all reach b:", np.allclose(A @ many, b[:, None]))
+```
+
+```{.text filename="Output"}
+6 pieces: None
+5 pieces: [0.333 0.333 0.667 1.   ]
+all reach b: True
+```
+
+NumPy found another answer than $(3, 2, 0, 0)$. It has no nullspace part, so it is the shortest answer of all: see [The pseudoinverse](lecture33-pseudoinverse.qmd).
+
+### Why this matters in machine learning
+
+Now each bag is one row of data, and you learn its price from apples, pears and pieces. The third feature repeats the other two, so the nullspace holds $(1, 1, -1)$. Subtract it from the weights, and no prediction changes:
+
+```{.python filename="same_predictions.py"}
+X = A.T                                          # 4 bags, 3 features
+w1 = np.array([2, 1, 0])                         # 2 per apple, 1 per pear
+w2 = w1 - np.array([1, 1, -1])                   # 1 per piece, 1 more per apple
+print("w2:", w2)
+print("prices:", X @ w1, X @ w2)
+
+strange = np.array([1, 1, 3])                    # a banana fell into this bag
+print("strange bag:", strange @ w1, strange @ w2)
+```
+
+```{.text filename="Output"}
+w2: [1 0 1]
+prices: [2 1 3 5] [2 1 3 5]
+strange bag: 3 4
+```
+
+Both sets of weights are perfect on this data. They disagree only on bags where pieces are not apples plus pears. So do not read much into single weights when features repeat each other.
+
+## Common mistakes
+
+- **Mixing up where the subspaces live.** The row space and the nullspace hold choices ($n$ numbers), the other two hold results ($m$ numbers).
+- **Taking the column space from the reduced matrix.** Row steps change the column space (but not the row space). Use the pivot columns of the **original** matrix.
+- **Calling the answers of $\mathbf{A}\mathbf{x} = \mathbf{b}$ a subspace.** This is true only for $\mathbf{b} = \mathbf{0}$. Otherwise the zero vector is missing.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Inverse and Rank](https://www.deep-ml.com/math-problems/12): by hand
+- [Matrix Rank](https://www.deep-ml.com/problems/329)
+- [Pseudoinverse and Minimum-Norm Least Squares](https://www.deep-ml.com/math-problems/48)
+
+## Sources
+
+- [Lecture 10: The Four Fundamental Subspaces](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-10-the-four-fundamental-subspaces/), Gilbert Strang, MIT 18.06
+- [Understanding Linear Algebra, section 3.5](https://understandinglinearalgebra.org/sec-subspaces.html) and [section 6.2](https://understandinglinearalgebra.org/sec-transpose.html), David Austin (free book)

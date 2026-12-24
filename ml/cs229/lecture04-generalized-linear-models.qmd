@@ -1,0 +1,258 @@
+---
+title: "Generalised Linear Models: One Recipe for Many Answers"
+subtitle: "Classical ML · Lecture 4"
+lecture: 4
+route: 102
+date: "2026-12-24"
+description: "See linear, logistic and Poisson regression as one model, and fit all three with one function."
+categories: ["Classical ML", Regression, Likelihood]
+---
+
+{{< video https://www.youtube.com/watch?v=SqN-qlQOM5A title="Simplistics: Understanding Generalized Linear Models (Logistic, Poisson, etc.)" >}}
+
+Full lecture: [CS229 Lecture 4 on YouTube](https://www.youtube.com/watch?v=iZTeva0WSTQ) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the main idea.
+
+**After this page you can** choose a model for numbers, yes or no answers and counts, explain a weight of a Poisson regression, and fit all three with one NumPy function.
+
+**Read first:** [Logistic regression](lecture03-logistic-regression.qmd), [Maximum likelihood](../../math/mit6041/lecture23-maximum-likelihood.qmd) and [the Poisson distribution](../../math/mit6041/lecture13-binomial-poisson.qmd).
+
+## The idea
+
+In the evening you count the snails in your garden. You also know how many hours it rained that day (invented numbers):
+
+| Hours of rain | 0 | 1 | 2 | 3 | 4 |
+|:------|:---:|:---:|:---:|:---:|:---:|
+| Snails | 0 | 4 | 3 | 8 | 16 |
+
+The best straight line adds 3.6 snails per hour. But a dry day gets **−1** snails, which is impossible. The numbers grow by about the same **factor** each hour, not by the same **amount**: roughly 1, 2, 4, 8, 16. Each hour of rain doubles the snails.
+
+There is a second problem. A dry day may give 0, 1 or 2 snails, but after four hours of rain, 12 and 20 are both normal. Large counts jump around more. Least squares treats a miss of 3 snails as equally bad everywhere.
+
+A **generalised linear model** (GLM) has three parts, and you choose each one:
+
+1. **The score:** a weighted sum of the inputs.
+2. **The link:** how the score and the average belong together. For snails, adding to the score multiplies the average.
+3. **The distribution:** how real answers spread around that average.
+
+Other choices give linear regression and logistic regression.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Score and link
+
+$$\eta = \sum_{j=0}^{d} w_j x_j, \qquad g(\mu) = \eta$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_j$ | Feature $j$; $x_0 = 1$, so $w_0$ is the intercept |
+| $\eta$ | The score (say "eta"): any number |
+| $\mu$ | The average answer for these inputs |
+| $g$ | The link. For counts it is $\log \mu = \eta$, so $\mu = e^{\eta}$ |
+
+:::
+
+::: {.formula-part}
+
+### Exponential family
+
+$$p(y;\ \eta) = b(y)\, \exp\left( \eta\, y - a(\eta) \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(y;\ \eta)$ | Chance (or density) of the answer $y$; the score $\eta$ is its setting |
+| $b(y)$ | A part that does not depend on the score |
+| $a(\eta)$ | Makes all the chances add up to 1 |
+
+:::
+
+::: {.formula-part}
+
+### Mean and spread come from a
+
+$$\mu = a'(\eta), \qquad \text{Var}(y) = a''(\eta)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a'(\eta)$ | First derivative: the average answer |
+| $a''(\eta)$ | Second derivative: the variance |
+
+:::
+
+::: {.formula-part}
+
+### Gradient of the loss
+
+$$\frac{\partial J}{\partial w_j} = \sum_{i=1}^{n} \left( \mu^{(i)} - y^{(i)} \right) x_j^{(i)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $J$ | Minus the log-likelihood of $n$ independent answers |
+| $\mu^{(i)} - y^{(i)}$ | Error: prediction minus real answer |
+| $x_j^{(i)}$ | Feature $j$ of example $i$ |
+
+:::
+
+:::
+
+Three members of the family. For the normal curve, any other fixed $\sigma$ gives the same best weights, with variance $\sigma^2$.
+
+| Answer | Distribution | $a(\eta)$ | Mean $a'(\eta)$ | Variance $a''(\eta)$ |
+|:----------|:----------|:---------|:---------|:---------|
+| any number | normal, $\sigma = 1$ | $\eta^2 / 2$ | $\eta$ | $1$ |
+| yes or no | Bernoulli | $\log(1 + e^{\eta})$ | $\frac{1}{1 + e^{-\eta}}$ | $\mu (1 - \mu)$ |
+| a count | Poisson | $e^{\eta}$ | $e^{\eta}$ | $e^{\eta}$ |
+
+**Why the log for counts?** The Poisson chance is $\mu^y e^{-\mu} / y!$. Write $\mu^y$ as $e^{y \log \mu}$, and you see $\eta = \log \mu$, $a(\eta) = e^{\eta}$ and $b(y) = 1/y!$.
+
+**Why is $a'$ the mean?** The chances add up to 1 for every $\eta$, so the derivative of their sum is 0. The derivative of one chance is $(y - a'(\eta))\, p(y;\ \eta)$. If these add up to 0, the average of $y$ is $a'(\eta)$. A second derivative gives the variance in the same way.
+
+**Why is the gradient the same for all three?** Minus the log of the chance is $a(\eta) - \eta y$ plus a constant, and its derivative with respect to $w_j$ is $(a'(\eta) - y)\, x_j$. This needs a link that turns $\mu$ into the $\eta$ of the exponential family, such as the log for counts. It is called the **canonical** link; any other link adds an extra factor. With it, the curvature of the loss is built from variances, which are never negative, so a point with gradient 0 is the best one.
+
+## Worked example
+
+**The line.** The average rain is 2 hours and the average count is $31 / 5 = 6.2$.
+
+- rain minus 2, times snails: $0 - 4 + 0 + 8 + 32 = 36$; rain minus 2, squared: $4 + 1 + 0 + 1 + 4 = 10$
+- slope: $36 / 10 = \mathbf{3.6}$, intercept: $6.2 - 3.6 \cdot 2 = \mathbf{-1}$
+
+**The Poisson model.** Try $w_0 = 0$ and $w_1 = \log 2 = 0.693$, so $\mu = e^{0.693 x} = 2^x$:
+
+| Rain $x$ | Snails $y$ | $\mu = 2^x$ | $\mu - y$ | $(\mu - y)\, x$ |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 1 | 1 | 0 |
+| 1 | 4 | 2 | −2 | −2 |
+| 2 | 3 | 4 | 1 | 2 |
+| 3 | 8 | 8 | 0 | 0 |
+| 4 | 16 | 16 | 0 | 0 |
+| total | | | **0** | **0** |
+
+The last two totals are the gradients for $w_0$ and $w_1$. Both are 0, so these are the best weights.
+
+**What does a weight mean?** One more hour adds $w_1$ to the score, so it **multiplies** the average by $e^{w_1} = e^{0.693} = \mathbf{2}$. After 5 hours, the model expects $2^5 = \mathbf{32}$ snails.
+
+## Write the code
+
+### One function for the whole family
+
+[Newton's method](../../math/calculus/lecture12-newtons-method.qmd) divides the gradient by the curvature; with several weights, this is a small linear system. With the canonical link, the curvature is $\mathbf{X}^\top \mathbf{V} \mathbf{X}$, where $\mathbf{V}$ holds the variances on its diagonal. So the function needs the mean and the variance.
+
+```{.python filename="glm.py"}
+import numpy as np
+
+def fit_glm(X, y, mean, variance, start):
+    """Newton's method. X: (n, d), first column ones. Returns weights, steps."""
+    w = np.array(start, dtype=float)
+    for step in range(1, 101):
+        score = X @ w
+        gradient = X.T @ (mean(score) - y)
+        curvature = X.T @ (variance(score)[:, None] * X)
+        move = np.linalg.solve(curvature, gradient)
+        w = w - move
+        if np.abs(move).max() < 1e-8:
+            return w, step
+    raise RuntimeError("no answer after 100 steps")
+
+def with_ones(x):
+    return np.column_stack([np.ones(len(x)), x])
+
+rain = np.array([0.0, 1, 2, 3, 4])
+snails = np.array([0.0, 4, 3, 8, 16])
+X = with_ones(rain)
+
+line, _ = fit_glm(X, snails, lambda s: s, np.ones_like, start=[0, 0])
+w, steps = fit_glm(X, snails, np.exp, np.exp, start=[np.log(snails.mean()), 0])
+print("line:   ", line.round(3), "->", (X @ line).round(1))
+# + 0.0 prints 0. and not -0.
+print("Poisson:", w.round(3) + 0.0, "->", np.exp(X @ w).round(1), steps, "steps")
+print("one more hour multiplies by", round(float(np.exp(w[1])), 3))
+```
+
+```{.text filename="Output"}
+line:    [-1.   3.6] -> [-1.   2.6  6.2  9.8 13.4]
+Poisson: [0.    0.693] -> [ 1.  2.  4.  8. 16.] 6 steps
+one more hour multiplies by 2.0
+```
+
+The start matters. We begin with a flat model whose average is right, $w_0 = \log 6.2$. From $(0, 0)$, the first step jumps to about 240,000 snails for four hours of rain, and you need 16 steps.
+
+### Yes or no answers
+
+On the six students from the [logistic regression page](lecture03-logistic-regression.qmd), 20,000 steps of gradient descent found the weight 1.214 and the intercept −4.249.
+
+```{.python filename="yes_or_no.py"}
+def sigmoid(s):
+    return 1 / (1 + np.exp(-s))
+
+hours = np.array([1.0, 2, 3, 4, 5, 6])
+passed = np.array([0.0, 0, 1, 0, 1, 1])
+w, steps = fit_glm(with_ones(hours), passed, sigmoid,
+                   lambda s: sigmoid(s) * (1 - sigmoid(s)), start=[0, 0])
+print(w.round(3), steps, "steps")
+```
+
+```{.text filename="Output"}
+[-4.249  1.214] 6 steps
+```
+
+The same function finds the same answer in 6 steps.
+
+### Is it enough to take the log of the counts?
+
+A popular shortcut fits a straight line to $\log(y + 1)$. We invent 2,000 evenings where the true average is $2^x$.
+
+```{.python filename="log_shortcut.py"}
+rng = np.random.default_rng(0)
+rain = rng.integers(0, 5, 2000)
+snails = rng.poisson(2.0 ** rain)
+X = with_ones(rain)
+
+print("rain  average  variance")
+for r in range(5):
+    group = snails[rain == r]
+    print(f"{r:4d} {group.mean():8.1f} {group.var():9.1f}")
+
+w, _ = fit_glm(X, snails, np.exp, np.exp, start=[np.log(snails.mean()), 0])
+shortcut = np.linalg.lstsq(X, np.log(snails + 1), rcond=None)[0]
+print("Poisson: ", np.exp(w).round(2))
+print("shortcut:", np.exp(shortcut).round(2))
+```
+
+```{.text filename="Output"}
+rain  average  variance
+   0      1.0       0.9
+   1      1.9       2.0
+   2      3.9       3.9
+   3      7.9       7.7
+   4     15.8      15.0
+Poisson:  [0.98 2.  ]
+shortcut: [1.6  1.75]
+```
+
+- The variance is about equal to the average, as the Poisson distribution says.
+- The Poisson model finds the truth: about 1 snail on a dry day, times 2 for each hour. The shortcut says times 1.75. The "+ 1" changes small counts a lot, and the average of the logs is not the log of the average.
+
+## Common mistakes
+
+- **Reading a weight as "adds".** With the log link, a weight of 0.1 means "multiply by $e^{0.1} = 1.105$", so 10.5% more.
+- **Trusting the Poisson variance without a check.** Real counts often spread more than their average. Then the model is too sure of itself.
+- **Comparing gardens of different size.** A larger garden has more snails. Add $\log(\text{size})$ to the score with a fixed weight of 1, called an **offset**.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Poisson Distribution Probability Calculator](https://www.deep-ml.com/problems/81)
+- [Poisson Regression and the GLM Link Function](https://www.deep-ml.com/math-problems/92)
+- [Gradient and Hessian of Any Canonical-Link GLM](https://www.deep-ml.com/math-problems/459)
+- [Poisson Regression by Iteratively Reweighted Least Squares](https://www.deep-ml.com/problems/1365)
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapter 3 (generalised linear models)
+- [CS229 Lecture 4: Perceptron and Generalized Linear Model](https://www.youtube.com/watch?v=iZTeva0WSTQ), Stanford, autumn 2018
+- [Interpretable Machine Learning](https://christophm.github.io/interpretable-ml-book/extend-lm.html), Christoph Molnar, chapter "GLM, GAM and more"
+- [Understanding Generalized Linear Models](https://www.youtube.com/watch?v=SqN-qlQOM5A), Simplistics (QuantPsych)

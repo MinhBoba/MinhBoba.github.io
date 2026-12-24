@@ -1,0 +1,215 @@
+---
+title: "Codes: How Short Can a Message Be?"
+subtitle: "Information Theory · Lecture 3"
+lecture: 3
+route: 151
+date: "2026-12-24"
+description: "Give frequent things short names, build the best code by hand, and see why entropy is the limit."
+categories: ["Information Theory", Compression, Huffman coding]
+---
+
+{{< video https://www.youtube.com/watch?v=9KknYY33alA title="Oxford Mathematics: Information Theory, Lecture 3: Introducing Codes" >}}
+
+**After this page you can** build a Huffman code by hand and in Python, test whether a set of word lengths is possible, and read a cross-entropy loss as the size of a compressed text.
+
+**Read first:** [Entropy](lecture01-entropy.qmd) and [KL divergence](lecture02-kl-mutual-information.qmd).
+
+## The idea
+
+Every evening, a friend on the other side of a valley uses a lamp to tell you what is for dinner. A white flash means 0 and a red flash means 1. There are four dishes, so two flashes are enough: 00, 01, 10, 11. That makes 40 flashes in 20 evenings.
+
+But some dishes come more often than others. Give them short names:
+
+| Dish | rice | soup | pizza | fish |
+|:------|---:|---:|---:|---:|
+| Evenings out of 20 | 12 | 5 | 2 | 1 |
+| Code word | 0 | 10 | 110 | 111 |
+
+Now 20 evenings need $12 \cdot 1 + 5 \cdot 2 + 2 \cdot 3 + 1 \cdot 3 = 31$ flashes.
+
+Why not even shorter names, such as rice 0, soup 1, pizza 01, fish 10? Suppose the friend sends the plan for several evenings at once, without a break. Then 010 could mean "rice, soup, rice", "pizza, rice" or "rice, fish".
+
+In the first code, no code word is the beginning of another one. This is called **prefix-free**. When you see 10, it must be soup, so you need no gaps between the words.
+
+So there is a budget: a short name for one dish forces longer names for the others. What is the best way to spend it?
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The budget (Kraft inequality)
+
+$$\sum_{x} 2^{-\ell(x)} \le 1$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\ell(x)$ | Length of the code word for $x$, in bits (flashes) |
+| $2^{-\ell(x)}$ | Price of this word: 1/2, 1/4, 1/8 for lengths 1, 2, 3 |
+| $\le 1$ | Every prefix-free code keeps this budget. If some lengths keep it, such a code exists |
+
+:::
+
+::: {.formula-part}
+
+### Average length and its limit
+
+$$H(P) \le \sum_{x} p(x)\, \ell(x) < H(P) + 1$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\sum_{x} p(x)\, \ell(x)$ | Average number of bits per symbol; every $p(x)$ is above 0 |
+| $H(P)$ | Entropy in bits. The left side holds for **every** prefix-free code |
+| $H(P) + 1$ | The right side holds for the **best** code, which is Huffman's |
+
+:::
+
+::: {.formula-part}
+
+### The code of the wrong distribution
+
+$$\sum_{x} p(x)\, \ell(x) = H(P) + D_{\mathrm{KL}}(P \,\|\, Q)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\ell(x) = -\log_2 q(x)$ | The ideal lengths for the belief $Q$. If they are not whole numbers, rounding up adds less than 1 bit |
+| $p(x)$ | What really happens |
+| $D_{\mathrm{KL}}$ | Extra bits per symbol for the wrong belief |
+
+:::
+
+:::
+
+**Why the budget is 1.** Think of all long rows of flashes. Half of them start with 0, so the word 0 uses up 1/2 of them. A word of length $\ell$ uses up $2^{-\ell}$. In a prefix-free code no row belongs to two words, so the shares add up to at most 1. The other way round, if the lengths keep the budget, give out the words from the shortest to the longest: a free piece is always left.
+
+**Why entropy is the limit.** If a code uses its whole budget, its prices $q(x) = 2^{-\ell(x)}$ add up to 1. So they are a distribution: the belief of this code. The third formula gives $H(P)$ plus a KL divergence, which is never negative. If a code leaves budget unused, you can make its longest word one flash shorter, so it is not the best.
+
+**Why less than 1 bit more.** The KL divergence is 0 when $q = p$, so the ideal length is $-\log_2 p(x)$. If this is not a whole number, round it up: that keeps the budget and adds less than 1 bit. The best code is at least as good.
+
+## Worked example
+
+**Huffman's algorithm.** Always join the two smallest chances, until one group is left.
+
+1. Join fish 0.05 and pizza 0.10: 0.15.
+2. Left are rice 0.60, soup 0.25 and the group 0.15. Join the last two: 0.40.
+3. Left are rice 0.60 and the group 0.40. Join them: 1.
+
+Now go back from the last join to the first. In each join, the larger part gets 0 and the smaller part gets 1. Rice is **0**. Its partner starts with 1 and splits into soup **10** and the group 11, and that into pizza **110** and fish **111**.
+
+| Dish | $p$ | Ideal: $-\log_2 p$ | Real: $\ell$ | Price $2^{-\ell}$ |
+|:------|---:|---:|---:|---:|
+| rice | 0.60 | 0.737 | 1 | 1/2 |
+| soup | 0.25 | 2 | 2 | 1/4 |
+| pizza | 0.10 | 3.322 | 3 | 1/8 |
+| fish | 0.05 | 4.322 | 3 | 1/8 |
+| average or total | 1 | **1.49** | **1.55** | **1** |
+
+- Entropy: $0.6 \cdot 0.737 + 0.25 \cdot 2 + 0.1 \cdot 3.322 + 0.05 \cdot 4.322 = \mathbf{1.49}$ bits
+- This code: $0.6 \cdot 1 + 0.25 \cdot 2 + 0.1 \cdot 3 + 0.05 \cdot 3 = \mathbf{1.55}$ bits, only 0.06 more
+
+## Write the code
+
+### Huffman's algorithm
+
+A **heap** is a list that always gives you its smallest item first. Every join puts one more bit in front of the code words:
+
+```{.python filename="huffman.py"}
+import heapq
+import numpy as np
+
+def huffman(chances):
+    """chances: {symbol: chance}. Returns {symbol: code word}."""
+    code = {s: "" for s in chances}
+    heap = [(p, i, [s]) for i, (s, p) in enumerate(chances.items())]
+    heapq.heapify(heap)
+    number = len(heap)                              # equal chances: older group first
+    while len(heap) > 1:
+        p1, _, small = heapq.heappop(heap)          # the two smallest chances
+        p2, _, large = heapq.heappop(heap)
+        code |= {s: "1" + code[s] for s in small}
+        code |= {s: "0" + code[s] for s in large}
+        heapq.heappush(heap, (p1 + p2, number, small + large))
+        number += 1
+    return code
+
+def average_length(chances, code):
+    """Average number of bits per symbol."""
+    return sum(p * len(code[s]) for s, p in chances.items())
+
+def entropy(chances):
+    """Average surprise in bits."""
+    return -sum(p * np.log2(p) for p in chances.values() if p > 0)
+
+def budget(code):
+    """Kraft sum: at most 1 for a prefix-free code."""
+    return sum(2.0 ** -len(word) for word in code.values())
+
+dinner = {"rice": 0.6, "soup": 0.25, "pizza": 0.1, "fish": 0.05}
+code = huffman(dinner)
+print(code)
+print("average", round(average_length(dinner, code), 3),
+      " entropy", round(float(entropy(dinner)), 3), " budget", budget(code))
+```
+
+```{.text filename="Output"}
+{'rice': '0', 'soup': '10', 'pizza': '110', 'fish': '111'}
+average 1.55  entropy 1.49  budget 1.0
+```
+
+### Blocks come closer to the limit
+
+Your friend also tells you whether there is dessert: yes with chance 0.9. One flash per evening is the shortest possible word, but the entropy is only 0.469 bits. So give one code word to a block of $n$ evenings. If the evenings are independent, a block has the entropy $n\,H(P)$. The best code loses less than 1 bit **per block**, so less than $1/n$ bit per evening:
+
+```{.python filename="blocks.py"}
+import itertools
+
+dessert = {"y": 0.9, "n": 0.1}
+print("entropy", round(float(entropy(dessert)), 3))
+for n in [1, 2, 3, 6, 10]:
+    blocks = {"".join(b): float(np.prod([dessert[s] for s in b]))
+              for b in itertools.product(dessert, repeat=n)}
+    per_evening = average_length(blocks, huffman(blocks)) / n
+    print(f"{n:2} evenings, {len(blocks):4} code words:",
+          f"{per_evening:.3f} bits per evening")
+```
+
+```{.text filename="Output"}
+entropy 0.469
+ 1 evenings,    2 code words: 1.000 bits per evening
+ 2 evenings,    4 code words: 0.645 bits per evening
+ 3 evenings,    8 code words: 0.533 bits per evening
+ 6 evenings,   64 code words: 0.470 bits per evening
+10 evenings, 1024 code words: 0.477 bits per evening
+```
+
+The average comes close to 0.469: not lower at every step, but always below $0.469 + 1/n$.
+
+But the list of code words doubles with every evening. **Arithmetic coding** needs no list: it builds one long code word for the whole message.
+
+### A language model is a code
+
+Before each token, a language model such as the [bigram model](../../ml/nlp/lecture03-language-models.qmd) gives a chance $q$ to every possible next token. With arithmetic coding, the token that really comes costs $-\log_2 q$ bits. The average over a text is the cross-entropy loss on that text. So **the loss in bits per token, times the number of tokens, is the size of the compressed text**, plus at most about 2 bits.
+
+A loss of 2.0 with the natural log is $2.0 / 0.693 = 2.89$ bits per token. Then 1,000 tokens need about 2,890 bits, or 361 bytes. The better guesser makes the shorter file.
+
+## Common mistakes
+
+- **Choosing short words without checking the budget.** The words 0, 1, 01 and 10 cost $\frac{1}{2} + \frac{1}{2} + \frac{1}{4} + \frac{1}{4} = 1.5$. Above 1, some messages have two meanings.
+- **Expecting only one right code.** You can swap 0 and 1 in any join. The words change, but the average length stays the same.
+- **Taking the entropy of single letters as the limit for a text.** A model that also uses the letters before can go below that number.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How surprising?](https://www.deep-ml.com/intuition/how-surprising)
+- [Planning for the wrong world](https://www.deep-ml.com/intuition/wrong-world)
+- [Perplexity as Exponentiated Cross-Entropy](https://www.deep-ml.com/math-problems/164)
+- [Hierarchical Softmax Over a Huffman Tree](https://www.deep-ml.com/problems/1812)
+
+## Sources
+
+- [Information Theory, Lecture 3: Introducing Codes](https://www.youtube.com/watch?v=9KknYY33alA), Oxford Mathematics
+- [Information Theory, Inference, and Learning Algorithms](https://www.inference.org.uk/mackay/itila/), David MacKay, chapters 5 and 6 (free to read online)
+- [Language Modeling Is Compression](https://arxiv.org/abs/2309.10668), Delétang and others

@@ -1,0 +1,254 @@
+---
+title: "Value Function Approximation: When a Table Is Too Small"
+subtitle: "Reinforcement Learning · Lecture 6"
+lecture: 6
+route: 560
+date: "2026-12-24"
+description: "Replace the table of values by a function with a few weights, and know when learning can explode."
+categories: ["Reinforcement Learning", Function approximation, Deep Q-learning]
+---
+
+{{< video https://www.youtube.com/watch?v=UoPei5o4fps title="RL Course by David Silver, Lecture 6: Value Function Approximation" >}}
+
+**After this page you can** learn values with a few weights instead of a table, tell gradient Monte Carlo from semi-gradient TD, and say when learning can explode.
+
+**Read first:** [Monte Carlo and TD](lecture04-monte-carlo-td.qmd) and [Sarsa and Q-learning](lecture05-q-learning.qmd).
+
+## The idea
+
+A rubber duck floats on a canal of 100 metres, with a post at every metre. Each minute the wind pushes the duck 1 to 20 metres to the left or right. If it leaves on the right, you win 1 coin. On the left, you get nothing. How much is each post worth?
+
+Until now you kept a **table** with one number per state, here 100 numbers. A table has two problems:
+
+- **Too many states.** A camera has more possible images than any computer can store.
+- **No neighbours.** The duck passes post 60 and wins. The table raises the value of post 60, but post 61 learns nothing.
+
+So do not store the values. **Compute** them: value = start + slope × position. Two numbers describe all 100 posts, so a win from post 60 changes every value.
+
+Or cut the canal into 10 parts and keep one number for each part. This is called **state aggregation**.
+
+Sharing has a price. A correction for post 60 can spoil the value of post 20. And TD learns from its own guesses, so a correction can also move its own target. One combination explodes.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Values from a few weights
+
+$$v(s; \mathbf{w}) = \mathbf{w}^\top \mathbf{x}(s) = \sum_{j=1}^{d} w_j\, x_j(s)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}(s)$ | Features: $d$ numbers that describe state $s$, such as $(1, \text{position})$ |
+| $\mathbf{w}$ | The $d$ weights you learn; usually far fewer than the states |
+| $\nabla v(s; \mathbf{w})$ | Slope of the value for each weight; here it is $\mathbf{x}(s)$ |
+
+:::
+
+::: {.formula-part}
+
+### The update
+
+$$\begin{aligned} \mathbf{w} \leftarrow \mathbf{w} + \alpha \big( &\text{target} - v(s_t; \mathbf{w}) \big) \\ &\cdot \nabla v(s_t; \mathbf{w}) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\alpha$ | Step size |
+| target $= G_t$ | The full return: **gradient Monte Carlo** |
+| target $= R_{t+1} + \gamma\, v(s_{t+1}; \mathbf{w})$ | One step and your own guess: **semi-gradient TD(0)** |
+| $\nabla v(s_t; \mathbf{w})$ | Weights that matter more for this value change more |
+
+If the game is over, $v(s_{t+1}; \mathbf{w})$ is 0.
+
+:::
+
+::: {.formula-part}
+
+### What "close" means
+
+$$E(\mathbf{w}) = \sum_{s} \mu(s) \big( v_\pi(s) - v(s; \mathbf{w}) \big)^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $v_\pi(s)$ | True value of state $s$ under the policy $\pi$ that plays |
+| $\mu(s)$ | Share of time spent in $s$: errors in common states count more |
+| $E(\mathbf{w})$ | Usually above 0: a few weights cannot fit every state |
+
+:::
+
+:::
+
+The update is a gradient step on the squared error $\frac{1}{2}(\text{target} - v)^2$. With the return $G_t$ this is exact, because $G_t$ does not depend on $\mathbf{w}$. On average $G_t$ is the true value, so on average small steps lower $E$. The TD target **does** contain $\mathbf{w}$, but the update treats it as a fixed number. Only a part of the slope is used, so the name is **semi-gradient**.
+
+So TD needs its own guarantee: with linear features, steps from the policy that you evaluate (on-policy) and a step size that shrinks slowly, the weights settle, but not always at the best ones. Without these conditions there is no such promise.
+
+## Worked example
+
+**Two updates.** Use $\mathbf{x}(s) = (1, \frac{s}{100})$, $\mathbf{w} = (0.5, 0)$, $\alpha = 0.5$ and $\gamma = 1$. At the start, every post is worth 0.5.
+
+Monte Carlo: the duck was at post 60, and later you won. The target is $G = 1$.
+
+- error: $1 - 0.5 = 0.5$
+- new weights: $(0.5, 0) + 0.5 \cdot 0.5 \cdot (1, 0.6) = \mathbf{(0.75, 0.15)}$
+- post 60 is now worth $0.75 + 0.15 \cdot 0.6 = \mathbf{0.84}$. Post 70, never visited, is worth $0.855$
+
+TD: in the next game the duck moves from post 60 to post 80. The reward is 0.
+
+- target: $0 + v(80) = 0.75 + 0.15 \cdot 0.8 = 0.87$
+- error: $0.87 - 0.84 = 0.03$
+- new weights: $(0.75, 0.15) + 0.5 \cdot 0.03 \cdot (1, 0.6) = \mathbf{(0.765, 0.159)}$
+
+**The deadly triad.** Take two states with one shared weight: $v(A) = w$ and $v(B) = 2w$. All rewards are 0, so $w = 0$ is right. Use $\alpha = 0.1$ and $\gamma = 0.9$, and update only the step from A to B:
+
+$$\begin{aligned} w &\leftarrow w + 0.1\,(0 + 0.9 \cdot 2w - w) \cdot 1 \\ &= 1.08\, w \end{aligned}$$
+
+Start with $w = 1$. After 10 updates $w$ is **2.16**, and after 100 updates it is **2,200**. Raising A also raises B, and B is the target: it runs away faster than the value can follow.
+
+Three things meet here: **approximation** (one weight for two states), **bootstrapping** (the target is a guess), and **off-policy** data (in B, the recorded player does what your policy never does, so you learn nothing from the step after B). This is the **deadly triad**. Together they can make learning explode.
+
+## Write the code
+
+### One update, two targets
+
+```{.python filename="update.py"}
+import numpy as np
+
+def update(w, x, target, alpha):
+    """Move the value of the state with features x towards the target."""
+    return w + alpha * (target - w @ x) * x
+
+def line(s):
+    return np.array([1.0, s / 100])
+
+w = np.array([0.5, 0.0])
+w = update(w, line(60), target=1.0, alpha=0.5)               # Monte Carlo: G = 1
+print("after MC:", w.round(3), " v(60)", round(float(w @ line(60)), 3),
+      " v(70)", round(float(w @ line(70)), 3))
+w = update(w, line(60), target=0 + w @ line(80), alpha=0.5)  # TD: 60 to 80, reward 0
+print("after TD:", w.round(3))
+```
+
+```{.text filename="Output"}
+after MC: [0.75 0.15]  v(60) 0.84  v(70) 0.855
+after TD: [0.765 0.159]
+```
+
+### Table, groups and line
+
+The same TD code learns with all three; only the features change. A table is linear too, with one feature per state. Compare the learned values with the true ones, on average over 3 runs:
+
+```{.python filename="canal.py"}
+N = 100
+FEATURES = {"table ": np.eye(N),                             # one weight per post
+            "groups": np.eye(10)[np.arange(N) // 10],        # one weight per 10 posts
+            "line  ": np.array([line(s) for s in range(N)])}
+
+def play_game(rng):
+    """The duck starts at post 50. Returns steps (state, reward, next state)."""
+    s, episode = 50, []
+    while True:
+        s2 = s + int(rng.integers(1, 21)) * (1 if rng.random() < 0.5 else -1)
+        if not 0 <= s2 < N:                                  # left the canal
+            return episode + [(s, float(s2 >= N), None)]
+        episode.append((s, 0.0, s2))
+        s = s2
+
+# true values: solve the Bellman equation, because here we know the rules
+jump = np.arange(N)[None, :] - np.arange(N)[:, None]         # (N, N)
+P = ((jump != 0) & (np.abs(jump) <= 20)) / 40
+win = np.clip(np.arange(N) - 79, 0, None) / 40               # chance to win at once
+TRUE = np.linalg.solve(np.eye(N) - P, win)
+
+def error(X, w):
+    """Typical error over all posts (root mean square)."""
+    return np.sqrt(np.mean((X @ w - TRUE) ** 2))
+
+def td_errors(X, seed, checks=(20, 100, 500)):
+    """Error of semi-gradient TD after some games. The step size shrinks slowly."""
+    rng, errors = np.random.default_rng(seed), []
+    w = np.linalg.lstsq(X, np.full(N, 0.5), rcond=None)[0]   # all values start at 0.5
+    for game in range(1, max(checks) + 1):
+        for s, r, s2 in play_game(rng):
+            target = r if s2 is None else r + X[s2] @ w
+            w = update(w, X[s], target, alpha=0.2 / (1 + game / 50))
+        if game in checks:
+            errors.append(error(X, w))
+    return errors
+
+print("games       20    100    500   best possible")
+for name, X in FEATURES.items():
+    mean = np.mean([td_errors(X, seed) for seed in range(3)], axis=0)
+    best = error(X, np.linalg.lstsq(X, TRUE, rcond=None)[0])
+    print(name, " ".join(f"{e:6.3f}" for e in mean), f"  {best:6.3f}")
+```
+
+```{.text filename="Output"}
+games       20    100    500   best possible
+table   0.234  0.189  0.128    0.000
+groups  0.096  0.045  0.034    0.025
+line    0.167  0.085  0.023    0.004
+```
+
+With few games, sharing wins: after 20 games the duck has seen a post about 4 times on average. With very many games the table would win, because only the table can reach 0. The line does well here because the true values lie nearly on a line.
+
+### The deadly triad, and three ways out
+
+```{.python filename="triad.py"}
+def two_states(rounds, shared=True, bootstrap=True, on_policy=False):
+    """v(A) = w[0] * 1, v(B) = w[-1] * 2. All rewards are 0. Returns v(A)."""
+    w = np.ones(1 if shared else 2)
+    for _ in range(rounds):
+        target = 0.9 * 2 * w[-1] if bootstrap else 0.0       # the true return is 0
+        w[0] += 0.1 * (target - w[0]) * 1                    # step from A to B
+        if on_policy:                                        # step from B to the end
+            w[-1] += 0.1 * (0 - 2 * w[-1]) * 2
+    return w[0]
+
+cases = {"all three together ": {}, "a table            ": {"shared": False},
+         "the full return    ": {"bootstrap": False},
+         "on-policy          ": {"on_policy": True}}
+print("v(A) after updates      10      100")
+for name, change in cases.items():
+    print(name, f"{two_states(10, **change):7.3f} {two_states(100, **change):8.3f}")
+```
+
+```{.text filename="Output"}
+v(A) after updates      10      100
+all three together    2.159 2199.761
+a table               1.521    1.800
+the full return       0.349    0.000
+on-policy             0.013    0.000
+```
+
+Only the first line explodes. The table stops at 1.8, because nothing ever corrects its wrong start value $v(B) = 2$. On-policy data also contains the step after B, and that step pulls $w$ back to 0.
+
+[Q-learning](lecture05-q-learning.qmd) with a neural network has all three parts. **DQN** (deep Q-network) makes it calmer with two repairs:
+
+- **Replay memory.** The steps of one game look alike, so learn from old steps drawn at random.
+- **Frozen target.** Compute the target with an old copy of the weights, refreshed now and then.
+
+They are no guarantee. In the two-state example, a frozen copy only slows the explosion.
+
+## Common mistakes
+
+- **Letting the slope flow through the target.** In an autograd library, cut the target off (`detach` in PyTorch, `stop_gradient` in JAX). Otherwise it is no longer TD.
+- **Features of very different size.** With the position in metres (0 to 99), the same $\alpha$ makes the weights explode. Rescale them.
+- **Not looking at the size of the values.** With $\gamma < 1$ and no reward above 1, no true value is above $\frac{1}{1 - \gamma}$. Learned values far above that are a warning.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [State Aggregation for Value Approximation](https://www.deep-ml.com/problems/555)
+- [Gradient Monte Carlo Algorithm](https://www.deep-ml.com/problems/550)
+- [Linear Value Function Approximation with Semi-Gradient TD(0)](https://www.deep-ml.com/problems/530)
+- [Semi-Gradient TD and the Deadly Triad](https://www.deep-ml.com/math-problems/228)
+
+## Sources
+
+- [Lecture 6: Value Function Approximation](https://www.youtube.com/watch?v=UoPei5o4fps), David Silver, UCL
+- [Course page with slides](https://davidstarsilver.wordpress.com/teaching/), David Silver
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, sections 9.1 to 9.4, 11.2, 11.3 and 16.5 (free online)
+- [Playing Atari with Deep Reinforcement Learning](https://arxiv.org/abs/1312.5602), Mnih and others

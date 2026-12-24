@@ -1,0 +1,255 @@
+---
+title: "Gaussian Processes: Guesses That Know How Sure They Are"
+subtitle: "Classical ML · Lecture 7, part 2"
+lecture: 7.2
+route: 173
+date: "2026-12-24"
+description: "Keep every smooth curve that agrees with the data, and read off a best guess and its doubt."
+categories: ["Classical ML", Gaussian processes, Kernels]
+---
+
+{{< video https://www.youtube.com/watch?v=UBDgSHPxVME title="Mutual Information: Gaussian Processes" >}}
+
+This page goes one step beyond [CS229 Lecture 7 on YouTube](https://www.youtube.com/watch?v=8NYoQiRANpg).
+
+**After this page you can** predict a value together with its uncertainty, choose the width of the kernel from the data, and check whether the doubt can be trusted.
+
+**Read first:** [Kernels](lecture07-kernels.qmd) and [the multivariate normal](../../math/mit6041/lecture09-multivariate-normal.qmd).
+
+## The idea
+
+You sit in a boat on a lake. The map says that the lake is 5 m deep on average, and most places are within 2 m of that. You let down a rope at two places: it is 6 m deep at the pier (0 m) and 7 m deep at 20 m (invented numbers).
+
+How deep is it at 10 m, and at 50 m? A straight line answers 6.5 m and 8.5 m, and sounds equally sure both times. But at 50 m you know almost nothing.
+
+A **Gaussian process** does not choose one curve. Imagine a million smooth lake floors that fit the map. Throw away every floor that does not pass near your measurements. Look at the rest:
+
+- **Near a measurement** they nearly agree. You are sure.
+- **At 10 m** they differ. Their average is your best guess, and their spread is your doubt.
+- **At 50 m** they go up and down as they like. The guess falls back to 5 m, and the doubt is large.
+
+If the depths are jointly normal, two short formulas give this average and spread.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Before measuring: the kernel says what is smooth
+
+$$\begin{aligned} \mathbf{f} &\sim \mathcal{N}(\mathbf{m}, \mathbf{K}), \quad K_{ij} = k(x^{(i)}, x^{(j)}) \\ k(x, x') &= s^2 \exp\left( -\frac{(x - x')^2}{2 \ell^2} \right) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{f}$ | True depths at any places: jointly normal |
+| $\mathbf{m}$ | The average $m$ for every place: 5 m |
+| $k(x, x')$ | Covariance of the depths at two places |
+| $s$ | Usual distance from the average: 1 m |
+| $\ell$ | Width: how far apart places with similar depths can be |
+
+:::
+
+::: {.formula-part}
+
+### Best guess at a new place
+
+$$\begin{aligned} \mu_* &= m + \mathbf{k}_*^\top \mathbf{C}^{-1} (\mathbf{y} - \mathbf{m}) \\ \mathbf{C} &= \mathbf{K} + \sigma^2 \mathbf{I} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{y}$ | The $n$ measured depths |
+| $\sigma^2$ | Variance of the measuring error |
+| $\mathbf{C}$ | Covariance of the measurements. Independent errors add only to the diagonal |
+| $\mathbf{k}_*$ | Covariance of the new place $x_*$ with every measured place |
+
+:::
+
+::: {.formula-part}
+
+### Doubt at the new place
+
+$$v_* = k(x_*, x_*) - \mathbf{k}_*^\top \mathbf{C}^{-1} \mathbf{k}_*$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $v_*$ | Variance of the **true** depth; the spread (standard deviation) is $\sqrt{v_*}$ |
+| $k(x_*, x_*)$ | Doubt before measuring: $s^2$ |
+| second part | What the measurements explain; never negative |
+
+:::
+
+::: {.formula-part}
+
+### How well does a kernel fit the data?
+
+$$\begin{aligned} \log p(\mathbf{y}) = &-\tfrac{1}{2} (\mathbf{y} - \mathbf{m})^\top \mathbf{C}^{-1} (\mathbf{y} - \mathbf{m}) \\ &- \tfrac{1}{2} \log \det \mathbf{C} - \tfrac{n}{2} \log 2\pi \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\log p(\mathbf{y})$ | **Log marginal likelihood**: log density of $\mathbf{y}$ when you know the kernel but not the floor. Higher is better |
+| first part | Data fit: low when the measurements surprise the kernel |
+| $-\tfrac{1}{2} \log \det \mathbf{C}$ | Simplicity: low when the kernel allows many different floors |
+| last part | The same for every kernel |
+
+:::
+
+:::
+
+Why does this hold? The measurements and the unknown depth are jointly normal. If you know some of them, the others are still normal, with this [mean and variance](../../math/mit6041/lecture09-multivariate-normal.qmd). The last formula is the log of the normal density with covariance $\mathbf{C}$. All this assumes that $m$, the kernel and $\sigma^2$ are right, and that the errors are normal and independent. For a **new measurement**, the variance is $v_* + \sigma^2$.
+
+For the depths minus $m$, the best guess is [kernel ridge regression](lecture07-kernels.qmd) with the same $k$ (including $s^2$) and $\lambda = \sigma^2$. So the price $\lambda$ says how much you distrust each measurement.
+
+## Worked example
+
+Use $m = 5$, $s = 1$, $\ell = 10$ m, and a rope that is usually wrong by 0.2 m, so $\sigma^2 = 0.04$. The new place is at 10 m.
+
+1. **Surprises**, the depths minus the average: $6 - 5 = 1$ and $7 - 5 = 2$.
+2. **Covariances:** the measured places are 20 m apart: $e^{-20^2 / 200} = e^{-2} = 0.135$. The new place is 10 m from both: $e^{-10^2 / 200} = e^{-0.5} = 0.607$.
+3. **Matrix and vector:** $\mathbf{C}$ has $1 + 0.04 = 1.04$ on the diagonal and $0.135$ next to it. $\mathbf{k}_* = (0.607, 0.607)$.
+4. **Weights** $\mathbf{C}^{-1} \mathbf{k}_*$: both places are equally far away, so both weights are the same number $a$, with $1.04a + 0.135a = 0.607$. So $a = 0.607 / 1.175 = \mathbf{0.516}$.
+5. **Best guess:** $5 + 0.516 \cdot 1 + 0.516 \cdot 2 = \mathbf{6.55}$ m.
+6. **Doubt:** $v_* = 1 - 2 \cdot 0.516 \cdot 0.607 = 0.374$, so the spread is $\sqrt{0.374} = \mathbf{0.61}$ m.
+
+With a chance of about 95%, the true depth is within two spreads: between 5.3 m and 7.8 m. At 50 m, even the nearest measurement hardly counts: $e^{-30^2 / 200} = 0.011$.
+
+## Write the code
+
+### Guess and doubt
+
+$\mathbf{C}$ is [positive definite](../../math/mit1806/lecture27-positive-definite.qmd), so it has a Cholesky factor: $\mathbf{C} = \mathbf{L}\mathbf{L}^\top$ with a triangle $\mathbf{L}$. Solving with $\mathbf{L}$ is stable and needs no inverse.
+
+```{.python filename="gp.py"}
+import numpy as np
+
+AVERAGE, S = 5.0, 1.0                                # what the map says
+
+def kernel(a, b, width):
+    """Covariance of the depths at places a (n,) and b (m,): (n, m)."""
+    return S ** 2 * np.exp(-(a[:, None] - b[None, :]) ** 2 / (2 * width ** 2))
+
+def factor(x, width, noise):
+    """Cholesky factor L of C = K + noise * I; noise is the variance sigma^2."""
+    return np.linalg.cholesky(kernel(x, x, width) + noise * np.eye(len(x)))
+
+def predict(x, y, new, width, noise):
+    """Best guess and spread of the true depth at the new places."""
+    L = factor(x, width, noise)
+    A = np.linalg.solve(L, kernel(x, new, width))    # squares: what is explained
+    guess = AVERAGE + A.T @ np.linalg.solve(L, y - AVERAGE)
+    return guess, np.sqrt(S ** 2 - (A ** 2).sum(axis=0))
+
+x, y, places = np.array([0.0, 20]), np.array([6.0, 7]), np.array([0.0, 10, 20, 50])
+guess, spread = predict(x, y, places, width=10, noise=0.04)
+for place, g, s in zip(places, guess, spread):
+    print(f"{place:4.0f} m: {g:.2f} m, spread {s:.2f} m")
+```
+
+```{.text filename="Output"}
+   0 m: 5.97 m, spread 0.20 m
+  10 m: 6.55 m, spread 0.61 m
+  20 m: 6.93 m, spread 0.20 m
+  50 m: 5.02 m, spread 1.00 m
+```
+
+At a measured place the spread is not 0, because the rope is not exact. At 50 m you are back to the map.
+
+### Draw the floors and throw them away
+
+Does the formula match the story? Draw two million random floors, measure each with the inexact rope, and keep those that gave about 6 m and 7 m:
+
+```{.python filename="throw_away.py"}
+rng = np.random.default_rng(0)
+L = factor(np.array([0.0, 20, 10]), width=10, noise=1e-10)    # 1e-10 against rounding
+floors = AVERAGE + L @ rng.normal(size=(3, 2_000_000))        # at 0, 20 and 10 m
+ropes = floors[:2] + rng.normal(0, 0.2, size=(2, 2_000_000))
+near = (np.abs(ropes - y[:, None]) < 0.1).all(axis=0)
+middle, left = floors[2], floors[2, near]            # depths at 10 m
+print("floors that are left:", len(left))
+print("all floors at 10 m:  ", middle.mean().round(2), middle.std().round(2))
+print("left floors at 10 m: ", left.mean().round(2), left.std().round(2))
+```
+
+```{.text filename="Output"}
+floors that are left: 1285
+all floors at 10 m:   5.0 1.0
+left floors at 10 m:  6.55 0.61
+```
+
+They agree with the formula. With 1,285 floors, luck moves the average by about 0.02 m.
+
+### Choose the width
+
+Try several widths and keep the one with the highest log marginal likelihood. We invent a lake, so we can check how often the true depth is inside two spreads: it should be about 95%. The table shows one survey as an example, the last line the average of 200 others.
+
+```{.python filename="width.py"}
+def true_depth(x):
+    """The invented lake floor, in metres."""
+    return 5 + np.sin(0.13 * x) + 0.5 * np.sin(0.29 * x + 1)
+
+def survey(n):
+    """Measure at n random places between 0 and 100 m."""
+    x = rng.uniform(0, 100, n)
+    return x, true_depth(x) + rng.normal(0, 0.2, n)
+
+def likelihood_parts(x, y, width, noise):
+    """Data fit and simplicity: the parts that depend on the kernel."""
+    L = factor(x, width, noise)
+    r = np.linalg.solve(L, y - AVERAGE)
+    return -0.5 * r @ r, -np.log(np.diag(L)).sum()   # log det C = 2 * sum log L_ii
+
+def share_inside(x, y, width):
+    """How much of the lake is within two spreads of the guess."""
+    guess, spread = predict(x, y, lake, width, 0.04)
+    return np.mean(np.abs(guess - true_depth(lake)) < 2 * spread)
+
+rng = np.random.default_rng(5)
+lake, widths = np.arange(101.0), [3, 6, 10, 20, 40]
+x, y = survey(15)
+print("width  data fit  simplicity  together  inside")
+for width in widths:
+    fit, simple = likelihood_parts(x, y, width, 0.04)
+    print(f"{width:5} {fit:9.1f} {simple:11.1f} {fit + simple:9.1f}"
+          f" {share_inside(x, y, width):7.2f}")
+shares = []
+for _ in range(200):                                 # 200 other surveys
+    x, y = survey(15)
+    best = max(widths, key=lambda w: sum(likelihood_parts(x, y, w, 0.04)))
+    shares.append(share_inside(x, y, best))
+print("200 surveys, chosen width, inside:", np.mean(shares).round(2))
+```
+
+```{.text filename="Output"}
+width  data fit  simplicity  together  inside
+    3      -4.5         4.3      -0.2    1.00
+    6      -5.6         6.7       1.1    1.00
+   10     -11.7         9.3      -2.4    0.92
+   20     -36.0        13.5     -22.5    0.48
+   40     -88.1        16.6     -71.5    0.26
+200 surveys, chosen width, inside: 0.92
+```
+
+A narrow kernel fits the data but allows too much. A wide one is simple but does not fit. Here 6 m is best. At 40 m, the model is very sure and mostly wrong: **the doubt is only as good as the kernel.**
+
+Over 200 surveys, the chosen width gives 92%, a little too sure. The formula treats the width as known, but 15 places sometimes choose one that is too large.
+
+## Common mistakes
+
+- **Trusting the doubt without a check.** Count how many held-out measurements are inside two spreads, with $\sigma^2$ added to the variance. If it is far from 95%, change the kernel.
+- **Expecting the guess to continue a trend.** This kernel falls back to $m$. If you know a trend, subtract it first.
+- **Computing `inv` and `det`.** For a large matrix, `det` can round to 0. Use the diagonal of $\mathbf{L}$.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The GP Posterior Predictive by Conditioning a Joint Gaussian](https://www.deep-ml.com/math-problems/487)
+- [The GP Log Marginal Likelihood: Data Fit versus Complexity](https://www.deep-ml.com/math-problems/488)
+- [GP Regression the Stable Way: Cholesky Predictions and the Log Marginal Likelihood](https://www.deep-ml.com/problems/1850)
+- [Gaussian Process for Regression](https://www.deep-ml.com/problems/186)
+
+## Sources
+
+- [Gaussian Processes for Machine Learning](https://gaussianprocess.org/gpml/), Rasmussen and Williams, chapter 2
+- [Gaussian processes](https://cs229.stanford.edu/section/cs229-gaussian_processes.pdf), CS229 section notes by Chuong B. Do
+- [Gaussian Processes](https://www.youtube.com/watch?v=UBDgSHPxVME), Mutual Information

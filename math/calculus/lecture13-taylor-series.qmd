@@ -1,0 +1,250 @@
+---
+title: "Taylor Series: Copy a Curve with a Polynomial"
+subtitle: "Calculus · Lecture 13"
+lecture: 13
+route: 27
+date: "2026-12-24"
+description: "Use what you know about one point of a curve to predict the points around it, and know how wrong you can be."
+categories: ["Calculus", Series, Optimization]
+---
+
+{{< video https://www.youtube.com/watch?v=N4ceWhmXxcs title="Power Series and Euler's Great Formula (MIT OpenCourseWare)" >}}
+
+**After this page you can** copy a function near one point with a polynomial, say how big the error can be, and explain where the steps of gradient descent and Newton's method come from.
+
+**Read first:** [Derivatives and the downhill step](lecture02-derivatives.qmd) and [Maximum, minimum and the second derivative](lecture03-second-derivative.qmd).
+
+## The idea
+
+At 8:00 you have 1 litre of bread dough. At every moment it grows by its own size per hour: 2 litres would grow at 2 litres per hour. How much dough do you have at 8:30?
+
+You may only use what you know about **one moment**, 8:00.
+
+- **The size** is 1 litre. So your first guess is 1 litre.
+- **The speed** is 1 litre per hour. Half an hour adds 0.5: 1.5 litres. This is too low, because the dough gets faster while it grows.
+- **The speed of the speed** is also 1. If it stays 1, the extra speed begins at 0 and ends at 0.5 litres per hour, so on average it is 0.25. In half an hour it adds $0.25 \cdot 0.5 = 0.125$: 1.625 litres.
+
+The true answer is 1.649 litres. A fourth fact brings you closer still.
+
+This is the idea of a **Taylor series**: match the value, the slope, the bend and so on at one point, and you get a polynomial that copies the curve near that point.
+
+How wrong is the copy? And how far from 8:00 can you trust it?
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The Taylor polynomial
+
+$$P_n(x) = \sum_{k=0}^{n} \frac{f^{(k)}(a)}{k!}\,(x-a)^k$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a$ | The centre: the point that you know |
+| $f^{(k)}(a)$ | Derivative number $k$ at the centre; $k = 0$ is the value itself |
+| $(x-a)^k$ | Distance from the centre, to the power $k$ |
+| $k!$ | Factorial: $k \cdot (k-1) \cdots 1$, and $0! = 1$ |
+| $n$ | How many derivatives you match |
+
+:::
+
+::: {.formula-part}
+
+### The error
+
+$$f(x) - P_n(x) = \frac{f^{(n+1)}(c)}{(n+1)!}\,(x-a)^{n+1}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| right side | The next term of the sum, but with the derivative at $c$ |
+| $c$ | An unknown point between $a$ and $x$; take the worst case |
+| condition | $f$ has $n + 1$ derivatives from $a$ to $x$, both ends included |
+
+:::
+
+::: {.formula-part}
+
+### Three series with centre 0
+
+$$\begin{aligned}
+e^x &= \sum_{k=0}^{\infty} \frac{x^k}{k!} \\
+\sin x &= \sum_{k=0}^{\infty} \frac{(-1)^k\, x^{2k+1}}{(2k+1)!} \\
+\cos x &= \sum_{k=0}^{\infty} \frac{(-1)^k\, x^{2k}}{(2k)!}
+\end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\infty$ | Never stop adding; these three reach the exact value for **every** $x$ |
+| $(-1)^k$ | The sign changes each time |
+| $2k+1$, $2k$ | Odd powers for the sine, even powers for the cosine; $x$ is in radians |
+
+With $ix$ in the first series ($i^2 = -1$) you get Euler's formula: $e^{ix} = \cos x + i \sin x$.
+
+:::
+
+::: {.formula-part}
+
+### The local model of a loss
+
+$$f(x+s) \approx f(x) + f'(x)\,s + \tfrac{1}{2} f''(x)\,s^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x$, $s$ | Where you stand (the centre) and your step; here $n = 2$ |
+| $f'(x)\,s$ | Change because of the slope |
+| $\tfrac{1}{2} f''(x)\,s^2$ | Change because of the bend; $2! = 2$ gives the half |
+
+:::
+
+:::
+
+**Why the factorial?** Derivative number 3 of $(x-a)^3$ is $3 \cdot 2 \cdot 1 = 3!$. For every other power it is 0 at $x = a$. So dividing by $3!$ makes derivative number 3 of the copy exactly $f^{(3)}(a)$.
+
+**Why this error?** For $n = 0$ it is the [mean value theorem](lecture16-six-functions-six-rules-six.qmd): on every trip there is a moment when your speed is equal to your average speed. The general formula is built on the same idea. A series gives the function back only where this error goes to 0. For $e^x$ that is everywhere, because the factorial in the end grows faster than any power.
+
+## Worked example
+
+**The dough.** The size after $x$ hours is $f(x) = e^x$. Every derivative of $e^x$ is again $e^x$, so every fact at the centre $a = 0$ is $e^0 = 1$. At 8:30, $x = 0.5$:
+
+| $k$ | $f^{(k)}(0)$ | $k!$ | Term | Sum so far |
+|---:|---:|---:|---:|---:|
+| 0 | 1 | 1 | 1 | 1 |
+| 1 | 1 | 1 | 0.5 | 1.5 |
+| 2 | 1 | 2 | $0.25 / 2 = 0.125$ | **1.625** |
+| 3 | 1 | 6 | $0.125 / 6 = 0.0208$ | **1.6458** |
+
+The true value is $e^{0.5} = 1.6487$.
+
+**The error after $k = 2$.** The formula says $\frac{e^c}{3!} \cdot 0.5^3$ with $c$ between 0 and 0.5.
+
+- smallest: $\frac{1}{6} \cdot 0.125 = 0.021$
+- largest: $\frac{1.6487}{6} \cdot 0.125 = 0.034$
+- real: $1.6487 - 1.625 = \mathbf{0.024}$, between the two
+
+**A step downhill.** Take the loss $f(w) = e^w - 2w$ and stand at $w = 0$. Its slope is $e^w - 2 = -1$ and its second derivative is $e^w = 1$. The local model is:
+
+$$f(0 + s) \approx 1 - s + \tfrac{1}{2} s^2$$
+
+Its lowest point is where its slope $-1 + s$ is 0, so $s = \mathbf{1}$. The loss falls from 1 to $e - 2 = \mathbf{0.718}$. The model promised 0.5. The lowest loss is 0.614, at $w = \log 2 = 0.693$ (natural logarithm), so you need more steps.
+
+## Write the code
+
+### The dough, term by term
+
+```{.python filename="taylor.py"}
+import math
+
+def taylor(derivatives, x, a=0.0):
+    """Taylor polynomial at x, from the derivatives at the centre a."""
+    total = 0.0
+    for k, d in enumerate(derivatives):          # d = derivative number k
+        total += d / math.factorial(k) * (x - a) ** k
+    return total
+
+for n in range(5):
+    ones = [1] * (n + 1)                         # e^x: every derivative at 0 is 1
+    print(n, round(taylor(ones, 0.5), 4))
+print("true:", round(math.exp(0.5), 4))
+```
+
+```{.text filename="Output"}
+0 1.0
+1 1.5
+2 1.625
+3 1.6458
+4 1.6484
+true: 1.6487
+```
+
+### A series that breaks, and a repair
+
+For $\log(1+x)$ with centre 0, the value is 0 and derivative number $k$ is $\pm (k-1)!$. Divided by $k!$, only $\frac{1}{k}$ is left, so the terms are $\pm\frac{x^k}{k}$:
+
+```{.python filename="log_series.py"}
+def log_series(x, n):
+    """Series of log(1 + x): x - x^2/2 + x^3/3 - ..."""
+    return sum((-1) ** (k + 1) * x ** k / k for k in range(1, n + 1))
+
+print("   n  log(1.5)      log(2.5)  repaired")
+for n in (5, 10, 20, 40):
+    near, far = log_series(0.5, n), log_series(1.5, n)
+    repaired = -log_series(-0.6, n)              # log(2.5) = -log(1 - 0.6)
+    print(f"{n:4}  {near:8.4f}  {far:12.4f}  {repaired:8.4f}")
+print(f"true  {math.log(1.5):8.4f}  {math.log(2.5):12.4f}  {math.log(2.5):8.4f}")
+```
+
+```{.text filename="Output"}
+   n  log(1.5)      log(2.5)  repaired
+   5    0.4073        1.7531    0.9000
+  10    0.4054       -2.4031    0.9156
+  20    0.4055      -96.8286    0.9163
+  40    0.4055  -164192.6411    0.9163
+true    0.4055        0.9163    0.9163
+```
+
+For $x = 1.5$, more terms make it **worse**. The reason sits on the other side: $\log(1+x)$ falls to minus infinity at $x = -1$, and a series reaches equally far to both sides. So it works for $\lvert x \rvert < 1$ and breaks for $\lvert x \rvert > 1$. Exactly at distance 1, it works at $x = 1$, very slowly, and not at $x = -1$.
+
+The repair stays close to the centre: $\log 2.5 = -\log 0.4 = -\log(1 - 0.6)$.
+
+### The local model chooses your step
+
+Test the model of the worked example at $w = 0$, then walk downhill with two methods:
+
+```{.python filename="local_model.py"}
+def loss(w):
+    return math.exp(w) - 2 * w
+
+for s in (0.1, 0.5, 1.0, 2.0):
+    model = 1 - s + s ** 2 / 2
+    print(f"step {s}: model {model:.3f}, real loss {loss(s):.3f}")
+
+w_gd = w_newton = 0.0
+for step in range(1, 5):
+    w_gd -= 0.2 * (math.exp(w_gd) - 2)                           # slope only
+    w_newton -= (math.exp(w_newton) - 2) / math.exp(w_newton)    # slope / bend
+    print(step, f"gradient descent {w_gd:.4f}   Newton {w_newton:.4f}")
+print("lowest point:", round(math.log(2), 4))
+```
+
+```{.text filename="Output"}
+step 0.1: model 0.905, real loss 0.905
+step 0.5: model 0.625, real loss 0.649
+step 1.0: model 0.500, real loss 0.718
+step 2.0: model 1.000, real loss 3.389
+1 gradient descent 0.2000   Newton 1.0000
+2 gradient descent 0.3557   Newton 0.7358
+3 gradient descent 0.4703   Newton 0.6940
+4 gradient descent 0.5502   Newton 0.6931
+lowest point: 0.6931
+```
+
+For a small step the model is almost exact, and for a step of 2 it is far off. A learning rate that is too big can fail in this way.
+
+Both methods go to the lowest point of a local model:
+
+- **[Newton's method](lecture12-newtons-method.qmd)** uses the real bend. The lowest point is at $s = -f'(x)/f''(x)$, if $f''(x) > 0$.
+- **Gradient descent** puts $\frac{1}{\alpha}$ in place of the bend, and the lowest point is at $s = -\alpha f'(x)$. So a small learning rate $\alpha$ means: "I expect a strong bend."
+
+With many weights, the slope becomes the gradient and the bend becomes the Hessian, the table of second derivatives: $f(\mathbf{x}) + \nabla f(\mathbf{x})^\top \mathbf{s} + \frac{1}{2}\mathbf{s}^\top \nabla^2 f(\mathbf{x})\, \mathbf{s}$.
+
+## Common mistakes
+
+- **Forgetting the factorial.** The bend term is $\frac{1}{2} f'' s^2$. Without the half, the Newton step is half as long as it should be.
+- **Trusting a copy far from its centre.** More terms help only where the series reaches the function. Elsewhere, move the centre.
+- **Adding big terms with opposite signs.** With 100 terms, `taylor` gives a value for $e^{-20}$ that is five times too big. The terms go up to 43 million, and their rounding errors are bigger than the answer. Compute $1/e^{20}$ instead.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Taylor Series Approximation](https://www.deep-ml.com/problems/310)
+- [Taylor Expansions and Local Quadratic Models](https://www.deep-ml.com/math-problems/37): by hand
+- [Newton's Method for Optimization](https://www.deep-ml.com/problems/221)
+
+## Sources
+
+- [Power Series and Euler's Great Formula](https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/power-series-eulers-great-formula/), Gilbert Strang, MIT OCW RES.18-005
+- [Calculus Volume 2, section 6.3](https://openstax.org/books/calculus-volume-2/pages/6-3-taylor-and-maclaurin-series), OpenStax (free book): the error formula and more series
+- [Taylor series](https://www.youtube.com/watch?v=3d6DsjIBzJ4), 3Blue1Brown

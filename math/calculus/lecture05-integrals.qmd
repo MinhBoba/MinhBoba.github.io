@@ -1,0 +1,250 @@
+---
+title: "Integrals: Adding Up Tiny Pieces"
+subtitle: "Calculus · Lecture 5"
+lecture: 5
+route: 31
+date: "2026-12-24"
+description: "Turn a changing rate into a total, and see why chances and averages are areas."
+categories: ["Calculus", Integrals, Monte Carlo]
+---
+
+{{< video https://www.youtube.com/watch?v=2qxY859dzzQ title="Big Picture: Integrals (MIT OpenCourseWare)" >}}
+
+**After this page you can** turn a rate into a total with thin slices, get the same total from the Fundamental Theorem, and estimate an integral with random points.
+
+**Read first:** [Derivatives and the downhill step](lecture02-derivatives.qmd).
+
+## The idea
+
+It rains for 4 hours, and a pipe leads the water from the roof into an empty barrel. A meter on the pipe shows how fast the water flows. The flow starts at 0, grows to 12 litres per hour in the middle of the rain, and falls back to 0. How much water is in the barrel at the end?
+
+At a steady 12, it would be $12 \times 4 = 48$ litres. But the flow was lower most of the time.
+
+So cut the time into pieces. Inside a short piece the flow hardly changes, so rate times time is nearly right. Read the meter in the middle of each piece and add:
+
+- 2 pieces of 2 hours: 36 litres
+- 4 pieces of 1 hour: 33 litres
+- 8 pieces of half an hour: 32.25 litres
+
+The answers settle at 32 litres. This limit is the **integral**: a sum of endlessly many, endlessly thin pieces.
+
+There is a second way, without pieces. Look at the water level before and after the rain: the **difference** is the total.
+
+So the flow is the slope of the level, and the level is the running total of the flow. This connection is the **Fundamental Theorem of Calculus**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Definite integral
+
+$$\int_a^b f(x)\, dx = \lim_{n \to \infty} \sum_{i=1}^{n} f(x_i)\, \Delta x$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\Delta x = \frac{b - a}{n}$ | Width of one of $n$ equal slices of $[a, b]$ |
+| $x_i$ | A point in slice $i$. If $f$ is continuous, every choice gives the same limit |
+| $f(x_i)\, \Delta x$ | Height times width: the area of one thin rectangle |
+| $\int_a^b \dots dx$ | The total when the slices get thinner and thinner |
+
+Where $f$ is below 0, the area counts as negative.
+
+:::
+
+::: {.formula-part}
+
+### Fundamental Theorem
+
+$$\begin{aligned} &F(x) = \int_a^x f(t)\, dt \;\Rightarrow\; F'(x) = f(x) \\ &F' = f \;\Rightarrow\; \int_a^b f(x)\, dx = F(b) - F(a) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f$ | The rate. Condition: $f$ is **continuous** (no jumps) on $[a, b]$ |
+| $\int_a^x f(t)\, dt$ | Running total from $a$ up to $x$ |
+| first line | The slope of the running total is the rate |
+| second line | Total = end minus start, for **any** $F$ with slope $f$ |
+
+:::
+
+::: {.formula-part}
+
+### Chance and average
+
+$$\begin{aligned} P(a \le X \le b) &= \int_a^b p(x)\, dx \\ \mathbb{E}[X] &= \int_{-\infty}^{\infty} x\, p(x)\, dx \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(x)$ | Density of the random number $X$; its total area is 1 |
+| $p(x)\, dx$ | Chance to land in one very thin slice |
+| $x\, p(x)\, dx$ | Value times its chance |
+| $\mathbb{E}[X]$ | Expected value: the average in the long run |
+
+:::
+
+::: {.formula-part}
+
+### Monte Carlo
+
+$$\int_a^b f(x)\, dx \approx (b - a) \cdot \frac{1}{n} \sum_{i=1}^{n} f(x_i)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_i$ | A **random** point; every place between $a$ and $b$ is equally likely |
+| $\frac{1}{n}\sum f(x_i)$ | Average height at the random points |
+| $b - a$ | Width: average height times width is the area |
+| typical error | $(b - a)\,\sigma / \sqrt{n}$, where $\sigma$ is the standard deviation (spread) of the heights |
+
+:::
+
+:::
+
+Why is the slope of the total equal to the rate? Go from $x$ to $x + h$. The new slice has width $h$ and a height of about $f(x)$, so the total grows by about $f(x) \cdot h$. Divide by $h$ and you get $f(x)$. This needs a continuous $f$, which hardly changes inside a tiny slice. Where the rate jumps, the total has a corner and no single slope.
+
+The second line follows. The running total is 0 at $a$, so for it, end minus start is the integral. Any other function with the same slope on the whole interval differs from it only by a constant, which cancels in $F(b) - F(a)$.
+
+## Worked example
+
+The flow of the story is $f(t) = 12t - 3t^2$ litres per hour, with $t$ from 0 to 4 hours.
+
+**With slices.** Four pieces of 1 hour:
+
+| Piece | Middle $t$ | Flow | Flow × 1 hour |
+|:------|------:|------:|------:|
+| 1 | 0.5 | 5.25 | 5.25 |
+| 2 | 1.5 | 11.25 | 11.25 |
+| 3 | 2.5 | 11.25 | 11.25 |
+| 4 | 3.5 | 5.25 | 5.25 |
+| **Total** | | | **33** |
+
+**With the Fundamental Theorem.** Find a function with slope $12t - 3t^2$. The power rule backwards gives the level $F(t) = 6t^2 - t^3$. Then:
+
+- the whole rain: $F(4) - F(0) = (96 - 64) - 0 = \mathbf{32}$ litres
+- from hour 1 to hour 3: $F(3) - F(1) = 27 - 5 = \mathbf{22}$ litres
+
+**A random drop.** Pick one drop from the barrel, all equally likely. When did it arrive? Its density is the flow divided by the total: $p(t) = f(t)/32$.
+
+- Chance of the first hour: $\frac{F(1) - F(0)}{32} = \frac{5}{32} = \mathbf{0.156}$
+- Average arrival time:
+
+$$\begin{aligned} \int_0^4 t\, p(t)\, dt &= \frac{1}{32}\left[4t^3 - \tfrac{3}{4}t^4\right]_0^4 \\ &= \frac{256 - 192}{32} = \mathbf{2} \end{aligned}$$
+
+## Write the code
+
+### Add the slices
+
+```{.python filename="midpoint.py"}
+import numpy as np
+
+def flow(t):
+    """Litres per hour at time t."""
+    return 12 * t - 3 * t**2
+
+def midpoint(f, a, b, n):
+    """Add n rectangles; each height is taken in the middle of its slice."""
+    width = (b - a) / n
+    middles = a + width * (np.arange(n) + 0.5)
+    return float(np.sum(f(middles)) * width)
+
+for n in (1, 2, 4, 8, 16):
+    total = midpoint(flow, 0, 4, n)
+    print(f"{n:2} slices: {total:7.4f}  error {total - 32:7.4f}")
+```
+
+```{.text filename="Output"}
+ 1 slices: 48.0000  error 16.0000
+ 2 slices: 36.0000  error  4.0000
+ 4 slices: 33.0000  error  1.0000
+ 8 slices: 32.2500  error  0.2500
+16 slices: 32.0625  error  0.0625
+```
+
+Twice as many slices make the error **four times** smaller. This is typical of the midpoint rule on a smooth curve.
+
+### Rate and total are opposites
+
+Compare end minus start with the slices. Then nudge the end of the running total and see how fast it grows:
+
+```{.python filename="theorem.py"}
+def level(t):
+    """Litres in the barrel at time t. Its slope is flow(t)."""
+    return 6 * t**2 - t**3
+
+print("hour 1 to 3, end minus start:", level(3) - level(1))
+print("hour 1 to 3, slices:         ", round(midpoint(flow, 1, 3, 1000), 3))
+
+def running_total(t):
+    return midpoint(flow, 0, t, 1000)
+
+h = 1e-4
+growth = (running_total(1 + h) - running_total(1 - h)) / (2 * h)
+print("slope of the total at hour 1:", round(growth, 3), "| flow:", flow(1))
+```
+
+```{.text filename="Output"}
+hour 1 to 3, end minus start: 22
+hour 1 to 3, slices:          22.0
+slope of the total at hour 1: 9.0 | flow: 9
+```
+
+### Random points
+
+Monte Carlo reads the meter at random moments. Here is its typical error in 1000 experiments, next to the midpoint rule:
+
+```{.python filename="monte_carlo.py"}
+def monte_carlo(f, a, b, n, rng):
+    """Average height at n random points, times the width."""
+    points = rng.uniform(a, b, size=n)
+    return float((b - a) * np.mean(f(points)))
+
+rng = np.random.default_rng(0)
+for n in (10, 100, 1000):
+    errors = [monte_carlo(flow, 0, 4, n, rng) - 32 for _ in range(1000)]
+    typical = np.sqrt(np.mean(np.square(errors)))      # root of the mean square
+    slices = midpoint(flow, 0, 4, n) - 32
+    print(f"n = {n:4}: midpoint {slices:.6f}, random {typical:.1f}")
+```
+
+```{.text filename="Output"}
+n =   10: midpoint 0.160000, random 4.5
+n =  100: midpoint 0.001600, random 1.4
+n = 1000: midpoint 0.000016, random 0.5
+```
+
+With 10 times more points, the midpoint error is 100 times smaller. The random error is only about 3 times smaller, because it falls like $1/\sqrt{n}$ (see [the law of large numbers](../mit6041/lecture19-law-of-large-numbers.qmd)). So why use random points?
+
+Because of **many inputs**. Ten friends each arrive at a random moment of the same hour. When does the last one arrive, on average? This is an integral over 10 inputs, and only 10 slices per input make $10^{10}$ boxes. The typical error of random points still falls like $1/\sqrt{n}$:
+
+```{.python filename="ten_inputs.py"}
+arrivals = rng.uniform(0, 1, size=(100_000, 10))     # one row = one evening
+print("random points:", round(float(arrivals.max(axis=1).mean()), 3))
+print("exact:        ", round(10 / 11, 3))
+```
+
+```{.text filename="Output"}
+random points: 0.909
+exact:         0.909
+```
+
+Machine learning does the same. The true loss is an average over all possible data, and a small random batch gives a Monte Carlo estimate of it. [Stochastic gradient descent](../mit18065/lecture25-stochastic-gradient-descent.qmd) follows the slope of such an estimate.
+
+## Common mistakes
+
+- **Forgetting the width.** Multiply each height by $\Delta x$, or the sum grows with $n$.
+- **Reading the density as a chance.** At hour 2 the density of the drop is 0.375 per hour. Multiply it by a small width to get a chance.
+- **Using one end only.** The total is $F(b) - F(a)$. Leaving out $F(a)$ is safe only when it is 0.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Continuous Expected Value by Midpoint Rectangles](https://www.deep-ml.com/problems/2857)
+- [Demonstrate Law of Large Numbers with Sampling](https://www.deep-ml.com/problems/342)
+- [Common Distributions II: Normal, Poisson, Exponential](https://www.deep-ml.com/math-problems/22)
+
+## Sources
+
+- [Big Picture: Integrals](https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/big-picture-integrals/), Gilbert Strang, MIT OCW RES.18-005
+- [Calculus Volume 1, section 5.3](https://openstax.org/books/calculus-volume-1/pages/5-3-the-fundamental-theorem-of-calculus), OpenStax: the Fundamental Theorem of Calculus
+- [Calculus Volume 2, section 3.6](https://openstax.org/books/calculus-volume-2/pages/3-6-numerical-integration), OpenStax: the midpoint rule and its error

@@ -1,0 +1,221 @@
+---
+title: "Counting Successes: Binomial, Geometric and Poisson"
+subtitle: "Probability · Lecture 13"
+lecture: 13
+route: 32
+date: "2026-12-24"
+description: "Three ready formulas for yes-or-no trials: how many successes, how long until the first one, and how many rare events."
+categories: ["Probability", Binomial, Poisson]
+---
+
+{{< video https://www.youtube.com/watch?v=gMTiAeE0NCw title="MIT 6.041 Lecture 13: Bernoulli Process" >}}
+
+**After this page you can** compute the chance of any number of successes, say how long you wait for the first one, and choose between the binomial and the Poisson formula.
+
+**Read first:** [Random variables, averages and spread](lecture05-random-variables.qmd), for the mean and the variance, and [Conditional probability](lecture02-conditioning-bayes.qmd).
+
+## The idea
+
+A breakfast cereal has a toy in 1 of 4 boxes (invented numbers). One box tells you nothing about the next. You buy 4 boxes. Do you get a toy?
+
+"One in four, and I have four, so yes." But call a box without a toy empty. The first box is empty with chance 3/4, and so is every other box. All four are empty with chance $0.75 \cdot 0.75 \cdot 0.75 \cdot 0.75 = 0.32$. Almost one family in three goes home without a toy.
+
+Each box is a **trial**: it ends in yes or no, always with the same chance, and the trials do not affect each other. You can ask three questions, and each has its own ready formula:
+
+1. **How many toys are in 4 boxes?** The number of trials is fixed: **binomial**.
+2. **How many boxes until the first toy?** You stop at the first success: **geometric**.
+3. **How many golden tickets does a shop sell in a month?** It sells 2,000 boxes, and 1 in 1,000 holds a ticket. Very many trials, each with a tiny chance: **Poisson**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Binomial: how many successes in n trials?
+
+$$P(X = k) = \binom{n}{k}\, p^k (1-p)^{n-k}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $n$, $p$ | Number of trials, and the chance of success in each |
+| $p^k (1-p)^{n-k}$ | Chance of **one exact order** with $k$ successes |
+| $\binom{n}{k}$ | "$n$ choose $k$" $= \frac{n!}{k!\,(n-k)!}$: how many such orders exist; $n! = 1 \cdot 2 \cdots n$, and $0! = 1$ |
+| Mean, variance | $np$ and $np(1-p)$ |
+
+:::
+
+::: {.formula-part}
+
+### Geometric: how long until the first success?
+
+$$P(T = k) = (1-p)^{k-1}\, p$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $T$ | Number of the trial with the first success: 1, 2, 3, ... |
+| $(1-p)^{k-1}$ | First $k-1$ failures ... |
+| $p$ | ... then one success |
+| Mean | $1/p$ |
+
+:::
+
+::: {.formula-part}
+
+### No memory
+
+$$P(T > s + t \mid T > s) = P(T > t)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $T > s$ | You have had $s$ failures and no success |
+| $T > s + t$ | At least $t$ more failures follow |
+| $=$ | The past failures change nothing |
+
+:::
+
+::: {.formula-part}
+
+### Poisson: how many rare events?
+
+$$P(X = k) = e^{-\lambda}\, \frac{\lambda^k}{k!}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\lambda = np$ | Average number of events ("lambda"); you may know it without knowing $n$ and $p$ |
+| $e^{-\lambda}$ | Chance of no event at all; $e = 2.718\dots$ |
+| $\lambda^k / k!$ | Compares $k$ events with no event; it is 1 for $k = 0$ |
+| Mean, variance | Both are $\lambda$ |
+
+:::
+
+:::
+
+**Binomial mean and variance.** Write 1 for a success and 0 for a failure. One trial has mean $p$ and variance $p(1-p)$. Add up $n$ trials. Means always add up. Variances add up here because the trials are independent.
+
+**No memory.** The first $k$ trials all fail with chance $P(T > k) = (1-p)^k$. If $T > s + t$, then $T > s$ is also true, so divide $(1-p)^{s+t}$ by $(1-p)^s$. Only $(1-p)^t$ is left.
+
+**Poisson.** Keep $\lambda = np$ fixed and let $n$ grow. The chance of no event, $(1 - \lambda/n)^n$, gets closer and closer to $e^{-\lambda}$, and the other values of $k$ follow in a similar way. So use Poisson when $n$ is large and $p$ is small. For any question about the count, such as "3 or more?", the two answers differ by at most $p$.
+
+## Worked example
+
+**Four boxes**, with $n = 4$ and $p = 1/4$. For two toys, the exact order "toy, toy, empty, empty" has the chance $0.25^2 \cdot 0.75^2 = 0.0352$. There are $\binom{4}{2} = \frac{24}{2 \cdot 2} = 6$ such orders, so $P(X = 2) = 6 \cdot 0.0352 = \mathbf{0.211}$. All five values:
+
+| Toys $k$ | 0 | 1 | 2 | 3 | 4 |
+|:------|---:|---:|---:|---:|---:|
+| Orders | 1 | 4 | 6 | 4 | 1 |
+| Chance | **0.316** | 0.422 | 0.211 | 0.047 | 0.004 |
+
+The mean is $np = \mathbf{1}$ toy and the variance is $np(1-p) = 4 \cdot 0.25 \cdot 0.75 = \mathbf{0.75}$.
+
+**Until the first toy.** The first toy is in box 3 with chance $0.75^2 \cdot 0.25 = \mathbf{0.141}$. Call the average number of boxes $m$. You always open one box. With chance 3/4 it is empty, and you are back at the start:
+
+$$m = 1 + 0.75\, m \quad \Rightarrow \quad m = \frac{1}{0.25} = \mathbf{4}$$
+
+**Golden tickets.** With $n = 2000$ and $p = 0.001$ we get $\lambda = 2$. A month without any ticket has the chance $e^{-2} = \mathbf{0.135}$. The binomial formula gives $0.999^{2000} = 0.135$, the same to three digits.
+
+## Write the code
+
+### The three formulas
+
+```{.python filename="counting.py"}
+import math
+import numpy as np
+
+def binomial(k, n, p):
+    """Chance of k successes in n trials."""
+    return math.comb(n, k) * p**k * (1 - p) ** (n - k)
+
+def geometric(k, p):
+    """Chance that the first success is trial number k."""
+    return (1 - p) ** (k - 1) * p
+
+def poisson(k, lam):
+    """Chance of k events when the average is lam."""
+    return math.exp(-lam) * lam**k / math.factorial(k)
+
+toys = [binomial(k, 4, 0.25) for k in range(5)]
+mean = sum(k * toys[k] for k in range(5))
+variance = sum((k - mean) ** 2 * toys[k] for k in range(5))
+print("toys in 4 boxes:   ", [round(c, 3) for c in toys])
+print("mean, variance:    ", round(mean, 3), round(variance, 3))
+print("first toy in box 3:", round(geometric(3, 0.25), 3))
+print("no golden ticket:  ", round(poisson(0, 2), 3),
+      round(binomial(0, 2000, 0.001), 3))
+```
+
+```{.text filename="Output"}
+toys in 4 boxes:    [0.316, 0.422, 0.211, 0.047, 0.004]
+mean, variance:     1.0 0.75
+first toy in box 3: 0.141
+no golden ticket:   0.135 0.135
+```
+
+All numbers match the hand calculation.
+
+### Five empty boxes: is a toy due now?
+
+Follow 100,000 families until their first toy, and keep only those that started with five empty boxes:
+
+```{.python filename="no_memory.py"}
+rng = np.random.default_rng(0)
+boxes = rng.geometric(0.25, size=100_000)         # boxes until the first toy
+unlucky = boxes[boxes > 5]                        # the first five were empty
+
+print("all families, average boxes:   ", round(boxes.mean(), 2))
+print("unlucky families:              ", len(unlucky))
+print("boxes they needed after box 5: ", round((unlucky - 5).mean(), 2))
+```
+
+```{.text filename="Output"}
+all families, average boxes:    3.99
+unlucky families:               23614
+boxes they needed after box 5:  4.02
+```
+
+The unlucky families still need about 4 more boxes, like everybody at the start.
+
+### How good is the Poisson shortcut?
+
+Keep the average at $\lambda = 2$, change the number of trials, and print the largest gap between the two formulas:
+
+```{.python filename="poisson_error.py"}
+for n in [4, 20, 200, 2000]:
+    p = 2 / n
+    gaps = [abs(binomial(k, n, p) - poisson(k, 2)) for k in range(21)]
+    print(f"n = {n:4}, p = {p:5}: largest gap {max(gaps):.5f},",
+          f"variance {n * p * (1 - p):.3f}")
+```
+
+```{.text filename="Output"}
+n =    4, p =   0.5: largest gap 0.10433, variance 1.000
+n =   20, p =   0.1: largest gap 0.01451, variance 1.800
+n =  200, p =  0.01: largest gap 0.00136, variance 1.980
+n = 2000, p = 0.001: largest gap 0.00014, variance 1.998
+```
+
+When $p$ gets 10 times smaller, the gap gets about 10 times smaller too. The last column shows why: the binomial variance $np(1-p)$ is close to $\lambda = 2$ only when $p$ is small. A large $n$ alone is not enough. For many trials with a chance that is not close to 0 or 1, use the binomial itself, or the bell curve from the [central limit theorem](lecture20-central-limit-theorem.qmd).
+
+## Common mistakes
+
+- **Forgetting the number of orders.** $p^k(1-p)^{n-k}$ is the chance of one exact order. Multiply by $\binom{n}{k}$.
+- **Using these formulas when the trials affect each other.** If you draw cards and do not put them back, the chance changes with every card.
+- **Mixing up two kinds of geometric.** Some books count only the failures before the success. Their mean is $1/p - 1$. NumPy counts the trials, as on this page.
+- **Using Poisson without looking at the variance.** If the average changes from day to day, the variance of real counts is larger than the mean (**overdispersion**), and plain Poisson makes you too sure. [Poisson regression](../../ml/cs229/lecture04-generalized-linear-models.qmd) lets the average depend on what you know.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How many heads?](https://www.deep-ml.com/intuition/how-many-heads)
+- [Until the first six](https://www.deep-ml.com/intuition/until-the-first-six)
+- [Poisson Distribution Probability Calculator](https://www.deep-ml.com/problems/81)
+- [Binomial Distribution Probability](https://www.deep-ml.com/problems/79)
+- [Poisson Deviance and Overdispersion](https://www.deep-ml.com/problems/1367)
+
+## Sources
+
+- [Lecture 13: Bernoulli Process](https://www.youtube.com/watch?v=gMTiAeE0NCw), John Tsitsiklis, MIT 6.041
+- [Lecture 14: Poisson Process I](https://www.youtube.com/watch?v=jsqSScywvMc), John Tsitsiklis: events that can happen at any moment
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, sections 6.1 and 6.2

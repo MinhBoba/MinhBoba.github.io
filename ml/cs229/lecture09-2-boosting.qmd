@@ -1,0 +1,283 @@
+---
+title: "Boosting: Small Trees That Repair Each Other"
+subtitle: "Classical ML · Lecture 9, part 2"
+lecture: 9.2
+route: 160
+date: "2026-12-24"
+description: "Add many small trees in a row, each one fitted to the errors that are still left."
+categories: ["Classical ML", Regression, Ensembles]
+---
+
+{{< video https://www.youtube.com/watch?v=3CC4N4z3GJc title="StatQuest: Gradient Boost Part 1, Regression Main Ideas" >}}
+
+Full lecture: [CS229 Lecture 9 on YouTube](https://www.youtube.com/watch?v=wr9gUr-eWdA) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on gradient boosting.
+
+**After this page you can** do two rounds of gradient boosting by hand, write it in NumPy, and stop it before it overfits.
+
+**Read first:** [Decision trees and random forests](lecture09-trees-forests.qmd) and [Overfitting](lecture08-overfitting-regularization.qmd).
+
+## The idea
+
+You bake four potatoes and write down when each one is soft (invented numbers):
+
+| Weight (g) | 100 | 200 | 300 | 400 |
+|:------|:---:|:---:|:---:|:---:|
+| Time (min) | 40 | 50 | 60 | 90 |
+
+Start with a simple guess: every potato needs 60 minutes, the average. The errors (real time minus guess) are −20, −10, 0 and +30 minutes. Do not start again. Ask what is still wrong. A tree with one question, called a **stump**, sees that the potato above 350 g needs more time and the others need less. Add half of this correction to the first guess, to be careful. Then look at the new errors and ask again.
+
+This is **boosting**: many weak helpers in a row, and each one repairs what is still wrong. A random forest grows large trees independently, and each one learns the answers. In boosting, small trees learn the errors that are left.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### A sum of small corrections
+
+$$F_M(\mathbf{x}) = F_0 + \nu \sum_{m=1}^{M} h_m(\mathbf{x})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $F_0$ | First guess; for squared error, the average |
+| $h_m$ | Small tree number $m$ |
+| $\nu$ | Learning rate (say "nu"): how much of each correction you use, such as 0.1 |
+| $M$ | Number of rounds |
+
+:::
+
+::: {.formula-part}
+
+### What each tree learns
+
+$$r^{(i)} = -\frac{\partial\, \ell\left(y^{(i)}, F\right)}{\partial F} \quad \text{at } F = F_{m-1}(\mathbf{x}^{(i)})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\ell(y, F)$ | Loss of one example when the prediction is $F$ |
+| $F_{m-1}$ | The team before round $m$ |
+| $r^{(i)}$ | **Pseudo-residual**: the direction that lowers the loss. For $\frac{1}{2}(y - F)^2$ it is the plain error $y - F$ |
+
+:::
+
+::: {.formula-part}
+
+### The value of a leaf
+
+$$v = -\frac{G}{H + \lambda}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $G$ | Sum of $\partial \ell / \partial F$ in this leaf: minus the sum of the pseudo-residuals |
+| $H$ | Sum of the second derivatives. For $\frac{1}{2}(y - F)^2$ it is the number of examples |
+| $\lambda$ | Price for large values, as in ridge. With $\lambda = 0$ and squared error, $v$ is the average error |
+
+:::
+
+::: {.formula-part}
+
+### AdaBoost: the older version
+
+$$\begin{aligned} \alpha &= \tfrac{1}{2} \ln \frac{1 - \text{err}}{\text{err}} \\ w_i &\leftarrow w_i\, e^{-\alpha\, y^{(i)} h(\mathbf{x}^{(i)})} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $y^{(i)},\ h(\mathbf{x}^{(i)})$ | Real class and answer of the stump, both $-1$ or $+1$ |
+| $w_i$ | Weight of example $i$: equal at the start, rescaled after each round to add up to 1 |
+| $\text{err}$ | Total weight of the wrong answers |
+| $\alpha$ | Vote of this stump: large when it makes few mistakes. The team answers with the sign of $\sum \alpha\, h(\mathbf{x})$ |
+
+:::
+
+:::
+
+**Why the negative gradient?** This is [gradient descent](lecture02-linear-regression.qmd), but it moves the **predictions** instead of the weights. Each prediction should go downhill on its own loss. A tree copies these directions as well as it can, so it also works for new inputs. AdaBoost fits the same frame, with the loss $e^{-yF}$.
+
+**Why this leaf value?** If you add $v$ to all predictions in a leaf, the loss changes by about $Gv + \frac{1}{2}Hv^2$. Add the price $\frac{1}{2}\lambda v^2$, set the slope $G + (H + \lambda)v$ to 0, and you get the formula.
+
+## Worked example
+
+Learning rate $\nu = 0.5$. The first guess is $(40 + 50 + 60 + 90)/4 = 60$.
+
+**Round 1.** The errors are −20, −10, 0, 30. Try the three possible cuts. Each side predicts its average error.
+
+| Cut | Left predicts | Right predicts | Squared error left |
+|:------|---:|---:|---:|
+| 150 g | −20 | 6.67 | 866.7 |
+| 250 g | −15 | 15 | 500 |
+| 350 g | −10 | 30 | **200** |
+
+The cut at 350 g wins. Add half of it: −5 for the three small potatoes, +15 for the large one.
+
+**Round 2.** The new errors are −15, −5, 5, 15. Now the cut at 250 g is best, with −10 and +10. Add half again.
+
+| Weight (g) | Real | Start | After round 1 | After round 2 |
+|---:|---:|---:|---:|---:|
+| 100 | 40 | 60 | 55 | 50 |
+| 200 | 50 | 60 | 55 | 50 |
+| 300 | 60 | 60 | 55 | 60 |
+| 400 | 90 | 60 | 75 | 80 |
+| mean squared error | | **350** | **125** | **50** |
+
+**The leaf formula.** In round 1, the leaf with the large potato has $G = 60 - 90 = -30$ and $H = 1$. With $\lambda = 0$ its value is **30**. With $\lambda = 1$ it is $30 / 2 = \mathbf{15}$: one single example is not trusted fully.
+
+**AdaBoost.** Four examples weigh 0.25 each, and a stump gets one wrong. So $\text{err} = 0.25$ and $\alpha = \frac{1}{2} \ln 3 = \mathbf{0.549}$. The wrong one now weighs $0.25 \cdot e^{0.549} = 0.433$, each right one $0.25 \cdot e^{-0.549} = 0.144$. After rescaling, the wrong one has weight **0.5** and the others 0.167 each. The next stump must take it seriously.
+
+## Write the code
+
+### Two rounds, as by hand
+
+A stump is a tree of depth 1, so we write a tree that predicts numbers. When a side with $n$ errors predicts their average, $\sum r^2 - \left(\sum r\right)^2 / n$ is left. Only the second part depends on the cut, so we make it as large as possible, added over both sides.
+
+```{.python filename="boost.py"}
+import numpy as np
+
+def best_cut(X, r):
+    """(feature, cut) that leaves the smallest squared error, or None."""
+    n, best, found = len(r), r.sum() ** 2 / len(r) + 1e-9, None
+    for j in range(X.shape[1]):
+        order = np.argsort(X[:, j])
+        x, left = X[order, j], np.cumsum(r[order])[:-1]   # sum of r on the left
+        n_left = np.arange(1, n)
+        score = left ** 2 / n_left + (r.sum() - left) ** 2 / (n - n_left)
+        score[x[1:] == x[:-1]] = 0                        # no cut between equal values
+        i = score.argmax()
+        if score[i] > best:
+            best, found = score[i], (j, (x[i] + x[i + 1]) / 2)
+    return found
+
+def grow(X, r, depth):
+    """A tree that predicts r. A leaf is the average of its examples."""
+    cut = best_cut(X, r) if depth > 0 and len(r) > 1 else None
+    if cut is None:
+        return float(r.mean())
+    left = X[:, cut[0]] <= cut[1]
+    return cut, grow(X[left], r[left], depth - 1), grow(X[~left], r[~left], depth - 1)
+
+def predict(tree, X):
+    if isinstance(tree, float):
+        return np.full(len(X), tree)
+    (j, cut), left, right = tree
+    return np.where(X[:, j] <= cut, predict(left, X), predict(right, X))
+
+def boost(X, y, start, rate, rounds, depth, residual=lambda y, F: y - F):
+    """Fit each new tree to what is still wrong. Returns the trees."""
+    F, trees = np.full(len(y), float(start)), []
+    for _ in range(rounds):
+        trees.append(grow(X, residual(y, F), depth))
+        F = F + rate * predict(trees[-1], X)
+    return trees
+
+def after_each_round(trees, X, start, rate):
+    """Predictions of the team: one row per round."""
+    return start + rate * np.cumsum([predict(t, X) for t in trees], axis=0)
+
+grams, minutes = np.array([[100.0], [200], [300], [400]]), np.array([40.0, 50, 60, 90])
+trees = boost(grams, minutes, start=60, rate=0.5, rounds=2, depth=1)
+for F in after_each_round(trees, grams, start=60, rate=0.5):
+    print(F, "mean squared error", np.mean((F - minutes) ** 2))
+```
+
+```{.text filename="Output"}
+[55. 55. 55. 75.] mean squared error 125.0
+[50. 50. 60. 80.] mean squared error 50.0
+```
+
+### One deep tree, bagging, boosting
+
+Now 200 invented potatoes with four features between 0 and 1: weight, oven heat, kind, and colour, which does nothing. The luck in the times has a variance of 25, so no model can expect an error below 25 on new potatoes.
+
+```{.python filename="compare.py"}
+rng = np.random.default_rng(0)
+
+def bake(n):
+    X = rng.random((n, 4))
+    time = 30 + 40 * X[:, 0] * (1.5 - X[:, 1]) + 8 * (X[:, 2] > 0.5)
+    return X, time + rng.normal(0, 5, n)
+
+def mse(guess, y):
+    return np.mean((guess - y) ** 2, axis=-1)
+
+X, y = bake(200)
+X_val, y_val = bake(500)
+X_test, y_test = bake(1000)
+
+deep = grow(X, y, depth=30)
+print(f"deep tree: training {mse(predict(deep, X), y):.1f},"
+      f" test {mse(predict(deep, X_test), y_test):.1f}")
+
+rows = rng.integers(0, 200, (50, 200))                    # drawn with replacement
+bag = [predict(grow(X[i], y[i], depth=30), X_test) for i in rows]
+print(f"bagging, 50 deep trees: test {mse(np.mean(bag, axis=0), y_test):.1f}")
+
+for rate in [1.0, 0.1]:
+    trees = boost(X, y, y.mean(), rate, rounds=200, depth=2)
+    train = mse(after_each_round(trees, X, y.mean(), rate), y)
+    val = mse(after_each_round(trees, X_val, y.mean(), rate), y_val)
+    test = mse(after_each_round(trees, X_test, y.mean(), rate), y_test)
+    best = val.argmin()                                   # stop here
+    print(f"boosting, rate {rate}: best after {best + 1} rounds")
+    for m in [best, 199]:
+        print(f"  round {m + 1:3d}: training {train[m]:4.1f},"
+              f" validation {val[m]:.1f}, test {test[m]:.1f}")
+```
+
+```{.text filename="Output"}
+deep tree: training 0.0, test 63.8
+bagging, 50 deep trees: test 36.8
+boosting, rate 1.0: best after 4 rounds
+  round   4: training 26.3, validation 52.6, test 51.3
+  round 200: training  0.0, validation 68.7, test 67.3
+boosting, rate 0.1: best after 126 rounds
+  round 126: training  7.5, validation 36.0, test 32.1
+  round 200: training  4.8, validation 36.4, test 32.9
+```
+
+- The **deep tree** knows its 200 potatoes by heart. **Bagging** averages much of the luck away.
+- **Boosting with rate 1** is best after 4 rounds. Then the training error falls to 0 while the test error rises: overfitting.
+- **Boosting with rate 0.1** needs 126 rounds, but it reaches 32.1, the best result here. The validation set chose the round, not the test set. That is extra help: only boosting got these 500 potatoes.
+
+### Another loss, the same loop
+
+For yes or no answers, let $F$ be the score of [logistic regression](lecture03-logistic-regression.qmd). The pseudo-residual of the log loss is $y - p$, so only `residual` changes. Our leaves keep the average of $y - p$. The library XGBoost uses $-G/(H + \lambda)$, where $H$ is the sum of $p(1 - p)$.
+
+```{.python filename="yes_or_no.py"}
+late, late_test = (y > 60) * 1.0, y_test > 60             # needs over an hour?
+trees = boost(X, late, start=0, rate=0.3, rounds=100, depth=2,
+              residual=lambda y, F: y - 1 / (1 + np.exp(-F)))
+score = after_each_round(trees, X_test, 0, 0.3)[-1]       # score > 0: chance > 50%
+one_tree = predict(grow(X, late, depth=30), X_test)
+print("one deep tree:", np.mean((one_tree > 0.5) == late_test))
+print("boosting:     ", np.mean((score > 0) == late_test))
+```
+
+```{.text filename="Output"}
+one deep tree: 0.889
+boosting:      0.903
+```
+
+Here boosting is a little better.
+
+## Common mistakes
+
+- **Running all the rounds you can afford.** Keep the round with the lowest validation error (**early stopping**).
+- **A large learning rate.** With a small one, no single tree decides much, but you need more rounds.
+- **Fitting every tree to the answers.** The target is the pseudo-residual, computed again in every round.
+- **Deep trees inside boosting.** Each one copies the luck in the training data. Start with a depth of 1 to 6.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Fix the last one’s mistakes](https://www.deep-ml.com/intuition/fix-the-last-ones-mistakes)
+- [Boosting as Gradient Descent in Function Space: Pseudo-Residuals for Any Loss](https://www.deep-ml.com/math-problems/497)
+- [Implement Gradient Boosting Regressor Step](https://www.deep-ml.com/problems/344)
+- [Implement AdaBoost Fit Method](https://www.deep-ml.com/problems/38)
+
+## Sources
+
+- [CS229 supplemental notes: Boosting](https://cs229.stanford.edu/extra-notes/boosting.pdf), John Duchi
+- [CS229 Lecture 9: Decision Trees and Ensemble Methods](https://www.youtube.com/watch?v=wr9gUr-eWdA), Stanford, autumn 2018
+- [Introduction to Boosted Trees](https://xgboost.readthedocs.io/en/stable/tutorials/model.html), XGBoost documentation
+- [Gradient Boost Part 1: Regression Main Ideas](https://www.youtube.com/watch?v=3CC4N4z3GJc), StatQuest

@@ -1,0 +1,256 @@
+---
+title: "Positive Definite Matrices: Bowl, Pass or Valley Floor"
+subtitle: "Linear Algebra · Lecture 27"
+lecture: 27
+route: 204
+date: "2026-12-24"
+description: "Find out whether a flat point is really a lowest point, and split a matrix into two triangles with Cholesky."
+categories: ["Linear Algebra", Eigenvalues, Optimization]
+---
+
+{{< video https://www.youtube.com/watch?v=vF7eyJ2g3kU title="Lecture 27: Positive Definite Matrices and Minima (MIT 18.06)" >}}
+
+**After this page you can** test in four ways whether a symmetric matrix is positive definite, decide whether a flat point is a minimum, and write the Cholesky decomposition.
+
+**Read first:** [Eigenvalues and eigenvectors](lecture21-eigenvalues.qmd), [Solving linear systems by elimination](lecture02-elimination.qmd) and [Convex functions](../ee364a/lecture03-convex-functions.qmd).
+
+## The idea
+
+You hike in thick fog. You see only the ground around your feet, and it is flat. Is this the lowest point of the valley?
+
+One step east or one step north, the ground goes up. Here are three kinds of ground where this happens (invented heights):
+
+| Steps from the flat point | Bowl | Pass | Valley floor |
+|:------------------|------:|------:|------:|
+| 1 east | 2 | 1 | 1 |
+| 1 north | 2 | 1 | 1 |
+| 1 east and 1 north | 6 | 6 | 4 |
+| 1 east and 1 south | 2 | **−2** | **0** |
+
+Only the last step shows the difference:
+
+- In the **bowl**, every direction goes up: this is the lowest point.
+- On the **pass**, one direction goes down.
+- On the **valley floor**, one direction stays flat: other points are equally low.
+
+You do not have to try every direction. Each of these grounds has two special directions, at a right angle: in one it rises the most, in the other the least. If it goes up in both, it goes up everywhere.
+
+A symmetric matrix describes such a ground. Its **eigenvalues** are the heights after one step of length 1 in the special directions. If all of them are above 0, the matrix is called **positive definite**: a bowl.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Quadratic form: the height
+
+$$\mathbf{x}^\top \mathbf{A}\,\mathbf{x} = \sum_{i=1}^{n} \sum_{j=1}^{n} A_{ij}\, x_i x_j$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}$ | The step, for example (east, north) |
+| $\mathbf{A}$ | A symmetric matrix: $A_{ij} = A_{ji}$ |
+| $A_{ii}$ | Height after one step of length 1 in direction $i$ alone |
+| $A_{ij}$, $i \ne j$ | What changes when you walk in two directions at once |
+
+:::
+
+::: {.formula-part}
+
+### The same height, in special directions
+
+$$\mathbf{x}^\top \mathbf{A}\,\mathbf{x} = \sum_{i=1}^{n} \lambda_i\, (\mathbf{q}_i^\top \mathbf{x})^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{q}_i$ | Eigenvector $i$, with length 1; all chosen at right angles to each other |
+| $\lambda_i$ | Its eigenvalue |
+| $\mathbf{q}_i^\top \mathbf{x}$ | How far the step goes in that direction |
+| $(\cdot)^2$ | Never negative, so only the signs of the $\lambda_i$ matter |
+
+:::
+
+::: {.formula-part}
+
+### Positive definite: four tests
+
+$$\mathbf{x}^\top \mathbf{A}\,\mathbf{x} > 0 \quad \text{for every } \mathbf{x} \ne \mathbf{0}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| 1. height | Every step goes up |
+| 2. eigenvalues | All $\lambda_i > 0$ |
+| 3. pivots | Elimination **without row swaps** gives $n$ pivots above 0 |
+| 4. determinants | The top left 1 by 1, 2 by 2, ..., $n$ by $n$ blocks all have a determinant above 0 |
+
+For a **symmetric** matrix, the four tests always agree. **Semidefinite** means $\mathbf{x}^\top \mathbf{A}\,\mathbf{x} \ge 0$, or all $\lambda_i \ge 0$: flat directions are allowed.
+
+:::
+
+::: {.formula-part}
+
+### Cholesky: like a square root
+
+$$\begin{aligned}
+\mathbf{A} &= \mathbf{L}\mathbf{L}^\top \\
+L_{jj} &= \sqrt{A_{jj} - \sum_{k=1}^{j-1} L_{jk}^2} \\
+L_{ij} &= \frac{1}{L_{jj}} \Big( A_{ij} - \sum_{k=1}^{j-1} L_{ik} L_{jk} \Big)
+\end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{L}$ | Lower triangle: zeros above the diagonal |
+| $L_{jj}$ | Under the root stands pivot $j$. If it is not above 0, stop: not positive definite |
+| $L_{ij}$, $i > j$ | The numbers below the diagonal |
+
+:::
+
+:::
+
+**Why do the tests agree?** A symmetric matrix has $n$ eigenvectors at right angles to each other (see [diagonalisation](lecture22-diagonalization.qmd)), so you can split any step into these directions. Elimination splits the height into other squares, each multiplied by a pivot. The determinant of a top left block is the product of the pivots so far. For Cholesky, multiply out $\mathbf{L}\mathbf{L}^\top$ and solve for the numbers of $\mathbf{L}$, one by one.
+
+**Where do you meet them?** In data: $\mathbf{x}^\top \mathbf{X}^\top\mathbf{X}\,\mathbf{x} = \lVert \mathbf{X}\mathbf{x} \rVert_2^2$ is a squared length, so $\mathbf{X}^\top\mathbf{X}$ is at least semidefinite. In losses: near a point with gradient $\mathbf{0}$, a small step $\mathbf{s}$ changes the height by about $\frac{1}{2}\mathbf{s}^\top \mathbf{H}\,\mathbf{s}$, where the **Hessian** $\mathbf{H}$ is the symmetric table of second derivatives (see [Taylor series](../calculus/lecture13-taylor-series.qmd)). Positive definite means a local minimum, one negative eigenvalue means no minimum, and a lowest eigenvalue of 0 gives no answer.
+
+## Worked example
+
+**The bowl** is $\mathbf{A} = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$, with height $2x_1^2 + 2x_1x_2 + 2x_2^2$.
+
+- Eigenvalues: the trace is 4 and the determinant is 3, so $\lambda = \frac{4 \pm \sqrt{16 - 12}}{2} = \mathbf{3}$ and $\mathbf{1}$.
+- Pivots: the first is $\mathbf{2}$. Row 2 minus half of row 1 leaves $2 - 0.5 = \mathbf{1.5}$.
+- Determinants: $\mathbf{2}$ and $2 \cdot 2 - 1 \cdot 1 = \mathbf{3}$.
+- Pivots times squares: $2\,(x_1 + \tfrac{1}{2}x_2)^2 + 1.5\,x_2^2$. It is 0 only if $x_1 = x_2 = 0$.
+
+All three grounds:
+
+| Matrix | Eigenvalues | Pivots | Determinants | Shape |
+|:---------------|:---------|:---------|:---------|:-----------------|
+| $\begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$ | 3, 1 | 2, 1.5 | 2, 3 | bowl: positive definite |
+| $\begin{bmatrix} 1 & 2 \\ 2 & 1 \end{bmatrix}$ | 3, **−1** | 1, **−3** | 1, **−3** | pass: called a saddle |
+| $\begin{bmatrix} 1 & 1 \\ 1 & 1 \end{bmatrix}$ | 2, **0** | 1, **0** | 1, **0** | valley floor: semidefinite |
+
+**Is it a minimum?** The gradient of $x_1^3 - 3x_1 + x_2^2$ is $(3x_1^2 - 3,\; 2x_2)$. It is $\mathbf{0}$ at $(1, 0)$ and $(-1, 0)$. The Hessian is $\begin{bmatrix} 6x_1 & 0 \\ 0 & 2 \end{bmatrix}$.
+
+- At $(1, 0)$ its eigenvalues are 6 and 2: a local **minimum**.
+- At $(-1, 0)$ they are −6 and 2: a **saddle**.
+
+**Cholesky and a solve.** Take $\mathbf{A} = \begin{bmatrix} 4 & 2 \\ 2 & 5 \end{bmatrix}$ and $\mathbf{b} = (8, 12)$.
+
+- $L_{11} = \sqrt{4} = 2$, then $L_{21} = 2 / 2 = 1$, then $L_{22} = \sqrt{5 - 1^2} = 2$. So $\mathbf{L} = \begin{bmatrix} \mathbf{2} & 0 \\ \mathbf{1} & \mathbf{2} \end{bmatrix}$.
+- Go down with $\mathbf{L}\mathbf{z} = \mathbf{b}$: $z_1 = 8/2 = 4$ and $z_2 = (12 - 4)/2 = 4$.
+- Go up with $\mathbf{L}^\top\mathbf{x} = \mathbf{z}$: $x_2 = 4/2 = \mathbf{2}$ and $x_1 = (4 - 2)/2 = \mathbf{1}$.
+
+## Write the code
+
+### Walk around the flat point
+
+Take 180 steps of length 1 around half a circle. The other half gives the same heights:
+
+```{.python filename="three_grounds.py"}
+import numpy as np
+
+grounds = {"bowl": np.array([[2.0, 1], [1, 2]]),
+           "pass": np.array([[1.0, 2], [2, 1]]),
+           "valley floor": np.array([[1.0, 1], [1, 1]])}
+angles = np.radians(np.arange(180))
+steps = np.column_stack([np.cos(angles), np.sin(angles)])    # (180, 2)
+
+for name, A in grounds.items():
+    heights = np.sum((steps @ A) * steps, axis=1)            # x^T A x, row by row
+    ends = np.array([heights.min(), heights.max()]).round(6) + 0.0
+    values = np.linalg.eigvalsh(A).round(6) + 0.0            # + 0.0 turns -0 into 0
+    print(f"{name}: lowest and highest {ends}, eigenvalues {values}")
+```
+
+```{.text filename="Output"}
+bowl: lowest and highest [1. 3.], eigenvalues [1. 3.]
+pass: lowest and highest [-1.  3.], eigenvalues [-1.  3.]
+valley floor: lowest and highest [0. 2.], eigenvalues [0. 2.]
+```
+
+The lowest and highest heights are the eigenvalues, so one call to `eigvalsh` replaces the whole walk.
+
+### Cholesky
+
+```{.python filename="cholesky.py"}
+def cholesky(A):
+    """Lower triangle L with L @ L.T = A, for a symmetric matrix A."""
+    n = len(A)
+    L = np.zeros((n, n))
+    for j in range(n):
+        pivot = A[j, j] - L[j, :j] @ L[j, :j]
+        if pivot <= 1e-12 * A[j, j]:                         # 0, up to rounding
+            raise ValueError("not positive definite")
+        L[j, j] = np.sqrt(pivot)
+        for i in range(j + 1, n):
+            L[i, j] = (A[i, j] - L[i, :j] @ L[j, :j]) / L[j, j]
+    return L
+
+A = np.array([[4.0, 2], [2, 5]])
+L = cholesky(A)
+z = np.linalg.solve(L, np.array([8.0, 12]))                  # go down
+print(L.tolist(), "solution:", np.linalg.solve(L.T, z))      # go up
+
+X = np.array([[1.0, 2], [2, 4], [3, 6]])                     # column 2 = 2 * column 1
+for name, M in {"pass": grounds["pass"], "X^T X": X.T @ X,
+                "X^T X + 0.1 I": X.T @ X + 0.1 * np.eye(2)}.items():
+    try:
+        cholesky(M)
+        print(f"{name}: positive definite")
+    except ValueError as error:
+        print(f"{name}: {error}")
+```
+
+```{.text filename="Output"}
+[[2.0, 0.0], [1.0, 2.0]] solution: [1. 2.]
+pass: not positive definite
+X^T X: not positive definite
+X^T X + 0.1 I: positive definite
+```
+
+This is the usual test in practice: try Cholesky and see whether it fails. For a solve, it is also cheaper than elimination. Repeated columns give a valley floor, and a small number on the diagonal turns it into a bowl, as in [ridge regression](../../ml/cs229/lecture08-overfitting-regularization.qmd).
+
+### The flat points of a tiny network
+
+A network with two weights in a row and the loss $(w_1 w_2 - 1)^2$ has a flat point at $(0, 0)$ and at every point with $w_1 w_2 = 1$. The Hessian tells them apart:
+
+```{.python filename="flat_points.py"}
+def hessian(a, b):
+    """Second derivatives of (a * b - 1) ** 2."""
+    mixed = 4 * a * b - 2
+    return np.array([[2 * b ** 2, mixed], [mixed, 2 * a ** 2]])
+
+for a, b in [(0, 0), (1, 1), (2, 0.5)]:
+    print((a, b), "loss", (a * b - 1) ** 2, "eigenvalues",
+          (np.linalg.eigvalsh(hessian(a, b)).round(3) + 0.0).tolist())
+```
+
+```{.text filename="Output"}
+(0, 0) loss 1 eigenvalues [-2.0, 2.0]
+(1, 1) loss 0 eigenvalues [0.0, 4.0]
+(2, 0.5) loss 0.0 eigenvalues [0.0, 8.5]
+```
+
+At $(0, 0)$ gradient descent stands still, but it is a saddle: one direction leads down. The other two are valley floors. They are minima because a square cannot go below 0; the eigenvalue 0 does not prove it.
+
+## Common mistakes
+
+- **Looking at the signs of the numbers.** $\begin{bmatrix} 1 & 2 \\ 2 & 1 \end{bmatrix}$ has only positive numbers and is not positive definite.
+- **Testing a matrix that is not symmetric.** $\begin{bmatrix} 1 & -4 \\ 0 & 1 \end{bmatrix}$ has eigenvalues 1 and 1, but the step $(1, 1)$ gives −2. Test $\frac{1}{2}(\mathbf{A} + \mathbf{A}^\top)$: it gives the same heights.
+- **Using the determinants for "semidefinite".** $\begin{bmatrix} 0 & 0 \\ 0 & -1 \end{bmatrix}$ has top left determinants 0 and 0, and still goes down. Use the eigenvalues.
+- **Expecting an answer when the lowest eigenvalue is 0.** $x_1^2 + x_2^4$ has a minimum at $(0, 0)$ and $x_1^2 - x_2^4$ does not.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Positive Definite Matrices and Quadratic Forms](https://www.deep-ml.com/math-problems/50): by hand
+- [Check if Matrix is Positive Definite](https://www.deep-ml.com/problems/332)
+- [Classify Critical Points Using Hessian Eigenvalues](https://www.deep-ml.com/problems/311)
+- [Cholesky Decomposition](https://www.deep-ml.com/problems/334)
+
+## Sources
+
+- [Lecture 27: Positive Definite Matrices and Minima](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-27-positive-definite-matrices-and-minima/), Gilbert Strang, MIT 18.06
+- [Mathematics for Machine Learning](https://mml-book.github.io/), Deisenroth, Faisal and Ong, section 4.3 on Cholesky (free PDF)
+- [Deep Learning, section 4.3.1](https://www.deeplearningbook.org/contents/numerical.html), Goodfellow, Bengio and Courville: the Hessian

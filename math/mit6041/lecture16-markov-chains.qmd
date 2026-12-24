@@ -1,0 +1,233 @@
+---
+title: "Markov Chains: What Happens in the Long Run?"
+subtitle: "Probability · Lecture 16"
+lecture: 16
+route: 82
+date: "2026-12-24"
+description: "Describe something that moves from state to state with one table, and read its future from that table."
+categories: ["Probability", Markov chains, Stationary distribution]
+---
+
+{{< video https://www.youtube.com/watch?v=IkbkEtOOC1Y title="MIT 6.041 Lecture 16: Markov Chains I" >}}
+
+**After this page you can** write a process as a table of chances, compute where it is after many steps, and say when its long-run behaviour does not depend on the start.
+
+**Read first:** [Conditional probability](lecture02-conditioning-bayes.qmd), [matrix multiplication](../mit1806/lecture03-matrix-multiplication.qmd) and [powers of a matrix](../mit1806/lecture22-diagonalization.qmd).
+
+## The idea
+
+You look at your cat once every hour. It always sleeps, eats or plays. These are the chances for the next hour (invented numbers):
+
+| Now | Next hour: sleep | eat | play |
+|:------|---:|---:|---:|
+| sleep | 0.7 | 0.2 | 0.1 |
+| eat | 0.5 | 0 | 0.5 |
+| play | 0.4 | 0.4 | 0.2 |
+
+Read one row at a time. If the cat eats now, then in the next hour it sleeps with chance 0.5 or plays with chance 0.5. Every row adds up to 1.
+
+The three things are the **states**. The table makes a strong promise: the next state depends **only on the current one**, not on how long the cat has already slept, and the same table holds at every hour. A process like this is a **Markov chain**.
+
+Now you leave for the weekend. One hour later, the last thing you saw still helps you to guess what the cat does. Two days later it is practically useless. But you still know something: the cat sleeps about 60% of the time, eats 20% and plays 20%, whatever it did when you left.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The transition table
+
+$$\begin{aligned} P_{ij} &= P(X_{t+1} = j \mid X_t = i) \\ \sum_{j} P_{ij} &= 1 \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $X_t$ | State at time $t$ |
+| $P_{ij}$ | Row $i$, column $j$: chance to go from $i$ to $j$ in one step, the same at every time $t$ |
+| $\sum_{j}$ | Every row adds up to 1 |
+
+:::
+
+::: {.formula-part}
+
+### Many steps ahead
+
+$$\mathbf{p}_n^\top = \mathbf{p}_0^\top\, \mathbf{P}^n$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{p}_0$ | Chances of the states now; $(1, 0, 0)$ means "surely in state 1" |
+| $\mathbf{P}^n$ | $n$ copies of the table multiplied together; row $i$ is the answer for a start in state $i$ |
+| $\mathbf{p}_n$ | Chances of the states after $n$ steps |
+
+:::
+
+::: {.formula-part}
+
+### The stationary distribution
+
+$$\boldsymbol{\pi}^\top = \boldsymbol{\pi}^\top \mathbf{P}, \quad \sum_{i} \pi_i = 1$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\boldsymbol{\pi}$ | Chances that one more step does not change |
+| $\pi_i$ | Long-run share of time in state $i$, if there is only one $\boldsymbol{\pi}$ |
+
+:::
+
+::: {.formula-part}
+
+### Average number of steps to a goal
+
+$$\begin{aligned} h_{\text{goal}} &= 0 \\ h_i &= 1 + \sum_{j} P_{ij}\, h_j \quad (i \neq \text{goal}) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $h_i$ | Average number of steps from state $i$ until the first visit to the goal; every state needs a way to the goal |
+| $1$ | The step you take now |
+| $\sum_{j} P_{ij}\, h_j$ | Average of what is left after that step |
+
+:::
+
+:::
+
+**One step is a weighted average.** The chance to be in $j$ next is $\sum_i p_i P_{ij}$: a row vector times the table. So $n$ steps are $n$ multiplications.
+
+**Does every chain settle to one $\boldsymbol{\pi}$?** With a limited number of states, at least one $\boldsymbol{\pi}$ always exists. For more, look at the **closed groups**: states that reach each other, and that the chain never leaves once it is inside.
+
+- **One closed group:** there is exactly one $\boldsymbol{\pi}$.
+- **One closed group without a period:** the chain also settles to $\boldsymbol{\pi}$ from every start. A chain that can return only after 2, 4, 6, ... steps has a **period** of 2. If one state of the group can stay where it is ($P_{ii} > 0$), there is no period.
+- **Two or more closed groups:** there are many $\boldsymbol{\pi}$, and the long run depends on the group in which the chain ends.
+
+## Worked example
+
+**Two hours ahead.** The cat sleeps now, so $\mathbf{p}_0 = (1, 0, 0)$. After one hour, the chances are the first row: $(0.7, 0.2, 0.1)$. After two hours:
+
+- sleep: $0.7 \cdot 0.7 + 0.2 \cdot 0.5 + 0.1 \cdot 0.4 = \mathbf{0.63}$
+- eat: $0.7 \cdot 0.2 + 0.2 \cdot 0 + 0.1 \cdot 0.4 = \mathbf{0.18}$
+- play: $0.7 \cdot 0.1 + 0.2 \cdot 0.5 + 0.1 \cdot 0.2 = \mathbf{0.19}$
+
+**The long run.** Write $s, e, p$ for the three shares. One more step must not change them:
+
+1. Eat: $e = 0.2s + 0.4p$.
+2. Play: $p = 0.1s + 0.5e + 0.2p$, so $0.8p = 0.1s + 0.5e$.
+3. Put 1 into 2: $0.8p = 0.1s + 0.1s + 0.2p$, so $0.6p = 0.2s$ and $p = s/3$.
+4. Back to 1: $e = 0.2s + 0.4s/3 = s/3$.
+5. All shares add up to 1: $s + s/3 + s/3 = 1$, so $s = \mathbf{0.6}$, $e = \mathbf{0.2}$, $p = \mathbf{0.2}$.
+
+**How long until it plays?** The goal is "play", so $h_p = 0$.
+
+- From sleep: $h_s = 1 + 0.7 h_s + 0.2 h_e$
+- From eat: $h_e = 1 + 0.5 h_s$
+
+Put the second into the first: $h_s = 1.2 + 0.8 h_s$, so $h_s = \mathbf{6}$ hours and $h_e = \mathbf{4}$ hours.
+
+## Write the code
+
+### Step by step
+
+```{.python filename="cat.py"}
+import numpy as np
+
+P = np.array([[0.7, 0.2, 0.1],            # from sleep
+              [0.5, 0.0, 0.5],            # from eat
+              [0.4, 0.4, 0.2]])           # from play
+
+def after(start, P, n):
+    """Chances of all states n steps after a known start state."""
+    return np.linalg.matrix_power(P, n)[start]      # row "start" of P^n
+
+for n in [1, 2, 4, 8]:
+    print(f"{n} hours  from sleep: {after(0, P, n).round(3)}",
+          f" from eat: {after(1, P, n).round(3)}")
+```
+
+```{.text filename="Output"}
+1 hours  from sleep: [0.7 0.2 0.1]  from eat: [0.5 0.  0.5]
+2 hours  from sleep: [0.63 0.18 0.19]  from eat: [0.55 0.3  0.15]
+4 hours  from sleep: [0.602 0.198 0.2  ]  from eat: [0.596 0.213 0.192]
+8 hours  from sleep: [0.6 0.2 0.2]  from eat: [0.6 0.2 0.2]
+```
+
+After 8 hours both starts give the same numbers, up to rounding: the chain has forgotten where it began.
+
+### The long run without waiting
+
+You can also solve the equations. One line of $\boldsymbol{\pi}^\top = \boldsymbol{\pi}^\top \mathbf{P}$ always follows from the others, because both sides have the same total. Replace the last one by "the shares add up to 1":
+
+```{.python filename="stationary.py"}
+def stationary(P):
+    """Solve pi = pi P with sum(pi) = 1. Needs exactly one closed group."""
+    n = len(P)
+    A = P.T - np.eye(n)                   # (P^T - I) pi = 0
+    A[-1] = 1.0                           # last equation: the shares add up to 1
+    b = np.zeros(n)
+    b[-1] = 1.0
+    return np.linalg.solve(A, b)
+
+pi = stationary(P)
+print("long run:      ", pi.round(3))
+print("one more step: ", (pi @ P).round(3))
+```
+
+```{.text filename="Output"}
+long run:       [0.6 0.2 0.2]
+one more step:  [0.6 0.2 0.2]
+```
+
+### When there is no single answer
+
+Take a house with a closed door between two groups of rooms, and a cat that changes sides **every** hour. The eigenvalues of $\mathbf{P}$ show the problem. One of them is always 1 and belongs to $\boldsymbol{\pi}$. Parts with an absolute size below 1 [fade with every step](../mit1806/lecture22-diagonalization.qmd). A second one with size 1 never fades, and then the chain does not forget its start:
+
+```{.python filename="when_it_fails.py"}
+def size_one(P):
+    """How many eigenvalues have absolute size 1? Settling needs exactly one."""
+    return int(np.isclose(np.abs(np.linalg.eigvals(P)), 1).sum())
+
+closed_door = np.array([[0.5, 0.5, 0.0, 0.0],       # kitchen
+                        [0.2, 0.8, 0.0, 0.0],       # sofa
+                        [0.0, 0.0, 0.6, 0.4],       # garden
+                        [0.0, 0.0, 0.4, 0.6]])      # roof
+flip = np.array([[0.0, 1.0],                        # inside -> outside
+                 [1.0, 0.0]])                       # outside -> inside
+
+print("cat:        ", size_one(P))
+print("closed door:", size_one(closed_door), after(0, closed_door, 50).round(3),
+      after(2, closed_door, 50).round(3))
+print("flip:       ", size_one(flip), after(0, flip, 50), after(0, flip, 51),
+      stationary(flip))
+```
+
+```{.text filename="Output"}
+cat:         1
+closed door: 2 [0.286 0.714 0.    0.   ] [0.  0.  0.5 0.5]
+flip:        2 [1. 0.] [0. 1.] [0.5 0.5]
+```
+
+- **Closed door:** the long run depends on the side where the cat started.
+- **Flip:** there is one $\boldsymbol{\pi} = (0.5, 0.5)$, and the cat does spend half of its time on each side. But the chances for one given hour jump between 0 and 1 for ever.
+
+You meet Markov chains again as [bigram language models](../../ml/nlp/lecture03-language-models.qmd), whose states are words, and in [Markov decision processes](../../ml/rl/lecture02-markov-decision-processes.qmd).
+
+## Common mistakes
+
+- **Mixing up rows and columns.** Here every row adds up to 1, and the vector stands on the left: `p @ P`. The [eigenvalue page](../mit1806/lecture21-eigenvalues.qmd) writes the chances in columns and uses `A @ v`.
+- **Believing that the chain stops moving.** The cat still moves. Only the chances stay the same.
+- **Trusting `stationary` for every table.** With two closed groups there are many answers, and the function fails or returns only one of them.
+- **Calling everything a Markov chain.** If a cat that has slept for ten hours is more likely to wake up, the current state is not enough.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The direction that survives](https://www.deep-ml.com/intuition/direction-that-survives)
+- [Simulate Markov Chain Transitions](https://www.deep-ml.com/problems/132)
+- [Matrix Powers Through the Eigenbasis](https://www.deep-ml.com/problems/2852)
+- [Evaluate Expected Value in a Markov Decision Process](https://www.deep-ml.com/problems/166)
+
+## Sources
+
+- [Lecture 16: Markov Chains I](https://www.youtube.com/watch?v=IkbkEtOOC1Y), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, chapter 7
+- [Stationary and Limiting Distributions](https://www.probabilitycourse.com/chapter11/11_2_6_stationary_and_limiting_distributions.php), Hossein Pishro-Nik, section 11.2.6 (free to read online)

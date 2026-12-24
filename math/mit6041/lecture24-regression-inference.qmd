@@ -1,0 +1,276 @@
+---
+title: "How Sure Are the Weights of a Regression?"
+subtitle: "Probability · Lecture 24"
+lecture: 24
+route: 71
+date: "2026-12-24"
+description: "Give every weight of a fitted line an honest plus or minus, and every prediction too."
+categories: ["Probability", Regression, Confidence intervals]
+---
+
+{{< video https://www.youtube.com/watch?v=tBUHRpFZy0s title="MIT 6.041 Lecture 24: Classical Inference II" >}}
+
+**After this page you can** compute the standard error and a confidence interval for every weight, choose the right interval for a prediction, and notice when two features say the same thing.
+
+**Read first:** [Projections and least squares](../mit1806/lecture16-projections-least-squares.qmd), for the fit, and [the central limit theorem](lecture20-central-limit-theorem.qmd), for the standard error.
+
+## The idea
+
+You measure how long your kettle needs to boil water (the numbers are invented):
+
+| Cups of water | 1 | 2 | 3 | 4 | 5 |
+|:------|---:|---:|---:|---:|---:|
+| Minutes | 2.4 | 2.8 | 3.2 | 5.6 | 6.0 |
+
+Least squares finds the line: 1 minute to start, plus 1 minute per cup. Should you believe that "1 minute per cup"?
+
+Measure again and you get slightly different times: colder water, a clock stopped late. The new line might say 0.8 or 1.3 minutes per cup. So this slope is an **estimate**, and it changes with the sample.
+
+Three things decide how much.
+
+- **How noisy the points are.** If they jump around the line, the line jumps too.
+- **How many points you have.** With more points, their luck cancels better.
+- **How far apart the inputs are.** Lay a ruler on two fingers. Close together, a small movement of one finger tilts it a lot. Far apart, it hardly tilts. So 1 and 5 cups hold the line steady, 3 and 3.1 cups do not.
+
+Your one table shows all three, so it is enough to estimate how much the slope would change. That number is the **standard error** of the weight.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Spread of the weights
+
+$$
+\begin{aligned}
+\mathbf{y} &= \mathbf{X}\mathbf{w} + \boldsymbol{\varepsilon} \\
+\operatorname{Var}(\hat{\mathbf{w}}) &= \sigma^2 \left( \mathbf{X}^\top \mathbf{X} \right)^{-1}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{X}$ | One row per measurement, one column per weight; a column of ones for the start |
+| $\mathbf{w}$ | The true weights; you never see them |
+| $\hat{\mathbf{w}}$ | The fitted weights, $(\mathbf{X}^\top \mathbf{X})^{-1} \mathbf{X}^\top \mathbf{y}$ |
+| $\boldsymbol{\varepsilon}$ | Noise: independent, mean 0, the same variance $\sigma^2$ everywhere |
+| $\operatorname{Var}(\hat{\mathbf{w}})$ | Covariance matrix; its diagonal holds the variance of each weight |
+
+:::
+
+::: {.formula-part}
+
+### Standard error
+
+$$
+\begin{aligned}
+\hat{\sigma}^2 &= \frac{1}{n - d} \sum_{i=1}^{n} \left( y_i - \hat{y}_i \right)^2 \\
+\operatorname{SE}(\hat{w}_j) &= \hat{\sigma} \sqrt{\left[ (\mathbf{X}^\top \mathbf{X})^{-1} \right]_{jj}}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $y_i - \hat{y}_i$ | Error of measurement $i$: real minus predicted |
+| $n,\ d$ | Number of measurements and number of weights (the start counts too) |
+| $n - d$ | Degrees of freedom: what is left after fitting $d$ weights |
+| $[\dots]_{jj}$ | Entry $j$ on the diagonal |
+
+:::
+
+::: {.formula-part}
+
+### t-statistic and confidence interval
+
+$$t_j = \frac{\hat{w}_j}{\operatorname{SE}(\hat{w}_j)} \qquad \hat{w}_j \pm t^* \operatorname{SE}(\hat{w}_j)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t_j$ | Distance of the weight from 0, in standard errors |
+| $t^*$ | Factor for 95% from a t-table: 3.182 for $n - d = 3$, 2.228 for 10, 2.042 for 30, and about 2 above that |
+
+:::
+
+::: {.formula-part}
+
+### Two intervals for a prediction
+
+$$
+\begin{aligned}
+\text{average:} \quad & \hat{y}_0 \pm t^* \hat{\sigma} \sqrt{h} \\
+\text{one new point:} \quad & \hat{y}_0 \pm t^* \hat{\sigma} \sqrt{1 + h} \\
+& h = \mathbf{x}_0^\top (\mathbf{X}^\top \mathbf{X})^{-1} \mathbf{x}_0
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}_0,\ \hat{y}_0$ | The new input (with its 1) and its prediction |
+| $h$ | How unsure the line is there: smallest in the middle of the data |
+| $1$ | The noise of the new point; more data never removes it |
+
+:::
+
+:::
+
+**Why it holds.** Put the model into the fit: $\hat{\mathbf{w}} = \mathbf{w} + (\mathbf{X}^\top \mathbf{X})^{-1} \mathbf{X}^\top \boldsymbol{\varepsilon}$. The noise is 0 on average, so the fit is right on average. The rest is a fixed matrix $\mathbf{A} = (\mathbf{X}^\top \mathbf{X})^{-1} \mathbf{X}^\top$ times the noise. Its variance is $\sigma^2 \mathbf{A}\mathbf{A}^\top$, and $\mathbf{A}\mathbf{A}^\top$ shortens to $(\mathbf{X}^\top \mathbf{X})^{-1}$. Dividing by $n - d$ is the [n − 1 rule](lecture22-estimator-bias.qmd) again: the line was fitted to these same points, so their errors are too small. $\hat{\sigma}$ is only an estimate too, so $t^*$ is larger than the 1.96 of a bell.
+
+**What it assumes.** The true pattern is a straight line in the features, no column of $\mathbf{X}$ can be built from the others, the inputs are exact, and the noise is as in the table. The factor $t^*$ also needs normal noise, or a lot of data. The interval for one new point needs normal noise even then.
+
+## Worked example
+
+**The fit.** With a column of ones and the cups 1 to 5:
+
+$$\mathbf{X}^\top \mathbf{X} = \begin{bmatrix} 5 & 15 \\ 15 & 55 \end{bmatrix}, \quad \mathbf{X}^\top \mathbf{y} = \begin{bmatrix} 20 \\ 70 \end{bmatrix}$$
+
+Solve $\mathbf{X}^\top \mathbf{X}\, \hat{\mathbf{w}} = \mathbf{X}^\top \mathbf{y}$. Subtract 3 times the first equation from the second: $10 \cdot \text{slope} = 10$. So the slope is $\mathbf{1}$ and the start is $(20 - 15)/5 = \mathbf{1}$.
+
+**The noise.** The line predicts 2, 3, 4, 5, 6. The errors are 0.4, −0.2, −0.8, 0.6 and 0. Their squares add up to 1.2. So $\hat{\sigma}^2 = 1.2 / (5 - 2) = \mathbf{0.4}$ and $\hat{\sigma} = 0.632$.
+
+**The standard errors.** The determinant of $\mathbf{X}^\top\mathbf{X}$ is $5 \cdot 55 - 15 \cdot 15 = 50$, so
+
+$$
+\begin{aligned}
+(\mathbf{X}^\top \mathbf{X})^{-1} &= \frac{1}{50} \begin{bmatrix} 55 & -15 \\ -15 & 5 \end{bmatrix} \\
+&= \begin{bmatrix} 1.1 & -0.3 \\ -0.3 & 0.1 \end{bmatrix}
+\end{aligned}
+$$
+
+- slope: $\sqrt{0.4 \cdot 0.1} = \mathbf{0.2}$, so $t = 1 / 0.2 = \mathbf{5}$
+- start: $\sqrt{0.4 \cdot 1.1} = \mathbf{0.66}$, so $t = 1 / 0.66 = \mathbf{1.5}$
+
+**The interval for the slope:** $1 \pm 3.182 \cdot 0.2 = 1 \pm 0.64$, which is **0.36 to 1.64** minutes per cup. The value 0 is not inside, so the data supports that more water needs more time.
+
+**A prediction for 3 cups:** 4 minutes. Here $h = 1.1 - 2 \cdot 3 \cdot 0.3 + 9 \cdot 0.1 = 0.2$.
+
+- average time for 3 cups: $4 \pm 3.182 \cdot 0.632 \cdot \sqrt{0.2} = 4 \pm \mathbf{0.90}$
+- your next 3 cups: $4 \pm 3.182 \cdot 0.632 \cdot \sqrt{1.2} = 4 \pm \mathbf{2.20}$
+
+## Write the code
+
+### The kettle
+
+```{.python filename="kettle.py"}
+import numpy as np
+
+def fit_with_errors(X, y):
+    """Weights, their standard errors, the noise level and (X^T X)^-1."""
+    n, d = X.shape
+    inverse = np.linalg.inv(X.T @ X)           # we need its diagonal, not only w
+    w = inverse @ X.T @ y
+    errors = y - X @ w
+    sigma = np.sqrt(errors @ errors / (n - d))
+    return w, sigma * np.sqrt(np.diag(inverse)), sigma, inverse
+
+cups = np.array([1.0, 2, 3, 4, 5])
+minutes = np.array([2.4, 2.8, 3.2, 5.6, 6.0])
+X = np.column_stack([np.ones(5), cups])
+w, se, sigma, inverse = fit_with_errors(X, minutes)
+T_STAR = 3.182                                 # t-table, 95%, 5 - 2 = 3
+
+for name, weight, error in zip(["start", "slope"], w, se):
+    print(f"{name}: {weight:.2f}  SE {error:.2f}  t {weight / error:.1f}  "
+          f"interval {weight - T_STAR * error:.2f} to {weight + T_STAR * error:.2f}")
+for c in [3, 6]:
+    x0 = np.array([1, c])
+    h = x0 @ inverse @ x0
+    print(f"{c} cups: {x0 @ w:.1f} min  average ±{T_STAR * sigma * np.sqrt(h):.2f}"
+          f"  one new ±{T_STAR * sigma * np.sqrt(1 + h):.2f}")
+```
+
+```{.text filename="Output"}
+start: 1.00  SE 0.66  t 1.5  interval -1.11 to 3.11
+slope: 1.00  SE 0.20  t 5.0  interval 0.36 to 1.64
+3 cups: 4.0 min  average ±0.90  one new ±2.20
+6 cups: 7.0 min  average ±2.11  one new ±2.92
+```
+
+The interval for the start contains 0, so the true start may be 0. At 6 cups, outside the data, both intervals are wider.
+
+### Does the interval keep its promise?
+
+The 95% is a promise about the method: in about 95% of repeated experiments, the interval contains the true value. Test it with an invented kettle: 1 minute plus 1 minute per cup, with noise of 0.6 minutes. Repeat it 20,000 times:
+
+```{.python filename="coverage.py"}
+rng = np.random.default_rng(0)
+repeats = 20_000
+times = 1 + cups + rng.normal(0, 0.6, (repeats, 5))       # one experiment per row
+weights = times @ X @ inverse                             # one fit per row
+sigmas = np.sqrt(np.sum((times - weights @ X.T) ** 2, axis=1) / 3)
+slope_se = sigmas * np.sqrt(inverse[1, 1])
+
+print("first slopes:", weights[:5, 1].round(2))
+for factor in [1.96, T_STAR]:
+    hit = np.abs(weights[:, 1] - 1) <= factor * slope_se
+    print(f"factor {factor:5}: true slope inside {hit.mean():.1%}")
+
+x0 = np.array([1, 3])
+h = x0 @ inverse @ x0
+next_time = 1 + 3 + rng.normal(0, 0.6, repeats)           # one more boil, 3 cups
+miss = np.abs(next_time - weights @ x0)
+for name, size in [("average", h), ("one new", 1 + h)]:
+    inside = miss <= T_STAR * sigmas * np.sqrt(size)
+    print(f"next boil in the '{name}' interval: {inside.mean():.1%}")
+```
+
+```{.text filename="Output"}
+first slopes: [0.93 0.68 0.91 1.27 1.06]
+factor  1.96: true slope inside 85.5%
+factor 3.182: true slope inside 95.1%
+next boil in the 'average' interval: 71.0%
+next boil in the 'one new' interval: 94.8%
+```
+
+With only five points, 1.96 is too small, and the factor from the t-table keeps the promise. The interval for the average is not made for one new boil: it catches only 71%.
+
+### Two features that say the same
+
+Now boil 30 times, and also weigh the water. One cup is about 0.25 kg, so the kilos repeat the cups, apart from small mistakes:
+
+```{.python filename="twins.py"}
+rng = np.random.default_rng(0)
+cups_30 = rng.uniform(1, 5, 30)
+kilos = 0.25 * cups_30 + rng.normal(0, 0.01, 30)          # nearly the same information
+times_30 = 1 + cups_30 + rng.normal(0, 0.6, 30)
+one = np.column_stack([np.ones(30), cups_30])
+both = np.column_stack([one, kilos])
+
+w_one, se_one, *_ = fit_with_errors(one, times_30)
+w_both, se_both, *_ = fit_with_errors(both, times_30)
+print(f"cups alone: {w_one[1]:5.2f}  SE {se_one[1]:.2f}")
+print(f"with kilos: {w_both[1]:5.2f}  SE {se_both[1]:.2f}")
+print(f"kilos:      {w_both[2]:5.2f}  SE {se_both[2]:.2f}")
+print(f"3 cups: {w_one @ [1, 3]:.2f} or {w_both @ [1, 3, 0.75]:.2f} minutes")
+```
+
+```{.text filename="Output"}
+cups alone:  1.03  SE 0.10
+with kilos: -1.22  SE 3.30
+kilos:       9.01  SE 13.20
+3 cups: 4.10 or 4.08 minutes
+```
+
+The standard error of the cups is more than 30 times larger, and their weight has the wrong sign. The data cannot tell which twin does the work. The prediction is still fine where cups and kilos agree, because only the two together matter there. The [condition number](../mit18065/lecture10-condition-number.qmd) measures this. Drop only one twin, or use [ridge](../../ml/cs229/lecture08-overfitting-regularization.qmd).
+
+## Common mistakes
+
+- **"The t-statistic is large, so the effect is large."** The [p-value](lecture25-hypothesis-testing.qmd) is the chance of a $t$ at least this far from 0 if the true weight is 0. It does not say how big the weight is. With a million rows, a tiny weight can have a large $t$. Report the interval.
+- **"The weight is not 0, so this feature causes the result."** The fit sees only what moves together. Something else can move both.
+- **Counting the same measurement twice.** Copy every row and the standard errors shrink, but you learn nothing new.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Coefficient Standard Errors, t-Statistics, and p-Values](https://www.deep-ml.com/math-problems/75)
+- [Confidence Intervals versus Prediction Intervals](https://www.deep-ml.com/problems/1362)
+- [Multicollinearity and the Variance Inflation Factor](https://www.deep-ml.com/math-problems/79)
+- [Coefficient Standard Errors, t-Statistics and p-Values](https://www.deep-ml.com/problems/1360)
+
+## Sources
+
+- [Lecture 24: Classical Inference II](https://www.youtube.com/watch?v=tBUHRpFZy0s), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, section 9.2
+- [STAT 501, Lesson 3](https://online.stat.psu.edu/stat501/Lesson03.html), Penn State (free)

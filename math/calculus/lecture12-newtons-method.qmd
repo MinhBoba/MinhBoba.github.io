@@ -1,0 +1,243 @@
+---
+title: "Linear Approximation and Newton's Method"
+subtitle: "Calculus · Lecture 12"
+lecture: 12
+route: 26
+date: "2026-12-24"
+description: "Replace a curve by a straight line, solve the easy problem, and repeat: a few steps give many digits."
+categories: ["Calculus", Newton's method, Optimization]
+---
+
+{{< video https://www.youtube.com/watch?v=U0xlKuFqCuI title="Linear Approximation and Newton's Method (MIT OpenCourseWare)" >}}
+
+**After this page you can** estimate a value with a tangent line, solve $f(x) = 0$ with Newton's method, and use the same method to find a minimum without choosing a learning rate.
+
+**Read first:** [Derivatives and the downhill step](lecture02-derivatives.qmd) and [Maximum, minimum and the second derivative](lecture03-second-derivative.qmd).
+
+## The idea
+
+You want a square vegetable bed of exactly 10 square metres. How long is each side? Your calculator can only add, subtract, multiply and divide.
+
+Guess 3 metres. That gives 9 square metres, so 1 is missing. Make both sides a little longer, by the same small step. What do you add?
+
+- two strips, each 3 metres long and as wide as the step
+- one tiny square in the corner
+
+Ignore the tiny corner. Then the extra area is 6 times the step. You need 1 more, so the step is 1/6, about 0.167 metres.
+
+The new side is 3.167 metres and the area is 10.028. The 0.028 too much is exactly the corner that you ignored. Do it again: 3.16228 metres, and an area of 10.00002.
+
+You replaced a difficult question by an easy one with a **straight line**. The easy answer was not exact, but it was a much better place to ask again. This is **Newton's method**.
+
+It also finds the lowest point of a curve: use the same steps to find where the **slope** becomes 0.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Tangent line
+
+$$f(x) \approx f(a) + f'(a)\,(x - a)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $a$ | The point where you know the value and the slope |
+| $f'(a)\,(x - a)$ | Slope times step: the change along the straight line |
+| error | True value minus line: $\frac{1}{2} f''(c)\,(x - a)^2$ for some $c$ between $a$ and $x$. Half the bend times the step squared, if $f''$ exists there |
+
+:::
+
+::: {.formula-part}
+
+### Newton for a root
+
+$$x_{k+1} = x_k - \frac{f(x_k)}{f'(x_k)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| root | A place where $f(x) = 0$ |
+| $x_k$ | Guess number $k$ |
+| $f(x_k)$ | How far the value is from 0 |
+| $f'(x_k)$ | Slope: how fast a step changes the value; it must not be 0 |
+| $x_{k+1}$ | The place where the tangent line reaches 0 |
+
+:::
+
+::: {.formula-part}
+
+### Newton for a minimum
+
+$$x_{k+1} = x_k - \frac{f'(x_k)}{f''(x_k)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f'(x_k)$ | Slope: this is what must become 0 |
+| $f''(x_k)$ | Second derivative; it must be **positive**, or you may walk to a maximum |
+| $\frac{1}{f''(x_k)}$ | Takes the place of the learning rate $\alpha$ in gradient descent |
+
+:::
+
+::: {.formula-part}
+
+### The error is squared
+
+$$e_{k+1} \approx \frac{f''(r)}{2 f'(r)}\; e_k^2$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $r$ | The true answer: $f(r) = 0$ |
+| $e_k = x_k - r$ | Error of guess $k$ |
+| $\frac{f''(r)}{2 f'(r)}$ | Half the bend divided by the slope, both at the answer; about 0.16 in the story |
+| $e_k^2$ | An error of 0.01 becomes about 0.0001 times a constant |
+| condition | The curve is smooth, you start close to $r$, and $f'(r) \ne 0$ |
+
+:::
+
+:::
+
+Where does the second formula come from? Set the tangent line at $x_k$ to 0, so $f(x_k) + f'(x_k)(x - x_k) = 0$, and solve for $x$. The line is wrong at the root only by half the bend times $e_k^2$. A mistake in the value, divided by the slope, is a mistake in $x$. This gives the fourth formula. When you are close, the square is tiny, and the number of correct digits roughly **doubles**.
+
+The third formula is the second one, used on the slope $f'$. It jumps to the lowest point of a parabola with the same slope and bend as the curve at $x_k$ (see [Taylor series](lecture13-taylor-series.qmd)). If the bend is negative, the parabola has a highest point, and the method jumps there.
+
+## Worked example
+
+**The line and its error.** Take $f(x) = x^2$ and $a = 3$. The slope is $2 \cdot 3 = 6$, so for $x = 3.1$ the line says $9 + 6 \cdot 0.1 = 9.6$. The true value is 9.61. The error is $\mathbf{0.01}$. The formula agrees: $\frac{1}{2} \cdot 2 \cdot 0.1^2 = 0.01$.
+
+**The side of the bed.** Solve $f(x) = x^2 - 10 = 0$ with $f'(x) = 2x$, from $x_0 = 3$:
+
+| $k$ | Side $x_k$ | $f(x_k)$ | $f'(x_k)$ | Step $-f/f'$ |
+|---:|------:|------:|------:|------:|
+| 0 | 3 | −1 | 6 | 0.166667 |
+| 1 | 3.166667 | 0.027778 | 6.333333 | −0.004386 |
+| 2 | **3.162281** | 0.000019 | 6.324561 | −0.000003 |
+
+The true side is $\sqrt{10} = 3.162278$. Two steps gave five correct decimals.
+
+**The shortest fence.** Now the bed must have 10 square metres, but it may be any rectangle. With width $x$, the length is $10/x$, and the fence is $g(x) = 2x + \frac{20}{x}$ metres long.
+
+- write $\frac{20}{x}$ as $20x^{-1}$ and use the power rule: slope $g'(x) = 2 - \frac{20}{x^2}$, second derivative $g''(x) = \frac{40}{x^3}$
+- at $x_0 = 3$: $g' = -0.2222$ and $g'' = 1.4815$
+- step: $\frac{0.2222}{1.4815} = 0.15$, so $x_1 = \mathbf{3.15}$
+
+One more step gives 3.1622. The shortest fence belongs to the **square**.
+
+## Write the code
+
+### The side of the bed
+
+```{.python filename="newton.py"}
+import numpy as np
+
+def newton(f, df, x, steps):
+    """Solve f(x) = 0. df is the slope of f. Returns every guess."""
+    path = [x]
+    for _ in range(steps):
+        x = x - f(x) / df(x)          # where the tangent line reaches 0
+        path.append(x)
+    return path
+
+sides = newton(lambda x: x**2 - 10, lambda x: 2 * x, 3.0, steps=3)
+for k, x in enumerate(sides):
+    print(f"{k}: side {x:.6f}, area {x * x:.6f}, error {x - np.sqrt(10):8.1e}")
+```
+
+```{.text filename="Output"}
+0: side 3.000000, area 9.000000, error -1.6e-01
+1: side 3.166667, area 10.027778, error  4.4e-03
+2: side 3.162281, area 10.000019, error  3.0e-06
+3: side 3.162278, area 10.000000, error  1.5e-12
+```
+
+The fourth formula predicts these errors, for example $0.158 \cdot 0.0044^2 = 0.000003$.
+
+### The shortest fence, next to gradient descent
+
+Count the steps until the error of the width is below 0.000001. Gradient descent gets four learning rates:
+
+```{.python filename="fence.py"}
+def slope(x):
+    return 2 - 20 / x**2
+
+def bend(x):
+    return 40 / x**3
+
+def count_steps(update, x=3.0):
+    """Repeat the update until x is within 0.000001 of the answer."""
+    steps = 0
+    while abs(x - np.sqrt(10)) > 1e-6:
+        x = update(x)
+        steps += 1
+    return steps
+
+print("Newton:", count_steps(lambda x: x - slope(x) / bend(x)))
+for alpha in (0.1, 0.5, 1.0, 1.5):
+    steps = count_steps(lambda x: x - alpha * slope(x))
+    print(f"gradient descent, alpha {alpha}:", steps)
+```
+
+```{.text filename="Output"}
+Newton: 3
+gradient descent, alpha 0.1: 89
+gradient descent, alpha 0.5: 12
+gradient descent, alpha 1.0: 10
+gradient descent, alpha 1.5: 111
+```
+
+Newton needs fewer steps. But with many inputs, $f''$ becomes a table with one row and one column per input, the [Hessian](../mit1806/lecture27-positive-definite.qmd), and each step must solve a linear system with it. For a million weights the table has $10^{12}$ numbers. So Newton's method suits small models, such as [logistic regression](../../ml/cs229/lecture03-logistic-regression.qmd) with few features.
+
+### A bad start and a simple repair
+
+Start far away, with a width of 6 metres:
+
+```{.python filename="bad_start.py"}
+path = newton(slope, bend, 6.0, steps=6)       # slope(x) = 0 is what we want
+print("plain:", [round(x, 2) for x in path])
+
+def fence(x):
+    return 2 * x + 20 / x
+
+def careful_newton(x, steps):
+    """Newton for the fence, but never accept a step that makes it longer."""
+    path = [x]
+    for _ in range(steps):
+        step = -slope(x)                       # plain downhill direction
+        if bend(x) > 0:
+            step = step / bend(x)              # Newton step
+        while x + step <= 0 or fence(x + step) > fence(x):
+            step = step / 2                    # too far: take half of it
+        x = x + step
+        path.append(x)
+    return path
+
+print("careful:", [round(x, 2) for x in careful_newton(6.0, steps=6)])
+```
+
+```{.text filename="Output"}
+plain: [6.0, -1.8, -2.41, -2.91, -3.13, -3.16, -3.16]
+careful: [6.0, 2.1, 2.69, 3.06, 3.16, 3.16, 3.16]
+```
+
+The plain method jumps to a **negative width** and then settles at −3.16. The slope is 0 there too, but the second derivative is negative: it found a local maximum. The careful version takes only half of the first step, and then the normal steps work. This is called **damping**.
+
+## Common mistakes
+
+- **Starting where the slope is almost 0.** You divide by it. For $x^2 - 10$ and the start 0.1, the next guess is 50.05.
+- **Expecting fast steps at a flat root.** $(x - 3)^2$ has slope 0 at its root 3. There, each step only halves the error.
+- **Looping without a limit.** From a bad start, the guesses can jump around for ever. Always set a maximum number of steps.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Newton's Method for Optimization](https://www.deep-ml.com/problems/221)
+- [Taylor Expansions and Local Quadratic Models](https://www.deep-ml.com/math-problems/37)
+- [IRLS: Newton's Method for Logistic Regression Is Weighted Least Squares](https://www.deep-ml.com/math-problems/444)
+- [Damped Newton and Trust-Region Steps](https://www.deep-ml.com/problems/1782)
+
+## Sources
+
+- [Linear Approximation/Newton's Method](https://ocw.mit.edu/courses/res-18-005-highlights-of-calculus-spring-2010/resources/linear-approximation-newtons-method/), Gilbert Strang, MIT OCW RES.18-005
+- [Calculus Volume 1, section 4.2](https://openstax.org/books/calculus-volume-1/pages/4-2-linear-approximations-and-differentials), OpenStax: linear approximations
+- [Calculus Volume 1, section 4.9](https://openstax.org/books/calculus-volume-1/pages/4-9-newtons-method), OpenStax: Newton's method and how it can fail

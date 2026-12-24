@@ -1,0 +1,277 @@
+---
+title: "Kernels: Compare Examples, Skip the Features"
+subtitle: "Classical ML · Lecture 7"
+lecture: 7
+route: 172
+date: "2026-12-24"
+description: "Work with a huge list of features without ever writing it down: compare examples instead."
+categories: ["Classical ML", Kernels, Regression]
+---
+
+{{< video https://www.youtube.com/watch?v=Qc5IyLW_hns title="StatQuest: Support Vector Machines Part 3, The Radial (RBF) Kernel" >}}
+
+Full lecture: [CS229 Lecture 7 on YouTube](https://www.youtube.com/watch?v=8NYoQiRANpg) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the RBF kernel.
+
+**After this page you can** compute a kernel in two ways by hand, check whether a similarity is allowed as a kernel, and fit curves with kernel ridge regression.
+
+**Read first:** [Overfitting and ridge](lecture08-overfitting-regularization.qmd) and [Support vector machines](lecture06-support-vector-machines.qmd).
+
+## The idea
+
+You grow tomatoes. Every plant gets some water and some plant food. Food without water does nothing. Food **with** water does a lot.
+
+A linear model cannot say "together". It adds one part for water and one for food. The usual repair is more columns: water × water, water × food, food × water, food × food.
+
+The list gets long. Two inputs give 4 products. A hundred inputs give 10,000.
+
+But many methods can be written so that they only ask, for two plants: **how similar are your long lists?** The answer is one number, a dot product. And you can get it from the short lists: take their dot product and square it. Nobody writes down 10,000 products.
+
+A function that gives this similarity directly is a **kernel**. The guess for a new plant is then a vote of the old plants: the more similar an old plant is, the more its vote counts.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### A kernel is a hidden dot product
+
+$$k(\mathbf{x}, \mathbf{z}) = \sum_{j=1}^{D} \phi_j(\mathbf{x})\, \phi_j(\mathbf{z})$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x},\ \mathbf{z}$ | Two examples: the short lists |
+| $\phi_j(\mathbf{x})$ | Feature $j$ of the long list ("phi"), such as water × food |
+| $D$ | Length of the long list. For the RBF kernel below it is endless |
+| $k(\mathbf{x}, \mathbf{z})$ | Their similarity |
+
+:::
+
+::: {.formula-part}
+
+### Two common kernels
+
+$$\begin{aligned} \text{polynomial:}\quad & \left( \mathbf{x}^\top \mathbf{z} + c \right)^p \\ \text{RBF:}\quad & \exp\left( -\frac{\lVert \mathbf{x} - \mathbf{z} \rVert_2^2}{2 \ell^2} \right) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p$ | A whole number: the long list holds products of $p$ inputs |
+| $c \ge 0$ | Above 0, the list also holds shorter products and a constant |
+| $\ell$ | Width: how far apart similar examples can be |
+
+:::
+
+::: {.formula-part}
+
+### Which similarities are allowed
+
+$$\sum_{i=1}^{n} \sum_{j=1}^{n} u_i\, u_j\, K_{ij} \ge 0, \qquad K_{ij} = K_{ji}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $K_{ij}$ | Kernel matrix: similarity $k(\mathbf{x}^{(i)}, \mathbf{x}^{(j)})$ of examples $i$ and $j$ |
+| $u_i$ | Any numbers, also negative ones |
+| $\ge 0$ | For every finite set of examples and all $u_i$: each $\mathbf{K}$ is **positive semidefinite** |
+
+:::
+
+::: {.formula-part}
+
+### Kernel ridge regression
+
+$$\begin{aligned} \boldsymbol{\alpha} &= \left( \mathbf{K} + \lambda \mathbf{I} \right)^{-1} \mathbf{y} \\ f(\mathbf{x}) &= \sum_{i=1}^{n} \alpha_i\, k(\mathbf{x}^{(i)}, \mathbf{x}) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{y}$ | The $n$ known answers |
+| $\lambda > 0$ | Price of large weights, as in ridge, but here every weight pays |
+| $\alpha_i$ | Vote of training example $i$ |
+| $f(\mathbf{x})$ | The guess: votes times similarities |
+
+:::
+
+:::
+
+**Why squaring works.** Multiply out the square, and you get the dot product of the two long lists:
+
+$$\left( \sum_{i=1}^{d} x_i z_i \right)^2 = \sum_{i=1}^{d} \sum_{j=1}^{d} (x_i x_j)(z_i z_j)$$
+
+With $c > 0$, the list gets the extra entries $\sqrt{2c}\, x_i$ and $c$.
+
+**Why the rule for allowed kernels.** If a long list exists, the double sum is the squared length of $\sum_i u_i\, \phi(\mathbf{x}^{(i)})$, and that is never negative. The other direction is **Mercer's theorem**: if the rule holds for every finite set of examples, then a long list exists.
+
+**Why the guess is a mix of examples.** Split the ridge weights $\mathbf{w}$ into a mix of the training examples and a rest at a right angle to them. The rest changes no training guess, but it makes $\mathbf{w}$ longer, and length costs. So the best weights are a mix, $\mathbf{w} = \sum_i \alpha_i\, \phi(\mathbf{x}^{(i)})$. Put this into the ridge loss, set the slope to 0, and the formula for $\boldsymbol{\alpha}$ solves it.
+
+## Worked example
+
+**One similarity, two ways.** Plant $\mathbf{x} = (2, 1)$ gets 2 litres of water and 1 spoon of food, plant $\mathbf{z} = (1, 3)$ gets 1 litre and 3 spoons. The kernel is $(\mathbf{x}^\top \mathbf{z})^2$.
+
+- Short way: $2 \cdot 1 + 1 \cdot 3 = 5$, and $5^2 = \mathbf{25}$.
+- Long way: the products are $(4, 2, 2, 1)$ and $(1, 3, 3, 9)$, and $4 + 6 + 6 + 9 = \mathbf{25}$.
+
+**A fit by hand.** Plant A $= (1, 0)$ gave 3 tomatoes and plant B $= (1, 1)$ gave 6 (invented numbers). Take $\lambda = 1$.
+
+1. Similarities: $K_{AA} = 1^2 = 1$, $K_{AB} = 1^2 = 1$ and $K_{BB} = 2^2 = 4$.
+2. Add $\lambda$ to the diagonal: $2\alpha_A + \alpha_B = 3$ and $\alpha_A + 5\alpha_B = 6$. The solution is $\alpha_A = \mathbf{1},\ \alpha_B = \mathbf{1}$.
+3. New plant $(2, 1)$: its similarity is $2^2 = 4$ with A and $3^2 = 9$ with B. The guess is $1 \cdot 4 + 1 \cdot 9 = \mathbf{13}$ tomatoes.
+
+**A similarity that is not allowed.** Say that two plants have similarity 1 if their water differs by at most 1 litre, else 0. For 0, 1 and 2 litres, take $\mathbf{u} = (1, -1, 1)$ in the rule above:
+
+$$\mathbf{K} = \begin{bmatrix} 1 & 1 & 0 \\ 1 & 1 & 1 \\ 0 & 1 & 1 \end{bmatrix}$$
+
+The diagonal gives $+1$ three times, the other ones give $-1$ four times: $3 - 4 = \mathbf{-1}$. No squared length is negative, so no list of features gives this similarity.
+
+## Write the code
+
+### Both ways
+
+```{.python filename="kernel_ridge.py"}
+import numpy as np
+
+def poly(A, B, c=0.0):
+    """(dot product + c) squared, every row of A with every row of B: (n, m)."""
+    return (A @ B.T + c) ** 2
+
+def products(A):
+    """The long list: all products of two inputs. (n, d) -> (n, d * d)."""
+    return (A[:, :, None] * A[:, None, :]).reshape(len(A), -1)
+
+def fit_votes(K, y, lam):
+    """One number per training example: solve (K + lam I) alpha = y."""
+    return np.linalg.solve(K + lam * np.eye(len(y)), y)
+
+x, z = np.array([[2.0, 1.0]]), np.array([[1.0, 3.0]])
+print("short way:", poly(x, z).item())
+print("long way: ", (products(x) @ products(z).T).item())
+
+X = np.array([[1.0, 0.0], [1.0, 1.0]])             # plants A and B
+y = np.array([3.0, 6.0])                           # tomatoes
+alpha = fit_votes(poly(X, X), y, lam=1.0)
+print("votes:", alpha.round(3))
+print("guess:", (poly(x, X) @ alpha).round(3))     # the plant (2, 1)
+```
+
+```{.text filename="Output"}
+short way: 25.0
+long way:  25.0
+votes: [1. 1.]
+guess: [13.]
+```
+
+### Skip the long list
+
+Now 40 plants with 30 random inputs each. Ridge on the long list needs 900 weights, kernel ridge 40 votes:
+
+```{.python filename="same_answer.py"}
+rng = np.random.default_rng(0)
+X, y = rng.normal(size=(40, 30)), rng.normal(size=40)
+new = rng.normal(size=(5, 30))
+
+long = products(X)
+w = np.linalg.solve(long.T @ long + np.eye(long.shape[1]), long.T @ y)   # ridge
+alpha = fit_votes(poly(X, X), y, lam=1.0)                                # kernel ridge
+gap = np.abs(products(new) @ w - poly(new, X) @ alpha).max()
+print("equations, ridge:       ", len(w))
+print("equations, kernel ridge:", len(alpha))
+print("largest gap between the guesses:", round(float(gap), 6))
+```
+
+```{.text filename="Output"}
+equations, ridge:        900
+equations, kernel ridge: 40
+largest gap between the guesses: 0.0
+```
+
+The guesses are the same. But the number of equations now grows with the examples: twice as many take about 8 times as long to solve.
+
+### Is it allowed?
+
+A symmetric matrix is [positive semidefinite](../../math/mit1806/lecture27-positive-definite.qmd) when no [eigenvalue](../../math/mit1806/lecture21-eigenvalues.qmd) is negative. So the computer can check a set of examples:
+
+```{.python filename="allowed.py"}
+def rbf(A, B, width):
+    """Similarity that fades with distance: (n, m)."""
+    squared = ((A[:, None, :] - B[None, :, :]) ** 2).sum(axis=2)
+    return np.exp(-squared / (2 * width ** 2))
+
+def within_one(A, B):
+    """1 if two rows are at most 1 apart, else 0."""
+    return (np.linalg.norm(A[:, None, :] - B[None, :, :], axis=2) <= 1).astype(float)
+
+water = np.array([[0.0], [1.0], [2.0]])
+R, P, W = rbf(water, water, 1.0), poly(water, water, 1.0), within_one(water, water)
+names = ["rbf", "polynomial", "rbf + poly", "rbf * poly", "within one"]
+for name, K in zip(names, [R, P, R + P, R * P, W]):
+    print(f"{name:11} smallest eigenvalue {np.linalg.eigvalsh(K).min():6.3f}")
+```
+
+```{.text filename="Output"}
+rbf         smallest eigenvalue  0.207
+polynomial  smallest eigenvalue  0.200
+rbf + poly  smallest eigenvalue  0.456
+rbf * poly  smallest eigenvalue  0.828
+within one  smallest eigenvalue -0.414
+```
+
+One negative eigenvalue rejects a similarity. One good set of examples proves nothing, but these rules do: if $k_1$ and $k_2$ are allowed, then so are $k_1 + k_2$, $k_1 \cdot k_2$ and $a \cdot k_1$ with $a > 0$.
+
+### The width decides
+
+Too little water is bad, and so is too much. We invent 20 plants with some luck and try four widths:
+
+```{.python filename="width.py"}
+rng = np.random.default_rng(2)
+
+def grow(n):
+    """n plants: litres of water and tomatoes, best at 3 litres."""
+    litres = rng.uniform(0, 6, (n, 1))
+    return litres, 2 + 10 * np.exp(-(litres[:, 0] - 3) ** 2 / 2) + rng.normal(0, 1, n)
+
+X, y = grow(20)
+X_new, y_new = grow(200)
+mean = y.mean()                                    # guess the distance from the mean
+print("width  training  new plants")
+for width in [0.05, 1, 3, 10]:
+    alpha = fit_votes(rbf(X, X, width), y - mean, lam=0.1)
+    train = np.mean((mean + rbf(X, X, width) @ alpha - y) ** 2)
+    test = np.mean((mean + rbf(X_new, X, width) @ alpha - y_new) ** 2)
+    print(f"{width:5} {train:9.1f} {test:11.1f}")
+
+alpha = fit_votes(rbf(X, X, 1), y - mean, lam=0.1)
+far = mean + (rbf(np.array([[20.0]]), X, 1) @ alpha).item()
+print(f"guess for 20 litres: {far:.1f}, mean of the data: {mean:.1f}")
+```
+
+```{.text filename="Output"}
+width  training  new plants
+ 0.05       0.2         8.5
+    1       0.9         1.2
+    3       2.0         3.0
+   10       9.3        14.1
+guess for 20 litres: 6.7, mean of the data: 6.7
+```
+
+Too narrow (0.05), and plants are similar only to themselves: the model memorises. Too wide (10), and the curve hardly bends. Width 1 comes close to the error of about 1 that luck alone gives. On real data, choose the width with cross-validation.
+
+At 20 litres, far from the data, every similarity is almost 0. The guess falls back to the mean, without a warning. A [Gaussian process](lecture07-2-gaussian-processes.qmd) uses the same formula and also says how unsure it is.
+
+## Common mistakes
+
+- **Rejecting a kernel because of an eigenvalue like `-1e-16`.** That is rounding.
+- **Forgetting the mean.** Kernel ridge has no free intercept. Subtract the mean of $\mathbf{y}$ first and add it back later.
+- **Mixing up width and gamma.** The SVM page uses $\gamma = \frac{1}{2\ell^2}$. A large $\ell$ is wide, a large $\gamma$ is narrow.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Linear Kernel Function](https://www.deep-ml.com/problems/45)
+- [Implement Polynomial Kernel Function](https://www.deep-ml.com/problems/281)
+- [Implement RBF (Gaussian) Kernel Function](https://www.deep-ml.com/problems/280)
+- [Mercer's Theorem and Building Valid Kernels](https://www.deep-ml.com/math-problems/491)
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapter 5 (kernel methods)
+- [CS229 Lecture 7: Kernels](https://www.youtube.com/watch?v=8NYoQiRANpg), Stanford, autumn 2018
+- [Support Vector Machines Part 3: The Radial (RBF) Kernel](https://www.youtube.com/watch?v=Qc5IyLW_hns), StatQuest

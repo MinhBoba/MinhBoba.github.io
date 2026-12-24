@@ -1,0 +1,236 @@
+---
+title: "Averages of Averages: Total Expectation and Variance"
+subtitle: "Probability · Lecture 12"
+lecture: 12
+route: 34
+date: "2026-12-24"
+description: "Split the data into groups, solve each group, and put the averages and the spreads back together correctly."
+categories: ["Probability", Expectation, Variance]
+---
+
+{{< video https://www.youtube.com/watch?v=P7a4bjE6Crk title="MIT 6.041 Lecture 12: Iterated Expectations" >}}
+
+**After this page you can** combine group averages without a mistake, split a variance into a part inside the groups and a part between them, and plan for a sum when you do not know how many terms it has.
+
+**Read first:** [Random variables, averages and spread](lecture05-random-variables.qmd) and [Conditional probability](lecture02-conditioning-bayes.qmd).
+
+## The idea
+
+You like running. For six days you write down the weather and the distance (invented numbers):
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 |
+|:------|:---:|:---:|:---:|:---:|:---:|:---:|
+| Weather | sun | sun | sun | sun | rain | rain |
+| Distance (km) | 4 | 8 | 4 | 8 | 2 | 4 |
+
+On sunny days you run 6 km on average, on rainy days 3 km. How long is an average run?
+
+A quick answer is the middle of 6 and 3, which is 4.5 km. But you ran 30 km in 6 days, so the real answer is **5 km**. The quick answer treats sun and rain as equally common, but there were four sunny days and only two rainy ones. An average of averages is fine if every group counts **as often as it happens**.
+
+The spread has a similar rule. Your runs differ for two reasons:
+
+- **Inside a group:** on two sunny days you may run 4 km or 8 km.
+- **Between the groups:** the sunny average is not the rainy average.
+
+Add the two parts and you get the whole variance. If you know the weather before the run, only the first part is still a surprise.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Total expectation
+
+$$\begin{aligned} \mathbb{E}[X] &= \mathbb{E}\big[\, \mathbb{E}[X \mid Y] \,\big] \\ &= \sum_{y} P(Y = y)\; \mathbb{E}[X \mid Y = y] \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $X$ | The number you care about (distance) |
+| $Y$ | The group (weather) |
+| $\mathbb{E}[X \mid Y = y]$ | Average of $X$ inside group $y$ |
+| $P(Y = y)$ | How common the group is: its weight |
+| $\mathbb{E}[X \mid Y]$ | The group average as a random variable: 6 on a sunny day, 3 on a rainy one |
+
+:::
+
+::: {.formula-part}
+
+### Total variance
+
+$$\operatorname{Var}(X) = \mathbb{E}\big[\operatorname{Var}(X \mid Y)\big] + \operatorname{Var}\big(\mathbb{E}[X \mid Y]\big)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\operatorname{Var}(X \mid Y)$ | Variance inside the group |
+| First term | Average variance **inside** the groups, weighted by how common they are |
+| Second term | Variance of the group averages: the part **between** the groups |
+
+:::
+
+::: {.formula-part}
+
+### A sum with a random number of terms
+
+$$\begin{aligned} S &= \sum_{i=1}^{N} X_i \\ \mathbb{E}[S] &= \mathbb{E}[N]\; \mathbb{E}[X] \\ \operatorname{Var}(S) &= \mathbb{E}[N] \operatorname{Var}(X) + (\mathbb{E}[X])^2 \operatorname{Var}(N) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $N$ | Number of terms, not known before (runs this week) |
+| $X_i$ | Term $i$; all independent, with the same chances as $X$ |
+| Condition | $N$ must also be independent of the $X_i$ |
+| First term | Spread because each run is different |
+| Second term | Spread because the number of runs is different |
+
+:::
+
+::: {.formula-part}
+
+### Best guess and share explained
+
+$$\begin{aligned} \mathbb{E}[X \mid Y] &= \arg\min_{g(Y)} \; \mathbb{E}\big[(X - g(Y))^2\big] \\[4pt] R^2 &= \frac{\operatorname{Var}(\mathbb{E}[X \mid Y])}{\operatorname{Var}(X)} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $g(Y)$ | Any rule that guesses $X$ when it sees only $Y$ |
+| $\arg\min$ | "The rule with the smallest average squared error" |
+| $R^2$ | Share of the variance that $Y$ explains, from 0 to 1 |
+
+:::
+
+:::
+
+Why does the variance split so cleanly? The distance of a run from the overall average has two steps: from the run to its group average, and from there to the overall average. Squaring the sum also gives a mixed product. But inside each group the first steps add up to 0, so the mixed products cancel.
+
+For the same reason the group average is the best guess: any other guess adds its own squared distance from the group average. The random sum uses both rules with $N$ as the group, because $n$ runs have mean $n\,\mathbb{E}[X]$ and variance $n \operatorname{Var}(X)$. All this needs averages and variances that are finite.
+
+## Worked example
+
+**The average.** Sun has weight $4/6$ and rain has weight $2/6$: $\frac{4}{6} \cdot 6 + \frac{2}{6} \cdot 3 = 4 + 1 = \mathbf{5}$ km.
+
+**The variance.** Work group by group.
+
+| Weather | Weight | Average | Variance inside | (Average − 5)² |
+|:------|---:|---:|---:|---:|
+| sun: 4, 8, 4, 8 | 4/6 | 6 | 4 | 1 |
+| rain: 2, 4 | 2/6 | 3 | 1 | 4 |
+
+- inside the groups: $\frac{4}{6} \cdot 4 + \frac{2}{6} \cdot 1 = \mathbf{3}$
+- between the groups: $\frac{4}{6} \cdot 1 + \frac{2}{6} \cdot 4 = \mathbf{2}$
+- total: $3 + 2 = \mathbf{5}$
+
+Check it directly. The distances from 5 are −1, 3, −1, 3, −3 and −1. Their squares add up to 30, and $30 / 6 = 5$. The weather explains $R^2 = 2/5 = \mathbf{40\%}$ of the variance.
+
+**A whole week.** You run 2, 3 or 4 times a week, with chances $\frac14, \frac12, \frac14$. So $\mathbb{E}[N] = 3$ and $\operatorname{Var}(N) = \frac14 \cdot 1 + \frac12 \cdot 0 + \frac14 \cdot 1 = 0.5$. One run has mean 5 and variance 5, as above. Runs are independent of each other and of their number.
+
+- mean of the week: $3 \cdot 5 = \mathbf{15}$ km
+- variance: $3 \cdot 5 + 5^2 \cdot 0.5 = 15 + 12.5 = \mathbf{27.5}$, so the standard deviation is $\mathbf{5.24}$ km
+
+If you forget that the number of runs also changes, you get $\sqrt{15} = 3.87$ km. That is too sure.
+
+## Write the code
+
+### Split a mean and a variance
+
+```{.python filename="split.py"}
+import numpy as np
+
+def split(x, group):
+    """Overall mean, variance inside the groups, variance between them."""
+    names = np.unique(group)
+    weight = np.array([np.mean(group == g) for g in names])      # P(Y = y)
+    mean = np.array([x[group == g].mean() for g in names])       # E[X | Y = y]
+    inside = np.array([x[group == g].var() for g in names])      # divides by n
+    overall = weight @ mean
+    return overall, weight @ inside, weight @ (mean - overall) ** 2
+
+km = np.array([4.0, 8, 4, 8, 2, 4])
+weather = np.array(["sun", "sun", "sun", "sun", "rain", "rain"])
+overall, inside, between = split(km, weather)
+
+print("mean:", round(overall, 2), " directly:", km.mean())
+print(f"variance: {inside:.2f} + {between:.2f} = {inside + between:.2f}",
+      " directly:", km.var())
+print("share explained:", round(between / km.var(), 2))
+```
+
+```{.text filename="Output"}
+mean: 5.0  directly: 5.0
+variance: 3.00 + 2.00 = 5.00  directly: 5.0
+share explained: 0.4
+```
+
+The $R^2$ of a [linear regression](../../ml/cs229/lecture02-linear-regression.qmd) is the same share, with its predictions in place of the group averages. This holds for least squares with an intercept, on the training data.
+
+### A random number of runs
+
+Simulate 200,000 weeks. A second runner gets tired: with 4 runs in a week each one is 1 km shorter, with 2 runs each one is 1 km longer. Now the distances depend on $N$.
+
+```{.python filename="random_sum.py"}
+rng = np.random.default_rng(0)
+weeks = 200_000
+N = rng.choice([2, 3, 4], size=weeks, p=[0.25, 0.5, 0.25])
+runs = rng.choice(km, size=(weeks, 4))                 # 4 possible runs per week
+happens = np.arange(4) < N[:, None]                    # keep only the first N
+
+fresh = np.sum(runs * happens, axis=1)
+tired = np.sum((runs + 3 - N[:, None]) * happens, axis=1)   # N = 4: 1 km less
+formula = 3 * km.var() + km.mean() ** 2 * 0.5          # E[N] = 3, Var(N) = 0.5
+
+print(f"formula: mean {3 * km.mean():.1f}  variance {formula:.1f}")
+print(f"fresh:   mean {fresh.mean():.1f}  variance {fresh.var():.1f}")
+print(f"tired:   mean {tired.mean():.1f}  variance {tired.var():.1f}")
+```
+
+```{.text filename="Output"}
+formula: mean 15.0  variance 27.5
+fresh:   mean 15.0  variance 27.6
+tired:   mean 14.5  variance 17.3
+```
+
+The formula fits the first runner and fails for the second. Always ask whether the number of terms has something to do with their size.
+
+### The last batch is smaller
+
+You test a model on 10 examples, in batches of 4. The last batch has only 2 examples, and they are hard:
+
+```{.python filename="batches.py"}
+loss = np.array([1.0, 1, 1, 1, 1, 1, 1, 1, 4, 4])      # one loss per example
+batches = [loss[i:i + 4] for i in range(0, 10, 4)]     # sizes 4, 4, 2
+batch_mean = np.array([b.mean() for b in batches])
+size = np.array([len(b) for b in batches])
+
+print("true average:       ", round(loss.mean(), 2))
+print("average of averages:", round(batch_mean.mean(), 2))
+print("weighted by size:   ", round(np.sum(size * batch_mean) / size.sum(), 2))
+```
+
+```{.text filename="Output"}
+true average:        1.6
+average of averages: 2.0
+weighted by size:    1.6
+```
+
+In the average of averages, each hard example has weight $\frac13 \cdot \frac12 = \frac16$. It should be $\frac{1}{10}$, like all the others. This mistake is easy to make in a training loop.
+
+## Common mistakes
+
+- **Averaging the averages without weights.** It is safe if all groups have the same size. Otherwise multiply each average by the share of its group.
+- **Forgetting the part between the groups.** The average of the group variances is not the whole variance. It is too small when the group averages differ.
+- **Mixing $n$ and $n - 1$.** The split is exact when every variance divides by its own $n$. With $n - 1$ the two parts do not add up exactly.
+- **Using the random sum formula when $N$ depends on the terms.** Then group by $N$ and use the total rules directly.
+- **"The weather explains 40%, so it is the cause."** The share says how much better you can guess. It says nothing about causes.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Better than guessing the average?](https://www.deep-ml.com/intuition/better-than-average)
+- [Law of Total Expectation and Total Variance: Lightbulbs and a Two-Component Mixture](https://www.deep-ml.com/math-problems/357)
+- [Calculate R-squared for Regression Analysis](https://www.deep-ml.com/problems/69)
+
+## Sources
+
+- [Lecture 12: Iterated Expectations](https://www.youtube.com/watch?v=P7a4bjE6Crk), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, sections 4.3 and 4.5

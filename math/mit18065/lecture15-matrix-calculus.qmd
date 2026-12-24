@@ -1,0 +1,262 @@
+---
+title: "Matrix Calculus: Gradients and Jacobians"
+subtitle: "Matrix Methods · Lecture 15"
+lecture: 15
+route: 28
+date: "2026-12-24"
+description: "Slopes for functions with many inputs and many outputs, and the few rules that machine learning needs."
+categories: ["Matrix Methods", Derivatives, Backpropagation]
+---
+
+{{< video https://www.youtube.com/watch?v=z3SmljnD_nQ title="Lecture 15: Matrices A(t) Depending on t, Derivative = dA/dt (MIT 18.065)" >}}
+
+**After this page you can** put all the slopes of a function in one table, use the gradient rules behind least squares, and check a gradient formula with a few lines of NumPy.
+
+**Read first:** [The chain rule](../calculus/lecture08-chain-rule.qmd) and [Dot products and matrix multiplication](../mit1806/lecture03-matrix-multiplication.qmd).
+
+## The idea
+
+You build a sandpit for children, 3 metres long and 2 metres wide. The area is 6 m² and the wooden edge around it is 10 m.
+
+What happens if you make it a little bigger? There are two inputs and two outputs, so there are **four** slopes:
+
+| | 1 m more length | 1 m more width |
+|:------|------:|------:|
+| Area grows by | 2 m² | 3 m² |
+| Edge grows by | 2 m | 2 m |
+
+A longer sandpit gets an extra strip as wide as the pit, so 2 m² per metre. A wider one gets a strip as long as the pit, so 3 m². The edge has two sides of each kind, so it always grows by 2 m.
+
+This table of slopes is called the **Jacobian**: one row per output, one column per input.
+
+Now add money. Sand costs 5 euros per m² and wood costs 4 euros per metre. One metre more length costs $2 \cdot 5 + 2 \cdot 4 = 18$ euros. One metre more width costs $3 \cdot 5 + 2 \cdot 4 = 23$ euros.
+
+You multiplied the prices by the slopes and added. That is the chain rule for many inputs: **multiply the tables of slopes**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Jacobian and gradient
+
+$$J_{ij} = \frac{\partial f_i}{\partial x_j}, \qquad \mathbf{f}(\mathbf{x} + \mathbf{s}) \approx \mathbf{f}(\mathbf{x}) + \mathbf{J}\,\mathbf{s}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f_i$ | Output number $i$: one **row** of $\mathbf{J}$ |
+| $x_j$ | Input number $j$: one **column** of $\mathbf{J}$ |
+| $\mathbf{s}$ | A small step of the inputs |
+| $\mathbf{J}\,\mathbf{s}$ | The change that the slopes predict |
+| $\nabla f$ | Gradient, for one output: the single row of $\mathbf{J}$, written as a column, so it has the shape of $\mathbf{x}$ |
+
+:::
+
+::: {.formula-part}
+
+### Three gradients to remember
+
+$$\begin{aligned}
+\nabla_{\mathbf{x}}\, (\mathbf{a}^\top \mathbf{x}) &= \mathbf{a} \\
+\nabla_{\mathbf{x}}\, (\mathbf{x}^\top \mathbf{A}\, \mathbf{x}) &= (\mathbf{A} + \mathbf{A}^\top)\,\mathbf{x} \\
+\nabla_{\mathbf{w}}\, \lVert \mathbf{X}\mathbf{w} - \mathbf{y} \rVert_2^2 &= 2\,\mathbf{X}^\top(\mathbf{X}\mathbf{w} - \mathbf{y})
+\end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\nabla_{\mathbf{x}}$ | Slopes for $\mathbf{x}$; everything else stays fixed |
+| $\mathbf{a}^\top \mathbf{x}$ | The sum of all $a_j x_j$, so the slope for $x_j$ is $a_j$ |
+| $\mathbf{A} + \mathbf{A}^\top$ | For a square $\mathbf{A}$; it is $2\mathbf{A}$ only if $\mathbf{A}$ is symmetric ($\mathbf{A} = \mathbf{A}^\top$) |
+| $\mathbf{X}\mathbf{w} - \mathbf{y}$ | Errors of a linear model: guess minus real answer |
+
+:::
+
+::: {.formula-part}
+
+### The chain rule
+
+$$\mathbf{J} = \mathbf{J}_n\, \mathbf{J}_{n-1} \cdots \mathbf{J}_1, \qquad \nabla L = \mathbf{J}^\top$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{J}_1$ | Jacobian of the first step, at the input of that step |
+| $\mathbf{J}_n$ | Jacobian of the last step |
+| order | The first step stands on the **right**, because it meets the change $\mathbf{s}$ first: $\mathbf{J}_2(\mathbf{J}_1\mathbf{s})$ |
+| $\mathbf{J}$ | Jacobian from the first input to the last output |
+| $\nabla L = \mathbf{J}^\top$ | If the last output is one number $L$, then $\mathbf{J}$ is one row |
+
+:::
+
+::: {.formula-part}
+
+### The inverse of a moving matrix
+
+$$\frac{d\,\mathbf{A}^{-1}}{dt} = -\mathbf{A}^{-1}\, \frac{d\mathbf{A}}{dt}\, \mathbf{A}^{-1}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{A}(t)$ | A square matrix that changes with one number $t$ and has an inverse |
+| $\frac{d\mathbf{A}}{dt}$ | The slope of every number in the matrix |
+| two inverses | One on each side; the order matters |
+| one number | For $1/a$ the rule is the well-known $-a'/a^2$ |
+
+This rule is the topic of the lecture.
+
+:::
+
+:::
+
+**Why the rules hold.** In $\mathbf{x}^\top \mathbf{A}\,\mathbf{x}$, every $x_j$ appears twice: on the right, which gives $\mathbf{A}^\top\mathbf{x}$, and on the left, which gives $\mathbf{A}\mathbf{x}$. Two paths, so add them. The third gradient is the chain rule: the errors $\mathbf{e} = \mathbf{X}\mathbf{w} - \mathbf{y}$ have the Jacobian $\mathbf{X}$, and $\lVert\mathbf{e}\rVert_2^2$ has the gradient $2\mathbf{e}$. Multiply, and write the row as a column: $\mathbf{X}^\top \cdot 2\mathbf{e}$.
+
+For the inverse, start with $\mathbf{A}\mathbf{A}^{-1} = \mathbf{I}$, which never changes. The product rule gives $\frac{d\mathbf{A}}{dt}\mathbf{A}^{-1} + \mathbf{A}\frac{d\mathbf{A}^{-1}}{dt} = \mathbf{0}$. Solve for the last part.
+
+## Worked example
+
+**The sandpit.** With length $x_1$ and width $x_2$, the area is $x_1 x_2$ and the edge is $2x_1 + 2x_2$. At $(3, 2)$:
+
+$$\mathbf{J} = \begin{bmatrix} x_2 & x_1 \\ 2 & 2 \end{bmatrix} = \begin{bmatrix} 2 & 3 \\ 2 & 2 \end{bmatrix}$$
+
+Make it 0.1 m longer and 0.2 m wider:
+
+- area: $2 \cdot 0.1 + 3 \cdot 0.2 = \mathbf{0.8}$. In truth, $3.1 \cdot 2.2 - 6 = 0.82$.
+- edge: $2 \cdot 0.1 + 2 \cdot 0.2 = \mathbf{0.6}$. This is exact, because these slopes never change.
+
+**The cost** has the Jacobian $[5 \;\; 4]$. Multiply this row by the table:
+
+$$\begin{bmatrix} 5 & 4 \end{bmatrix} \begin{bmatrix} 2 & 3 \\ 2 & 2 \end{bmatrix} = \begin{bmatrix} \mathbf{18} & \mathbf{23} \end{bmatrix}$$
+
+**A matrix that is not symmetric.** Let $\mathbf{A} = \begin{bmatrix} 1 & 2 \\ 0 & 3 \end{bmatrix}$ and $\mathbf{x} = (1, 2)$. Then $\mathbf{x}^\top\mathbf{A}\,\mathbf{x} = x_1^2 + 2x_1x_2 + 3x_2^2 = 1 + 4 + 12 = 17$.
+
+$$(\mathbf{A} + \mathbf{A}^\top)\,\mathbf{x} = \begin{bmatrix} 2 & 2 \\ 2 & 6 \end{bmatrix} \begin{bmatrix} 1 \\ 2 \end{bmatrix} = \begin{bmatrix} \mathbf{6} \\ \mathbf{14} \end{bmatrix}$$
+
+Check the first number: with $x_1 = 1.01$ the value is $1.0201 + 4.04 + 12 = 17.0601$. It rose by 0.0601 for a nudge of 0.01, so the slope is about 6. The shortcut $2\mathbf{A}\mathbf{x} = (10, 12)$ is wrong here.
+
+**An inverse.** Let $\mathbf{A} = \begin{bmatrix} 2 & 1 \\ 1 & 1 \end{bmatrix}$, so $\mathbf{A}^{-1} = \begin{bmatrix} 1 & -1 \\ -1 & 2 \end{bmatrix}$. Let only the top left number grow, with speed 1. Then:
+
+$$\begin{aligned}
+\frac{d\,\mathbf{A}^{-1}}{dt} &= -\begin{bmatrix} 1 & -1 \\ -1 & 2 \end{bmatrix} \begin{bmatrix} 1 & 0 \\ 0 & 0 \end{bmatrix} \begin{bmatrix} 1 & -1 \\ -1 & 2 \end{bmatrix} \\
+&= \begin{bmatrix} \mathbf{-1} & \mathbf{1} \\ \mathbf{1} & \mathbf{-1} \end{bmatrix}
+\end{aligned}$$
+
+## Write the code
+
+### A table of slopes by nudging
+
+Nudge one input at a time, both ways. Each nudge fills one column:
+
+```{.python filename="jacobian.py"}
+import numpy as np
+
+def jacobian(f, x, h=1e-5):
+    """Slopes of f at x: one row per output, one column per input."""
+    columns = []
+    for j in range(len(x)):
+        step = np.zeros(len(x))
+        step[j] = h                              # nudge only input j
+        columns.append((f(x + step) - f(x - step)) / (2 * h))
+    return np.column_stack(columns)
+
+def sandpit(x):
+    length, width = x
+    return np.array([length * width, 2 * (length + width)])
+
+x, s = np.array([3.0, 2.0]), np.array([0.1, 0.2])
+prices = np.array([5.0, 4.0])                    # sand, wood
+J = jacobian(sandpit, x)
+print(J.round(3))
+print("predicted change:", (J @ s).round(3))
+print("real change:     ", (sandpit(x + s) - sandpit(x)).round(3))
+print("cost slopes:     ", (prices @ J).round(3))
+```
+
+```{.text filename="Output"}
+[[2. 3.]
+ [2. 2.]]
+predicted change: [0.8 0.6]
+real change:      [0.82 0.6 ]
+cost slopes:      [18. 23.]
+```
+
+### Test the rules
+
+A formula for a gradient is easy to test. The last two lines use the pizza deliveries from [linear regression](../../ml/cs229/lecture02-linear-regression.qmd), with all weights at 0:
+
+```{.python filename="test_rules.py"}
+def nudged(f, x):
+    """Gradient of a function with one output."""
+    return jacobian(f, x)[0]
+
+A = np.array([[1.0, 2.0], [0.0, 3.0]])
+x = np.array([1.0, 2.0])
+print("(A + A^T) x:", (A + A.T) @ x)
+print("nudged:     ", nudged(lambda x: x @ A @ x, x).round(3))
+print("2 A x:      ", 2 * A @ x, "<- wrong")
+
+X = np.array([[1.0, 1], [1, 2], [1, 3]])         # ones, km
+y = np.array([12.0, 20, 16])                     # minutes
+w = np.zeros(2)
+print("2 X^T (Xw - y):", 2 * X.T @ (X @ w - y))
+print("nudged:        ", nudged(lambda w: np.sum((X @ w - y) ** 2), w).round(3))
+```
+
+```{.text filename="Output"}
+(A + A^T) x: [ 6. 14.]
+nudged:      [ 6. 14.]
+2 A x:       [10. 12.] <- wrong
+2 X^T (Xw - y): [ -96. -200.]
+nudged:         [ -96. -200.]
+```
+
+The linear regression page puts $\frac{1}{2}$ in front of the cost, so it gets −48 and −100.
+
+### Why backpropagation starts at the output
+
+A deep network is a long product of Jacobians. The result is the same from both ends, but the work is not. Here are 20 layers with 50 values each, and one loss at the end:
+
+```{.python filename="order.py"}
+rng = np.random.default_rng(0)
+n, layers = 50, 20
+Js = [rng.normal(size=(n, n)) / np.sqrt(n) for _ in range(layers)]
+last = rng.normal(size=n)                        # one row: slopes of the loss
+
+table, row = Js[0], last
+for J in Js[1:]:
+    table = J @ table                            # from the input: table times table
+for J in reversed(Js):
+    row = row @ J                                # from the output: row times table
+
+print("same gradient:", np.allclose(last @ table, row))
+print(f"from the input:  {(layers - 1) * n**3 + n**2:>9,} multiplications")
+print(f"from the output: {layers * n**2:>9,} multiplications")
+```
+
+```{.text filename="Output"}
+same gradient: True
+from the input:  2,377,500 multiplications
+from the output:    50,000 multiplications
+```
+
+One loss means one row, and a row times a table is again one row. From the input side you carry a full table all the way. This is why [backpropagation](../../ml/deep-learning-book/lecture06-05-backpropagation.qmd) walks from the loss back to the weights.
+
+## Common mistakes
+
+- **Writing $2\mathbf{A}\mathbf{x}$ for every matrix.** It is true only if $\mathbf{A}$ is symmetric, such as a covariance matrix or $\mathbf{X}^\top\mathbf{X}$.
+- **Changing the order.** If you copy $-a'/a^2$ as $-\mathbf{A}^{-1}\mathbf{A}^{-1}\frac{d\mathbf{A}}{dt}$, the inverse example gives $\begin{bmatrix} -2 & 0 \\ 3 & 0 \end{bmatrix}$, which is wrong.
+- **Fixing a shape error with a random transpose.** The shapes can fit and the numbers can still be wrong. Some books write gradients as rows, so check that first, then test by nudging.
+- **Testing only with nice numbers.** At $\mathbf{x} = \mathbf{0}$ or with $\mathbf{A} = \mathbf{I}$, wrong formulas often pass.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [The Derivative Along a Path: Multivariable Chain Rule with a Finite-Difference Check](https://www.deep-ml.com/problems/2858)
+- [Matrix Calculus Identities](https://www.deep-ml.com/math-problems/35): by hand
+- [Jacobian Matrix Calculation](https://www.deep-ml.com/problems/202)
+- [Jacobians by Forward Mode and by Reverse Mode](https://www.deep-ml.com/problems/1835)
+
+## Sources
+
+- [Lecture 15: Matrices A(t) Depending on t, Derivative = dA/dt](https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/resources/lecture-15-matrices-a-t-depending-on-t-derivative-da-dt/), Gilbert Strang, MIT 18.065
+- [The Matrix Calculus You Need For Deep Learning](https://explained.ai/matrix-calculus/), Terence Parr and Jeremy Howard
+- [Mathematics for Machine Learning](https://mml-book.github.io/), Deisenroth, Faisal and Ong, chapter 5 (free PDF); it writes gradients as rows

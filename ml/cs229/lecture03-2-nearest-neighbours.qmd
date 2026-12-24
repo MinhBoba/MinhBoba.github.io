@@ -1,0 +1,256 @@
+---
+title: "Nearest Neighbours: Copy the Closest Examples"
+subtitle: "Classical ML · Lecture 3, part 2"
+lecture: 3.2
+route: 121
+date: "2026-12-24"
+description: "Predict without training: find the most similar examples and copy or average their answers."
+categories: ["Classical ML", Classification, Regression]
+---
+
+{{< video https://www.youtube.com/watch?v=HVXime0nQeI title="StatQuest: K-nearest neighbors, Clearly Explained" >}}
+
+Full lecture: [CS229 Lecture 3 on YouTube](https://www.youtube.com/watch?v=het9HFqo1TQ) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on the basic idea.
+
+**After this page you can** predict a class or a number from the closest examples, choose how many of them to ask, and say why the method gets into trouble with many inputs.
+
+**Read first:** [Norms and distance](../../math/mit18065/lecture08-norms.qmd) and [Overfitting](lecture08-overfitting-regularization.qmd).
+
+## The idea
+
+You plan a walk of 5 km with 300 m of climbing. Will it be easy or hard? Friends have written down seven walks (invented numbers):
+
+| Walk | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|:------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Length (km) | 4 | 5 | 8 | 6 | 13 | 14 | 16 |
+| Climb (m) | 100 | 200 | 200 | 500 | 300 | 600 | 500 |
+| Easy or hard? | easy | easy | easy | hard | hard | hard | hard |
+| Time (hours) | 1.2 | 1.5 | 2.2 | 2.4 | 3.9 | 5.0 | 5.3 |
+
+Walk 2 is most like yours, and it was easy, so expect an easy walk.
+
+One friend may have had a bad day, so ask more than one. Take the $k$ closest walks and let them vote. This is **k-nearest neighbours**. For a number, such as your time, average the closest walks. There is **no training**: the work starts when a question comes.
+
+Two choices decide how good the answer is:
+
+- **What does "close" mean?** 1 km more is a lot, 1 m more climbing is nothing. Put the numbers on a fair scale first.
+- **How many neighbours?** With one, you copy its luck too. With all seven, every question gets the same answer.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Distance on a fair scale
+
+$$d_i = \sqrt{\sum_{j=1}^{D} \left( \frac{x_j - x_j^{(i)}}{s_j} \right)^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}$ | The new point, the one you ask about |
+| $\mathbf{x}^{(i)}$ | Example $i$, one of $n$ stored examples |
+| $D$ | Number of features |
+| $s_j$ | Scale of feature $j$: often its standard deviation on the training data |
+
+:::
+
+::: {.formula-part}
+
+### Vote of the k nearest
+
+$$\hat{p}_c = \frac{k_c}{k}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $k$ | How many of the closest examples you ask |
+| $k_c$ | How many of them belong to class $c$ |
+| $\hat{p}_c$ | Estimated chance of class $c$; answer with the largest one |
+
+:::
+
+::: {.formula-part}
+
+### Weighted average
+
+$$\hat{y} = \frac{\sum_{i=1}^{n} w_i\, y^{(i)}}{\sum_{i=1}^{n} w_i}, \quad w_i = e^{-d_i^2 / (2\tau^2)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $y^{(i)}$ | Known number of example $i$ |
+| $w_i$ | Weight: 1 at distance 0, almost 0 far away |
+| $\tau$ | Bandwidth: how far "near" reaches. It plays the role of $k$ |
+
+:::
+
+:::
+
+All of this assumes that **close inputs have similar answers**. A small $k$ asks only very similar examples, but copies their noise. A large $k$ averages the noise away, but also asks examples that are not similar. This is the choice between variance and bias.
+
+How good can $k = 1$ be? Suppose that examples and questions come independently from the same source. Then, with endless data, its error is at most **twice** the error of the best possible classifier. A small table gives no such promise.
+
+## Worked example
+
+**Distances.** Your walk is 5 km with 300 m. Use the scales $s = 1$ km and $s = 100$ m, so 100 m of climbing counts like 1 km.
+
+| Walk | Length apart (km) | Climb apart (100 m) | $d_i$ | Answer |
+|:---:|---:|---:|---:|:---|
+| 2 | 0 | 1 | $\sqrt{0 + 1} = \mathbf{1.00}$ | easy |
+| 1 | 1 | 2 | $\sqrt{1 + 4} = \mathbf{2.24}$ | easy |
+| 4 | 1 | 2 | $\sqrt{1 + 4} = \mathbf{2.24}$ | hard |
+| 3 | 3 | 1 | $\sqrt{9 + 1} = 3.16$ | easy |
+| 5 | 8 | 0 | $\sqrt{64 + 0} = 8.00$ | hard |
+
+Walks 6 and 7 are even further away.
+
+**Vote.** With $k = 1$: easy. With $k = 3$: the share of hard is $1/3 = \mathbf{0.33}$, so easy. With $k = 7$: four of seven are hard, so the answer is **hard**, for every question. With $k = 2$ the second neighbour is not clear: walks 1 and 4 are equally far, and they disagree.
+
+**Without a scale.** In plain km and metres, walk 2 has distance 100 and walk 5 has distance 8. The 13 km walk becomes the "nearest", and the answer changes to hard.
+
+**Time.** Take $\tau = 1$, so $w_i = e^{-d_i^2/2}$:
+
+- walk 2: $e^{-0.5} = 0.607$; walks 1 and 4: $e^{-2.5} = 0.082$; walk 3: $e^{-5} = 0.007$; the others: almost 0
+- top: $0.607 \cdot 1.5 + 0.082 \cdot 1.2 + 0.082 \cdot 2.4 + 0.007 \cdot 2.2 = 1.22$
+- bottom: $0.607 + 0.082 + 0.082 + 0.007 = 0.778$
+- guess: $1.22 / 0.778 = \mathbf{1.57}$ hours
+
+## Write the code
+
+### Vote and average
+
+```{.python filename="knn.py"}
+import numpy as np
+
+def distances(X, x, scale):
+    """Distance from x to every row of X, each feature divided by its scale."""
+    return np.sqrt((((X - x) / scale) ** 2).sum(axis=1))
+
+def vote(X, y, x, k, scale):
+    """Share of class 1 among the k nearest rows. y holds 0s and 1s."""
+    nearest = np.argsort(distances(X, x, scale))[:k]
+    return y[nearest].mean()
+
+def local_average(X, y, x, tau, scale):
+    """Average of y where near rows count more."""
+    w = np.exp(-distances(X, x, scale) ** 2 / (2 * tau ** 2))
+    return w @ y / w.sum()
+
+walks = np.array([[4.0, 100], [5, 200], [8, 200], [6, 500],
+                  [13, 300], [14, 600], [16, 500]])       # km, metres of climb
+hard = np.array([0, 0, 0, 1, 1, 1, 1])
+hours = np.array([1.2, 1.5, 2.2, 2.4, 3.9, 5.0, 5.3])
+new, scale = np.array([5.0, 300]), np.array([1.0, 100])
+
+print("distances:", distances(walks, new, scale).round(2))
+for k in [1, 3, 7]:
+    print(f"k = {k}: share of hard {vote(walks, hard, new, k, scale):.2f}")
+print("no scale, k = 1:", vote(walks, hard, new, 1, np.ones(2)))
+for tau in [0.2, 1, 100]:
+    print(f"tau = {tau}: {local_average(walks, hours, new, tau, scale):.2f} hours")
+```
+
+```{.text filename="Output"}
+distances: [ 2.24  1.    3.16  2.24  8.    9.49 11.18]
+k = 1: share of hard 0.00
+k = 3: share of hard 0.33
+k = 7: share of hard 0.57
+no scale, k = 1: 1.0
+tau = 0.2: 1.50 hours
+tau = 1: 1.57 hours
+tau = 100: 3.07 hours
+```
+
+The numbers match the worked example. A tiny $\tau$ copies walk 2. A huge $\tau$ gives the plain average of all seven walks.
+
+Fit a **line** with these weights instead of an average, and you have **locally weighted regression** from the CS229 lecture. It is better at the edge of the data, where all neighbours are on one side.
+
+### Choose k with a validation set
+
+We invent three sets of 1,000 walks: training, validation and test. A curved border separates easy from hard, and about 15% of the answers are wrong on purpose. So no method can expect an error below 0.15 on new walks.
+
+```{.python filename="choose_k.py"}
+rng = np.random.default_rng(0)
+
+def make_walks(n):
+    """Two features, a curved border, and 15% wrong answers."""
+    X = rng.uniform(-1, 1, (n, 2))
+    y = (X[:, 1] > 0.5 * np.sin(3 * X[:, 0])).astype(int)
+    return X, np.where(rng.random(n) < 0.15, 1 - y, y)
+
+X_train, y_train = make_walks(1000)
+X_val, y_val = make_walks(1000)
+X_test, y_test = make_walks(1000)
+
+def error_rate(X, y, k):
+    """Share of wrong answers when the k nearest training rows vote."""
+    wrong = [(vote(X_train, y_train, x, k, np.ones(2)) > 0.5) != target
+             for x, target in zip(X, y)]
+    return np.mean(wrong)
+
+print("   k  train  validation")
+for k in [1, 5, 15, 51, 999]:
+    print(f"{k:4d} {error_rate(X_train, y_train, k):6.3f}"
+          f" {error_rate(X_val, y_val, k):11.3f}")
+print("test error with k = 15:", round(error_rate(X_test, y_test, 15), 3))
+```
+
+```{.text filename="Output"}
+   k  train  validation
+   1  0.000       0.266
+   5  0.151       0.176
+  15  0.171       0.168
+  51  0.176       0.184
+ 999  0.481       0.497
+test error with k = 15: 0.169
+```
+
+With $k = 1$ the training error is 0, because every example is its own nearest neighbour. That says nothing: on new walks the error is 0.266. With $k = 15$ it is 0.168, close to the best possible 0.15, and the test set, opened once at the end, agrees. With $k = 999$ it is no better than flipping a coin.
+
+The "twice" rule fits too. With endless data, $k = 1$ fails when either the question or its neighbour has a wrong answer, but not both: $2 \cdot 0.15 \cdot 0.85 = 0.255$, below $2 \cdot 0.15 = 0.30$.
+
+### With many inputs, nobody is near
+
+Put 1,000 random points in a box, ask from a random place, and divide the nearest distance by the average one:
+
+```{.python filename="many_inputs.py"}
+rng = np.random.default_rng(0)
+print("inputs  nearest / average distance")
+for D in [1, 2, 10, 100, 1000]:
+    X = rng.random((1000, D))
+    questions = [distances(X, rng.random(D), np.ones(D)) for _ in range(50)]
+    print(f"{D:6d}  {np.mean([d.min() / d.mean() for d in questions]):.3f}")
+```
+
+```{.text filename="Output"}
+inputs  nearest / average distance
+     1  0.002
+     2  0.034
+    10  0.401
+   100  0.819
+  1000  0.943
+```
+
+With 1,000 inputs, the nearest point is at 94% of the average distance, so "nearest" means almost nothing. This is the **curse of dimensionality**. Real data often follows far fewer directions, and then neighbours can still work, for example after [PCA](../../math/mit18065/lecture07-low-rank-pca.qmd).
+
+## Common mistakes
+
+- **Forgetting to scale.** The feature with the largest numbers decides everything. Compute the scale on the training data only.
+- **Choosing $k$ by the training error.** It says $k = 1$. Use a validation set or k-fold. With two classes, take an odd $k$, so that the vote cannot end in a tie.
+- **Adding inputs that do not matter.** A tree can ignore a useless feature, a distance cannot.
+- **Forgetting the cost of a question.** Training is free, but each prediction compares the new point with all $n$ examples.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Which fruit is it?](https://www.deep-ml.com/intuition/nearest-neighbour)
+- [The Curse of Dimensionality: How Far Away Is Your Nearest Neighbour?](https://www.deep-ml.com/math-problems/423)
+- [Implement K-Nearest Neighbors](https://www.deep-ml.com/problems/173)
+- [Probabilistic KNN with a Mahalanobis Metric and the Error-vs-K Curve](https://www.deep-ml.com/problems/1788)
+
+## Sources
+
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), section 1.4 (locally weighted linear regression)
+- [CS229 Lecture 3: Locally Weighted and Logistic Regression](https://www.youtube.com/watch?v=het9HFqo1TQ), Stanford, autumn 2018
+- [An Introduction to Statistical Learning](https://www.statlearning.com/), James, Witten, Hastie and Tibshirani, sections 2.2.3 and 3.5 of the first edition (free PDF)
+- [K-nearest neighbors, Clearly Explained](https://www.youtube.com/watch?v=HVXime0nQeI), StatQuest
