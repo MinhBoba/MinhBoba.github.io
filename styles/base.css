@@ -6,7 +6,8 @@
    Colour: pink = interactive; green, amber, red = difficulty only; a tab keeps its own ink. */
 
 :root {
-  --px: 4px;                 /* one pixel of a frame, rule or button */
+  --px: 4px;                 /* one pixel of a button, rule or focus ring */
+  --line: 2px;               /* the thinner frame of a card and of the title section, with the page lines that meet it (owner, 2026-12-24) */
   --quarto-focus-ring-shadow: none;
   /* Jersey 10 draws on a grid of 3/56 em: these sizes give pixels of 1, 1.5, 2, 3, 4 and 6px */
   --type-1: 18.667px;
@@ -93,6 +94,10 @@ div.callout,
     calc(var(--bar) * -1) 0 0 var(--cut) var(--edge),
     var(--bar) 0 0 var(--cut) var(--edge) !important;
 }
+
+/* Cards have a thinner frame than buttons. Focus inside them keeps the full pixel */
+.problem-table, .topic-list, .lab-plate-frame { --px: var(--line); }
+.problem-table tbody, .topic { --px: 4px; }
 
 /* Windows high contrast drops shadows and backgrounds: give every frame a plain line */
 @media (forced-colors: active) {

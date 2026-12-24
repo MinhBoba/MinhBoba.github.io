@@ -9,9 +9,10 @@
    instead of smaller cells. The window is a whole number of 20px weeks. */
 .activity { margin: 0; }
 .activity-window { display: flex; justify-content: flex-end; overflow: hidden; width: 100%; }
-/* The calendar opens blank, and assets/home-motion.js draws it in. If that script never comes, it shows after 4s */
+/* The calendar opens with its months and no days, and assets/home-motion.js draws those in. If that script
+   never comes, they show after 4s */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .activity svg:not(.is-ready) { animation: activity-blank 4s; }
+  .activity svg:not(.is-ready) :is(use, .activity-today) { animation: activity-blank 4s; }
 }
 @keyframes activity-blank { from, to { visibility: hidden; } }
 .activity .is-blank { visibility: hidden; }
@@ -21,16 +22,21 @@
 .activity svg { flex: none; display: block; }
 .activity rect { fill: none; pointer-events: all; } /* a day answers the cursor over its whole square */
 .activity .is-idle { fill: var(--cloud-0); }
-.activity .cloud-1 { fill: var(--cloud-1); }
-.activity .cloud-2 { fill: var(--cloud-2); }
-.activity .cloud-3 { fill: var(--cloud-3); }
-.activity .haze { fill: var(--sun-haze); }
-.activity .haze-near { fill: var(--sun-haze-near); }
+/* The script sets how thick the cloud over a day is, and how much sunlight falls on it */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .activity .is-idle { fill: color-mix(in srgb, color-mix(in srgb, var(--cloud-0), var(--cloud-1) var(--cloud, 0%)), var(--sun-haze) var(--warm, 0%)); }
+}
 /* The parts of a sun are reused with <use>, where a selector that starts from .activity cannot reach */
 .sun-body { fill: var(--mj-accent); }
 .sun-edge { fill: var(--sun-edge); }
 .sun-core { fill: var(--sun-core); }
 .activity .activity-today { fill: var(--mj-ink); }
+.activity .activity-pointed { fill: var(--mj-accent); opacity: 0; pointer-events: none; }
+.activity .activity-pointed.is-on { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .activity .activity-pointed { transition: opacity 0.2s; }
+  .activity .activity-pointed.is-gliding { transition: opacity 0.2s, transform 0.14s ease-out; }
+}
 .activity-month { fill: var(--mj-muted); font-family: var(--font-pixel); font-size: var(--type-1); }
 .activity figcaption { margin: 0.6rem 0 0; color: var(--mj-muted); text-align: left; }
 

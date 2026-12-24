@@ -1,6 +1,7 @@
 /* Navbar, menus, side lists, footer */
 
-.navbar { border-bottom: var(--px) solid var(--mj-rule); box-shadow: none !important; }
+/* The lines of the navbar, the left menu and the footer meet the frame of the title section, so they share its --line */
+.navbar { border-bottom: var(--line) solid var(--mj-rule); box-shadow: none !important; }
 /* The mark stands alone: 19 by 13 pixels of 3px (scripts/draw_logo.py), on whole screen pixels */
 .navbar-logo { width: 57px; height: 39px; max-height: 39px; margin-right: 0; }
 #quarto-header .navbar { padding-left: 19px; padding-right: 19px; }
@@ -115,7 +116,7 @@ body.domain-math #nav-menu-math { color: var(--mj-ink) !important; background-si
 #quarto-sidebar .sidebar-item-container { line-height: 1.25; padding: 0.15rem 0; }
 #quarto-sidebar .sidebar-section .sidebar-item { margin-top: 0.4rem; }
 .sidebar-navigation .bi-chevron-right { --icon: var(--icon-caret-right); }
-@media (min-width: 992px) { .sidebar.sidebar-navigation:not(.rollup) { border-right: var(--px) solid var(--mj-rule) !important; } }
+@media (min-width: 992px) { .sidebar.sidebar-navigation:not(.rollup) { border-right: var(--line) solid var(--mj-rule) !important; } }
 @media (max-width: 991.98px) { .sidebar.sidebar-navigation { border-right: 0 !important; } }
 .sidebar-item a:hover { color: var(--mj-ink) !important; }
 body[class*="domain-"] .sidebar-item .active { color: var(--domain); font-weight: 400; }
@@ -146,7 +147,7 @@ body[class*="domain-"] .sidebar-item .active { color: var(--domain); font-weight
   mask: var(--icon-caret-right) center / contain no-repeat;
 }
 .breadcrumb-item + .breadcrumb-item { padding-left: 0.5rem; }
-.quarto-secondary-nav { padding-block: 0.3rem; border-bottom: var(--px) solid var(--mj-rule) !important; }
+.quarto-secondary-nav { padding-block: 0.3rem; border-bottom: var(--line) solid var(--mj-rule) !important; }
 .bi-layout-text-sidebar-reverse { --icon: var(--icon-list); --icon-size: 20px; }
 
 /* ---------- Previous and next ---------- */
@@ -157,7 +158,7 @@ body[class*="domain-"] .sidebar-item .active { color: var(--domain); font-weight
 .page-navigation a:hover { color: var(--domain, var(--mj-accent)); }
 
 /* ---------- Footer ---------- */
-.nav-footer { border-top: var(--px) solid var(--mj-rule) !important; }
+.nav-footer { border-top: var(--line) solid var(--mj-rule) !important; }
 .nav-footer .nav-footer-left { flex-basis: auto; }
 @media (max-width: 767.98px) { .nav-footer > :not(:has(*)) { display: none; } }
 #quarto-back-to-top { border: 0; border-radius: 0; box-shadow: none; padding: 0.4rem 0.9rem; background: var(--mj-ink); color: var(--mj-ground); }
