@@ -3,17 +3,14 @@
 // The activity field on Home: one cell per day, newest week at the right, drawn from the
 // `solved` dates in problems.yml. An empty day is a grey block of 15px, 5px from the next. A solved day is a
 // sun that grows with the number solved, up to four. assets/home-motion.js moves clouds over the empty
-// days, through SHAPES, and makes the suns glow, through their four cores. Extra weeks are drawn so any width is filled;
+// days, through SHAPES, makes the suns glow, through their four cores, and frames the empty day under the cursor. Extra weeks are drawn so any width is filled;
 // CSS clips the oldest ones.
 const UNIT = 3, CELL = 5 * UNIT, PITCH = 20, WEEKS = 60, TOP = 24, DAY = 86400000;
 const OWNER_UTC_OFFSET_HOURS = 7; // same day boundary as scripts/sync_deepml.py
-const SHAPES = [
-['.....', '.....', '..x..', '.....', '.....'],
-['.....', '..x..', '.xxx.', '..x..', '.....'],
-['.....', '.xxx.', '.xxx.', '.xxx.', '.....'],
-['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.'],
-['xxxxx', 'xxxxx', 'xxxxx', 'xxxxx', 'xxxxx'],
-];
+// Speck, plus, square, disc and block, as [width, corner cut away] in px, with two shapes between each and
+// the next, so a day grows by a whole pixel at a time.
+const LOOKS = [[3, 0], [9, 3], [9, 0], [15, 3], [15, 0]], STEPS = 3;
+const SHAPES = LOOKS.flatMap((look, n) => n ? [1, 2, 3].map((i) => look.map((to, k) => LOOKS[n - 1][k] + (to - LOOKS[n - 1][k]) * i / STEPS)) : [look]);
 // The suns, on a finer grid of 10 by 10 half units: by number solved, how wide the sun is and how wide
 // its bright core is when dim, at rest, bright and under the cursor. The last two have rays.
 const SUNS = [[4, [2, 2, 2, 4]], [6, [2, 4, 4, 4]], [8, [2, 4, 4, 6]], [10, [4, 4, 6, 8]]];
@@ -32,12 +29,11 @@ const edge = size > 4 ? box(at + cut, at + size - 1, size - 2 * cut, 1) + box(at
 const rays = bright > 1 ? [[4, at - 1 - ray], [4, at + size + ray - 1], [at - 1 - ray, 4], [at + size + ray - 1, 4]].map(([x, y]) => box(x, y, 2, 2)).join('') : '';
 return '<path class="sun-body" d="' + pebble(size, cut) + '"/>' + (edge && '<path class="sun-edge" d="' + edge + '"/>') + '<path class="sun-core" d="' + pebble(core, core > 4 ? 1 : 0) + rays + '"/>';
 };
-const shapePath = (rows) => rows.map((row, y) => {
-const from = row.indexOf('x');
-if (from < 0) return '';
-const w = (row.lastIndexOf('x') - from + 1) * UNIT;
-return 'M' + from * UNIT + ' ' + y * UNIT + 'h' + w + 'v' + UNIT + 'h-' + w + 'z';
-}).join('');
+const bar = (x, y, w, h) => 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h-' + w + 'z';
+const shapePath = ([size, cut]) => {
+const at = (CELL - size) / 2, inner = size - 2 * cut;
+return bar(at, at + cut, size, inner) + (cut ? bar(at + cut, at, inner, size) : '');
+};
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 const label = (ms, options) => new Date(ms).toLocaleDateString('en-GB', Object.assign({ timeZone: 'UTC' }, options));
 const full = (ms) => label(ms, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -66,9 +62,10 @@ const height = TOP + 7 * PITCH;
 <figure class="activity">
 <div class="activity-window">
 <svg width="<%= width %>" height="<%= height %>" viewBox="0 0 <%= width %> <%= height %>" shape-rendering="crispEdges" role="img" aria-label="Calendar of problems solved per day: <%= plural(items.length, 'problem') %> on <%= plural(days.length, 'day') %>.">
-<defs><% SHAPES.forEach((rows, level) => { %><path id="day-<%= level %>" d="<%= shapePath(rows) %>"/><% }) %><% SUNS.forEach(([size, cores], n) => cores.forEach((core, bright) => { %><g id="sun-<%= n + 1 %>-<%= bright %>"><%= sun(size, core, bright) %></g><% })) %></defs>
+<defs><% SHAPES.forEach((shape, step) => { %><path id="day-<%= step %>" d="<%= shapePath(shape) %>"/><% }) %><% SUNS.forEach(([size, cores], n) => cores.forEach((core, bright) => { %><g id="sun-<%= n + 1 %>-<%= bright %>"><%= sun(size, core, bright) %></g><% })) %></defs>
 <% for (const m of months) { %><text class="activity-month" x="<%= m.x %>" y="12"><%= m.text %></text><% } %>
-<% for (const c of cells) { %><g><title><%= full(c.ms) %>: <%= c.count ? c.count + ' solved' : 'nothing solved' %></title><rect x="<%= c.x %>" y="<%= c.y %>" width="<%= PITCH %>" height="<%= PITCH %>"/><% if (c.count) { %><use href="#sun-<%= c.size %>-1" x="<%= c.x %>" y="<%= c.y %>" class="is-lit" data-solved="<%= c.count %>"/><% } else { %><use href="#day-4" x="<%= c.x %>" y="<%= c.y %>" class="is-idle"/><% } %></g><% if (c.today) { %><path class="activity-today" d="<% for (const [dx, dy] of [[-1, -1], [5, -1], [-1, 5], [5, 5]]) { %>M<%= c.x + dx * UNIT %> <%= c.y + dy * UNIT %>h<%= UNIT %>v<%= UNIT %>h-<%= UNIT %>z<% } %>"/><% } %><% } %>
+<% for (const c of cells) { %><g><title><%= full(c.ms) %>: <%= c.count ? c.count + ' solved' : 'nothing solved' %></title><rect x="<%= c.x %>" y="<%= c.y %>" width="<%= PITCH %>" height="<%= PITCH %>"/><% if (c.count) { %><use href="#sun-<%= c.size %>-1" x="<%= c.x %>" y="<%= c.y %>" class="is-lit" data-solved="<%= c.count %>"/><% } else { %><use href="#day-<%= SHAPES.length - 1 %>" x="<%= c.x %>" y="<%= c.y %>" class="is-idle"/><% } %></g><% if (c.today) { %><path class="activity-today" d="<% for (const [dx, dy] of [[-1, -1], [5, -1], [-1, 5], [5, 5]]) { %>M<%= c.x + dx * UNIT %> <%= c.y + dy * UNIT %>h<%= UNIT %>v<%= UNIT %>h-<%= UNIT %>z<% } %>"/><% } %><% } %>
+<path class="activity-pointed" d="<%= bar(0, -UNIT, CELL, UNIT) + bar(0, CELL, CELL, UNIT) + bar(-UNIT, 0, UNIT, CELL) + bar(CELL, 0, UNIT, CELL) %>"/>
 </svg>
 </div>
 <% if (days.length) { %><figcaption><%= items.length %> solved since <%= full(days[0]) %>. Longest run: <%= plural(longest, 'day') %>. Last solve: <%= full(days[days.length - 1]) %>.</figcaption><% } %>

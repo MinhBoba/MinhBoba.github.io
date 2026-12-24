@@ -1,9 +1,10 @@
 // Weather over the activity field on Home. Clouds drift across the empty days, which grow and shrink
 // through the shapes of _templates/activity-field.ejs. The sky clears around each solved day, a small
-// sun that glows slowly and tints the clouds beside it, and the cursor parts the clouds. All of it is
-// slow, with no static (owner, 2026-12-24). The calendar opens blank, and a bank of cloud draws it in
-// from the oldest week to today (owner, 2026-12-24); styles/problems.css keeps it blank until this
-// script is here. Off with reduced motion, and at rest while out of view.
+// sun that glows slowly and tints the clouds beside it. The cursor never clears a day: it fills in and
+// lights the days it passes, and frames the one it is on (owner, 2026-12-24). All of it is slow and
+// smooth, with no static (owner, 2026-12-24). The calendar opens with the names of its months and no
+// days, and a bank of cloud draws those in from the oldest week to today (owner, 2026-12-24);
+// styles/problems.css hides the days until this script is here. Off with reduced motion, and at rest while out of view.
 (function () {
   "use strict";
 
@@ -11,34 +12,36 @@
   var MIDDLE = 7.5 / PITCH;      // the middle of a day, half of its 15px
   var DRIFT = 0.37;              // weeks the clouds move in a second
   var PULSE = 0.7;               // how fast a sun glows, in radians a second
-  var PART_S = 1.2, CLOSE_S = 3; // clouds make way for the cursor, and come back
-  var TICK_MS = 150;             // often enough for the slow drift
+  var FILL_S = 0.09, FADE_S = 0.9; // how quickly a day fills in under the cursor, and goes back to the weather
+  var REACH = 3.5;               // how far from the cursor days fill in: the square of about 1.9 days
+  var TICK_MS = 150;             // often enough for the slow drift; the opening and the cursor use every frame
   var LONGEST_MS = 400;          // after a pause, carry on instead of catching up
   // The opening: a blank calendar, then a bank of cloud crosses it. A day grows as the bank arrives and
   // then settles into the weather; a sun rises behind the bank, one size at a time.
   var BLANK_S = 0.5, CROSS_S = 4, RAGGED_S = 0.6;
   var GROW_S = 0.6, SETTLE_S = 1.6, BANK = 0.9;
   var SUN_LAG_S = 0.6, SUN_GAP_S = 0.35, SUN_STEP_S = 0.3, SUN_SHINE_S = 0.9, SUN_WARM_S = 1.5;
-  var OPEN_TICK_MS = 80;         // smoother than the drift needs, for the opening only
   var OPEN_S = BLANK_S + CROSS_S + RAGGED_S + GROW_S + SETTLE_S;
   var SKY = [0.37, 0.81];        // how much noise it takes for a cloud to start, and to be at its thickest
-  // Cloud at which each shape and each shade starts, thinnest first
-  var SHAPE_FROM = [0.03, 0.12, 0.24, 0.38], SHADE_FROM = [0.54, 0.7, 0.86];
+  // Cloud at which a day is a speck, plus, square, disc and block, with STEPS shapes from each to the next
+  var SHAPE_AT = [-0.04, 0.03, 0.12, 0.24, 0.38], STEPS = 3, BLOCK = "#day-12";
+  var SHADE = [0.4, 0.88];       // cloud at which a day starts to turn lighter, and is at its lightest
+  var WARMTH = [0.05, 0.5];      // the same for sunlight
   var TABLE = 4096;
 
   var field = document.querySelector(".activity svg");
   if (!field) return;
 
   var still = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var time = 0, before = 0, timer = 0, frame = 0, going = false, inView = false;
-  var hand = null, parted = 0, last = { col: 0, row: 0 };
+  var time = 0, before = 0, weatherAt = 0, timer = 0, frame = 0, going = false, inView = false, resting = false;
+  var hand = null, frameMark = field.querySelector(".activity-pointed");
 
   var table = [];
   for (var i = 0; i < TABLE; i++) table.push(Math.random());
 
   function clamp(v, low, high) { return Math.max(low, Math.min(high, v)); }
   function ease(v, from, to) { var x = clamp((v - from) / (to - from), 0, 1); return x * x * (3 - 2 * x); }
-  function above(v, limits) { return limits.filter(function (limit) { return v > limit; }).length; }
+  function percent(v) { return Math.round(v * 25) * 4 + "%"; }
 
   function grain(x, y) { return table[(((x * 73 + y * 151) % TABLE) + TABLE) % TABLE]; }
 
@@ -53,7 +56,7 @@
       use: use,
       col: Number(use.getAttribute("x")) / PITCH,
       row: (Number(use.getAttribute("y")) - TOP) / PITCH,
-      drawn: use.getAttribute("href") + " " + use.getAttribute("class")
+      drawn: { href: use.getAttribute("href"), "class": use.getAttribute("class"), "--cloud": "0%", "--warm": "0%" }
     };
   }
   function all(selector) { return Array.prototype.map.call(field.querySelectorAll(selector), place); }
@@ -62,7 +65,8 @@
     var solved = Number(sun.use.getAttribute("data-solved"));
     return Object.assign(sun, { size: Math.min(solved, 4), solved: Math.min(solved, 6), beat: 0, risen: 0 });
   });
-  var days = all(".is-idle");
+  // lit: how far the cursor has filled a day in, from 0 to 1. want: how far it still has to
+  var days = all(".is-idle").map(function (day) { return Object.assign(day, { lit: 0, want: 0 }); });
   // What is written on the calendar: the months, and the corners around today
   var marks = Array.prototype.map.call(field.querySelectorAll(".activity-month, .activity-today"), function (mark) {
     return { mark: mark, col: mark.getBBox().x / PITCH };
@@ -70,12 +74,20 @@
 
   function away(a, b) { return Math.hypot(a.col - b.col, a.row - b.row); }
 
-  function draw(day, href, look) {
-    var next = href + " " + look;
-    if (next === day.drawn) return;
-    day.drawn = next;
-    day.use.setAttribute("href", href);
-    day.use.setAttribute("class", look);
+  // Writes only what changed: a new href makes the browser build the shape again
+  function put(item, name, value) {
+    if (item.drawn[name] === value) return;
+    item.drawn[name] = value;
+    if (name.indexOf("--") === 0) item.use.style.setProperty(name, value);
+    else item.use.setAttribute(name, value);
+  }
+  function draw(item, href, look) {
+    put(item, "href", href);
+    put(item, "class", look);
+  }
+  function tint(day, cloud, warm) {
+    put(day, "--cloud", percent(cloud));
+    put(day, "--warm", percent(warm));
   }
 
   // CSS clips the oldest weeks, so how many show depends on the width
@@ -93,7 +105,8 @@
       sun.start = Math.max(reach(sun.col) + SUN_LAG_S, next);
       next = sun.start + gap;
     });
-    marks.forEach(function (item) { item.start = reach(item.col) + GROW_S; });
+    // The months are there from the start (owner, 2026-12-24); the corners around today come with it
+    marks.forEach(function (item) { item.start = item.mark.matches(".activity-month") ? 0 : reach(item.col) + GROW_S; });
   }
 
   // A month that starts before the oldest week in view would show only the end of its name
@@ -108,9 +121,7 @@
     var clear = suns.reduce(function (most, sun) {
       return Math.max(most, sun.risen * Math.exp(-Math.pow(away(day, sun), 2) / (0.8 + sun.solved * 0.35)));
     }, 0);
-    var cloud = ease(0.62 * large + 0.38 * small, SKY[0], SKY[1]) - 0.8 * clear;
-    if (parted) cloud -= parted * 1.3 * Math.exp(-Math.pow(away(day, last), 2) / 8);
-    return cloud;
+    return ease(0.62 * large + 0.38 * small, SKY[0], SKY[1]) - 0.8 * clear;
   }
 
   function cloudOver(day) {
@@ -120,6 +131,22 @@
     return cloud + (BANK - cloud) * (1 - ease(age, GROW_S, GROW_S + SETTLE_S));
   }
 
+  function underHand(day) { return hand ? Math.exp(-Math.pow(away(day, hand), 2) / REACH) : 0; }
+
+  // Fills in to the most the cursor asked for, even if it has moved on, and only then fades.
+  // True while there is more to come
+  function fill(day, passed) {
+    var was = day.lit, now = underHand(day), goal = Math.max(day.want, now);
+    if (goal - was > 0.02) {
+      day.lit += (goal - was) * (1 - Math.exp(-passed / FILL_S));
+      return true;
+    }
+    var left = was * Math.exp(-passed / FADE_S);
+    day.want = 0;
+    day.lit = Math.max(now, left > 0.03 ? left : 0);
+    return day.lit !== was;
+  }
+
   // How much sunlight falls on a day, from 0 to 1
   function warmth(day) {
     return suns.reduce(function (most, sun) {
@@ -127,11 +154,20 @@
     }, 0);
   }
 
+  // The shape for this much cloud, counted in steps from the speck
+  function shapeOf(cloud) {
+    var next = SHAPE_AT.findIndex(function (from) { return cloud < from; });
+    if (next < 0) return STEPS * (SHAPE_AT.length - 1);
+    if (next === 0) return 0;
+    return Math.floor(STEPS * (next - 1 + (cloud - SHAPE_AT[next - 1]) / (SHAPE_AT[next] - SHAPE_AT[next - 1])));
+  }
+
   function drawDay(day) {
     if (time < day.start) return draw(day, "#day-0", "is-idle is-blank");
-    var cloud = cloudOver(day), warm = warmth(day), shape = above(cloud, SHAPE_FROM), shade = above(cloud, SHADE_FROM);
-    var look = warm > 0.42 ? " haze-near" : warm > 0.12 ? " haze" : shade ? " cloud-" + shade : "";
-    draw(day, "#day-" + (warm > 0.42 ? Math.max(shape, 1) : shape), "is-idle" + look);
+    var sky = cloudOver(day), cloud = sky + Math.max(1 - sky, 0) * day.lit; // the cursor only ever adds
+    var warm = warmth(day), shape = shapeOf(cloud);
+    draw(day, "#day-" + (warm > 0.42 ? Math.max(shape, STEPS) : shape), "is-idle");
+    tint(day, ease(cloud, SHADE[0], SHADE[1]), ease(warm, WARMTH[0], WARMTH[1]));
   }
 
   function drawSun(sun) {
@@ -144,32 +180,62 @@
     draw(sun, "#sun-" + sun.size + "-" + bright, "is-lit");
   }
 
+  // The frame glides to the empty day under the cursor. A solved day answers with its rays instead
+  function drawFrame() {
+    var on = hand && days.find(function (day) { return day.col === hand.day && day.row === hand.weekday; });
+    var show = Boolean(on) && (still.matches || time >= on.start);
+    frameMark.classList.toggle("is-gliding", show && frameMark.classList.contains("is-on"));
+    frameMark.classList.toggle("is-on", show);
+    if (show) frameMark.style.transform = "translate(" + on.col * PITCH + "px, " + (TOP + on.row * PITCH) + "px)";
+  }
+
   function drawAll() {
     suns.forEach(drawSun);
     days.forEach(drawDay);
-    if (time < OPEN_S + 1) drawMarks();
+    if (time > OPEN_S + 1) return;
+    drawMarks();
+    drawFrame(); // the day under a waiting cursor has only now been drawn
   }
 
   // The still calendar. If motion is allowed again later, the weather goes on without the opening
   function plain() {
     time = Math.max(time, 2 * OPEN_S);
-    parted = 0;
     drawMarks();
-    days.forEach(function (day) { draw(day, "#day-4", "is-idle"); });
+    days.forEach(function (day) {
+      day.lit = day.want = 0;
+      draw(day, BLOCK, "is-idle");
+      tint(day, 0, 0);
+    });
     suns.forEach(function (sun) { draw(sun, "#sun-" + sun.size + "-1", "is-lit"); });
   }
 
-  // A timer between frames, so the browser is not woken 60 times a second for a few steps
+  // Days the cursor has lit move on every frame, and so does the opening. The weather needs only a few
+  // steps a second, so with nothing else to do a timer lets the browser rest between them.
   function tick(now) {
     var passed = clamp(now - before, 0, LONGEST_MS) / 1000;
     before = now;
     time += passed;
-    parted = clamp(parted + (hand ? passed / PART_S : -passed / CLOSE_S), 0, 1);
-    drawAll();
-    timer = setTimeout(nextFrame, time < OPEN_S ? OPEN_TICK_MS : TICK_MS);
+    var filling = days.filter(function (day) { return fill(day, passed); });
+    if (time < OPEN_S || !filling.length || now - weatherAt >= TICK_MS) {
+      weatherAt = now;
+      drawAll();
+    } else filling.forEach(drawDay);
+    resting = time >= OPEN_S && !filling.length;
+    if (resting) timer = setTimeout(nextFrame, TICK_MS);
+    else nextFrame();
   }
 
   function nextFrame() { frame = requestAnimationFrame(tick); }
+
+  // The cursor does not wait for the weather's next step
+  function wake() {
+    if (!going || !resting) return;
+    resting = false;
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    before = performance.now();
+    nextFrame();
+  }
 
   function update() {
     var go = inView && !still.matches;
@@ -185,15 +251,23 @@
 
   field.addEventListener("pointermove", function (event) {
     var box = field.getBoundingClientRect();
-    hand = last = { col: (event.clientX - box.left) / PITCH - MIDDLE, row: (event.clientY - box.top - TOP) / PITCH - MIDDLE };
+    var x = (event.clientX - box.left) / PITCH, y = (event.clientY - box.top - TOP) / PITCH;
+    hand = { col: x - MIDDLE, row: y - MIDDLE, day: Math.floor(x), weekday: Math.floor(y) };
+    if (!still.matches) days.forEach(function (day) { day.want = Math.max(day.want, underHand(day)); });
+    drawFrame();
+    wake();
   });
   ["pointerleave", "pointercancel"].forEach(function (name) {
-    field.addEventListener(name, function () { hand = null; });
+    field.addEventListener(name, function () {
+      hand = null;
+      drawFrame();
+      wake();
+    });
   });
 
   schedule();
   // A calendar that already shows, because this script came late, must not go blank again
-  if (getComputedStyle(field).visibility === "visible") time = 2 * OPEN_S;
+  if (getComputedStyle(field.querySelector("g > use")).visibility === "visible") time = 2 * OPEN_S;
   if (!still.matches) drawAll();
   field.classList.add("is-ready");
 
