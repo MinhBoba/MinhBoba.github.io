@@ -88,6 +88,9 @@ div.sourceCode pre.sourceCode { padding: 0.9rem 1.1rem; background: transparent;
 .code-with-filename .code-with-filename-file pre { margin: 0; padding: 0.35rem 1rem; background: var(--mj-rule); color: var(--mj-ink); }
 .code-with-filename .code-with-filename-file strong { font-weight: 400; }
 .code-with-filename div.sourceCode { margin-top: var(--px); }
+/* What a program prints, or a small map drawn in text: the panel without a frame, so it reads as a result and not as code to copy */
+main.content pre.text { margin: 0 0 1.25rem; padding: 0.7rem 1.1rem; overflow-x: auto; background-color: var(--mj-panel); color: var(--mj-ink); font-size: 0.85rem; line-height: 1.65; }
+main.content pre.text code { color: inherit; background: none; }
 
 div.callout { margin: 1.5rem var(--px); background-color: var(--mj-panel); }
 div.callout > .callout-header { padding: 0.6rem 1rem; background: var(--dots) !important; color: var(--mj-ink); }
@@ -113,7 +116,7 @@ main.content table.table > tbody > tr { background: var(--dots); }
 .table-responsive td { line-height: 1.75; }
 .formula-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 2.5rem; margin: 1rem 0 2.5rem; }
 .formula-part { min-width: 0; }
-.formula-part h4 { margin: 0 0 0.5rem; padding-top: 0.7rem; border-top: var(--px) solid var(--mj-rule); }
+.formula-part :is(h3, h4) { margin: 0 0 0.5rem; font-size: var(--type-1); padding-top: 0.7rem; border-top: var(--px) solid var(--mj-rule); }
 .formula-part .katex-display { position: relative; overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; margin: 0.5rem 0; }
 .formula-part td { line-height: 1.6; }
 .formula-part td:first-child .katex { white-space: nowrap; }
@@ -121,3 +124,10 @@ main.content table.table > tbody > tr { background: var(--dots); }
 .formula-part .katex-display > .katex { font-size: 1.05em; }
 @media (max-width: 1199.98px) { .formula-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767.98px) { .table-responsive > table { min-width: 44rem; } }
+/* On phones any other wide table or formula scrolls inside its own box, and long code in a sentence
+   wraps, so the page itself never scrolls sideways */
+@media (max-width: 767.98px) {
+  main.content table.table:not(.table-responsive > *) { display: block; position: relative; width: max-content; max-width: 100%; overflow-x: auto; }
+  main.content .katex-display { position: relative; overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+  main.content :not(pre) > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
