@@ -13,7 +13,7 @@
 
   // ---- What belongs to the title section ----------------------------------
   var ZONES = ".tab-head, #title-block-header, main.content > p > .tab-intro";
-  var FLOATS = "h1, .subtitle, .quarto-category, .description, .quarto-title-meta, .mj-edit-toggle, .tab-intro, .tab-logo, .tab-badge, .tab-text, .tab-line, .tab-facts, .tab-source, .tab-sparks";
+  var FLOATS = "h1, .subtitle, .quarto-category, .description, .quarto-title-meta, .mj-edit-toggle, .tab-intro, .tab-logo, .tab-badge, .tab-text, .tab-line, .tab-facts, .tab-source";
   var KEPT = ".breadcrumb-item";         // stays put
   var UNDRAWABLE = "img, svg:not(.pixel-art), canvas, video, .katex"; // a float holding one of these stays put too
 

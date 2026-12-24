@@ -23,7 +23,6 @@ body:has(.tab-head) #title-block-header { display: none; }
 .art-spark { fill: var(--brand-spark); }
 .art-icon { fill: currentColor; }
 .tab-logo { width: calc(33 * var(--unit)); height: calc(32 * var(--unit)); }
-.tab-sparks { width: calc(10 * var(--unit)); height: calc(7 * var(--unit)); }
 
 /* ---------- Words ---------- */
 .tab-badge {
@@ -50,7 +49,7 @@ body:has(.tab-head) #title-block-header { display: none; }
 
 /* ---------- The source button ----------
    A disc of 12 by 12 pixels: the box is its middle, the shadows the steps around it. */
-.tab-end { position: relative; align-self: stretch; display: flex; align-items: center; min-width: 72px; padding-right: 24px; }
+.tab-end { align-self: stretch; display: flex; align-items: center; min-width: 72px; padding-right: 24px; }
 .tab-source {
   --disc: var(--brand-glow);
   display: grid;
@@ -72,7 +71,6 @@ body:has(.tab-head) #title-block-header { display: none; }
 }
 .tab-source:is(:hover, [aria-pressed="true"]) { --disc: var(--mj-accent); color: var(--mj-ground); }
 .tab-source:focus-visible { outline-offset: 12px; }
-.tab-sparks { position: absolute; right: 0; bottom: 0; }
 
 /* ---------- Narrower ---------- */
 @container (max-width: 940px) {
