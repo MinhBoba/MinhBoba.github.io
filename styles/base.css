@@ -21,6 +21,9 @@
   --dots: repeating-linear-gradient(90deg, var(--mj-rule) 0 2px, transparent 2px 6px) left bottom / 100% 2px no-repeat;
 }
 
+/* The room for the scroll bar is always there, so a page made shorter by a filter does not jump sideways */
+html { scrollbar-gutter: stable; }
+
 .domain-ml { --domain: var(--ink-ml); }
 .domain-math { --domain: var(--ink-math); }
 .domain-lab { --domain: var(--ink-lab); }
@@ -77,7 +80,8 @@ div.callout,
 .mj-edit-toggle,
 .mj-edit-bar button,
 .mj-notation-tab,
-.mj-notation-close {
+.mj-notation-close,
+.end-contact {
   --edge: var(--mj-rule);
   --bar: calc(var(--px) * 2);
   --cut: calc(var(--px) * -1);
@@ -96,13 +100,13 @@ div.callout,
 }
 
 /* Cards have a thinner frame than buttons. Focus inside them keeps the full pixel */
-.problem-table, .topic-list, .lab-plate-frame { --px: var(--line); }
+.problem-table, .topic-list, .lab-plate-frame, .end-contact { --px: var(--line); }
 .problem-table tbody, .topic { --px: 4px; }
 
 /* Windows high contrast drops shadows and backgrounds: give every frame a plain line */
 @media (forced-colors: active) {
   .chip span, .diff, .tab-badge, .problem-table, .topic-list, .lab-plate-frame, .quarto-video, div.sourceCode, div.callout,
-  .navbar .dropdown-menu, .aa-DetachedContainer--modal, .mj-edit-toggle, .mj-edit-bar button, .mj-notation-tab, .mj-notation-close {
+  .navbar .dropdown-menu, .aa-DetachedContainer--modal, .mj-edit-toggle, .mj-edit-bar button, .mj-notation-tab, .mj-notation-close, .end-contact {
     border: 1px solid ButtonBorder !important;
     background-image: none !important;
   }

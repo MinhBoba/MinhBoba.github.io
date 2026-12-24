@@ -51,8 +51,8 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-3335fbbc708f2c3b34756c7dc7314496.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-6c161e6e5911de796b3130d32a4d61ab.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-7efd0d18c6fc82041351edee5cf96bb5.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-b424c436b76f46793cee84d0097b1826.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-80663cd62d257461dbca3ab856b19fd1.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -201,6 +201,7 @@ window.Quarto = {
 <link rel="stylesheet" href="../styles/problems.css">
 <link rel="stylesheet" href="../styles/pages.css">
 <link rel="stylesheet" href="../styles/panels.css">
+<link rel="stylesheet" href="../styles/end-of-page.css">
 </head>
 
 <body class="nav-sidebar docked nav-fixed domain-ml fullcontent quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
@@ -682,18 +683,18 @@ Page
 <h2 class="unnumbered anchored" data-anchor-id="problems">Problems</h2>
 <div id="listing-problem-set" class="quarto-listing quarto-listing-container-custom">
 <style>.problem-set:has(#level-0:checked) tbody tr:not(.level-0),.problem-set:has(#set-0:checked) tbody tr:not(.set-0),.problem-set:has(#topic-0:checked) tbody tr:not(.topic-0){display:none}</style>
-<div class="problem-set">
+<form class="problem-set">
 
 <div class="problem-table">
 
 <table class="caption-top table" aria-label="Solved problems, newest first">
 <thead>
 <tr class="header">
-<th class="col-number" data-quarto-table-cell-role="th" scope="col">#</th>
-<th data-quarto-table-cell-role="th" scope="col">Title</th>
-<th class="col-level" data-quarto-table-cell-role="th" scope="col">Difficulty</th>
-<th class="col-topic" data-quarto-table-cell-role="th" scope="col">Topic</th>
-<th class="col-solved" data-quarto-table-cell-role="th" scope="col">Solved</th>
+<th class="col-number" data-quarto-table-cell-role="th" scope="col" data-sort="number">#</th>
+<th data-quarto-table-cell-role="th" scope="col" data-sort="text">Title</th>
+<th class="col-level" data-quarto-table-cell-role="th" scope="col" data-sort="level">Difficulty</th>
+<th class="col-topic" data-quarto-table-cell-role="th" scope="col" data-sort="text">Topic</th>
+<th class="col-solved" data-quarto-table-cell-role="th" scope="col" data-sort="solved">Solved</th>
 </tr>
 </thead>
 <tbody>
@@ -707,10 +708,11 @@ Page
 </tbody>
 </table>
 
-<p class="problem-empty">No solved problem matches these filters yet. Choose All to widen the search.</p>
-<p class="problem-count" data-total="1"></p>
+<p class="problem-empty">Nothing solved matches these choices yet. Show all 1 to start again.</p>
+<div class="problem-foot"><p class="problem-count" role="status" data-total="1"></p><button type="reset" class="chip problem-reset"><span>Show all 1</span></button></div>
 </div>
-</div>
+</form>
+<script src="../assets/problem-list.js" defer=""></script>
 <div class="listing-no-matching d-none">No matching items</div>
 </div>
 
@@ -1409,6 +1411,26 @@ window.mjEnsureKatex = (function () {
   });
 })();
 </script>
+<!-- An easter egg at the end of every page: who made the site and how to reach them. Pulling past the
+     bottom of a page shuts it and opens this (assets/end-of-page.js). No note or link on the page may point to it.
+     To add a way to reach the owner, copy the <li> below and give it an icon in styles/end-of-page.css. -->
+<section class="end" id="about-minh" aria-labelledby="end-name">
+  <div class="end-info">
+    <div class="end-who">
+      <div class="end-logo" aria-hidden="true">
+        <img class="dark-content" src="../assets/logo-dark.svg" alt=""><img class="light-content" src="../assets/logo-light.svg" alt="">
+      </div>
+      <h2 class="end-name no-anchor" id="end-name" tabindex="-1">Minh</h2>
+      <p class="end-role end-fly">ML and OR researcher</p>
+      <p class="end-line end-fly">Digital notebook for learning and researches</p>
+    </div>
+    <ul class="end-contacts">
+      <li class="end-fly"><a class="end-contact" href="mailto:trankhaiminh2706@gmail.com"><span class="pixel-icon end-mail" aria-hidden="true"></span>Email <span class="end-handle">trankhaiminh2706@gmail.com</span></a></li>
+      <li class="end-fly"><a class="end-contact" href="https://github.com/MinhBoba"><span class="pixel-icon end-github" aria-hidden="true"></span>GitHub <span class="end-handle">MinhBoba</span></a></li>
+    </ul>
+  </div>
+</section>
+<script src="../assets/end-of-page.js" defer=""></script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right
