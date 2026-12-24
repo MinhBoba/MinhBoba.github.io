@@ -6,11 +6,17 @@
 
 /* ---------- Activity field ----------
    Drawn at a fixed cell size and pinned to today, so narrow screens show fewer weeks
-   instead of smaller cells. The window is a whole number of 26px weeks. */
-.activity { margin: 0 0 2.25rem; padding: 0 0 1rem; border-bottom: var(--px) solid var(--mj-rule); }
+   instead of smaller cells. The window is a whole number of 20px weeks. */
+.activity { margin: 0; }
 .activity-window { display: flex; justify-content: flex-end; overflow: hidden; width: 100%; }
-@supports (width: round(down, 100%, 26px)) {
-  .activity-window { width: round(down, 100%, 26px); margin-left: auto; }
+/* The calendar opens blank, and assets/home-motion.js draws it in. If that script never comes, it shows after 4s */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .activity svg:not(.is-ready) { animation: activity-blank 4s; }
+}
+@keyframes activity-blank { from, to { visibility: hidden; } }
+.activity .is-blank { visibility: hidden; }
+@supports (width: round(down, 100%, 20px)) {
+  .activity-window { width: round(down, 100%, 20px); margin-left: auto; }
 }
 .activity svg { flex: none; display: block; }
 .activity rect { fill: none; pointer-events: all; } /* a day answers the cursor over its whole square */
@@ -28,8 +34,23 @@
 .activity-month { fill: var(--mj-muted); font-family: var(--font-pixel); font-size: var(--type-1); }
 .activity figcaption { margin: 0.6rem 0 0; color: var(--mj-muted); text-align: left; }
 
+/* ---------- Home: the calendar with Topics beside it, the filters below, then the table ----------
+   The two listings share one grid, so their own boxes step aside. */
+.problem-board { container: board / inline-size; }
+.board-grid {
+  display: grid;
+  grid-template: "calendar topics" auto "filters topics" 1fr "table table" auto / minmax(0, 1fr) 17rem;
+  gap: 1.25rem 2rem;
+}
+.board-grid #listing-problem-set { display: contents; container: none; }
+.board-grid .problem-set { display: contents; }
+.board-grid #listing-activity { grid-area: calendar; min-width: 0; }
+.board-grid .problem-filters { align-self: end; }
+.board-grid .topic-list { margin: var(--px); }
+.board-grid:not(:has(.topic-list)) { grid-template: "calendar" auto "filters" auto "table" auto / minmax(0, 1fr); }
+
 /* ---------- Filters ---------- */
-#listing-problem-set { container-type: inline-size; } /* the list fits its column: beside a menu it has less room */
+#listing-problem-set { container: problems / inline-size; } /* the list fits its column: beside a menu it has less room */
 .problem-set {
   counter-reset: shown;
   display: grid;
@@ -109,12 +130,19 @@ td.col-number, td.col-solved, td.col-topic { color: var(--mj-muted); }
 .problem-empty { display: none; margin: 0; padding: 1.1rem 1.1rem 0.4rem; }
 .problem-count::after { content: "Showing " counter(shown) " of " attr(data-total); }
 
-@container (max-width: 1119.98px) {
+@container problems (max-width: 1119.98px) {
   .problem-set { grid-template-columns: minmax(0, 1fr); grid-template-areas: "filters" "topics" "table"; grid-template-rows: auto; }
   .topic-list { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.6rem; margin: var(--px) !important; }
   .problem-set .topic-list legend { float: left; width: 100%; padding: 0.2rem 0.4rem 0.3rem; }
   .topic { padding: 0.3rem 0.6rem; }
   .topic-blocks { display: none; }
+}
+@container board (max-width: 719.98px) {
+  .board-grid { grid-template: "calendar" auto "topics" auto "filters" auto "table" auto / minmax(0, 1fr); }
+  .board-grid .topic-list { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.6rem; }
+  .board-grid .topic-list legend { float: left; width: 100%; padding: 0.2rem 0.4rem 0.3rem; }
+  .board-grid .topic { padding: 0.3rem 0.6rem; }
+  .board-grid .topic-blocks { display: none; }
 }
 @container (max-width: 900px) {
   .problem-table :is(th, td) { padding-inline: 0.4rem; }

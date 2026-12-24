@@ -1,11 +1,11 @@
 ```{=html}
 <%
 // The activity field on Home: one cell per day, newest week at the right, drawn from the
-// `solved` dates in problems.yml. An empty day is a grey block, a unit and a half from the next. A solved day is a
+// `solved` dates in problems.yml. An empty day is a grey block of 15px, 5px from the next. A solved day is a
 // sun that grows with the number solved, up to four. assets/home-motion.js moves clouds over the empty
 // days, through SHAPES, and makes the suns glow, through their four cores. Extra weeks are drawn so any width is filled;
 // CSS clips the oldest ones.
-const UNIT = 4, CELL = 5 * UNIT, PITCH = 6.5 * UNIT, WEEKS = 60, TOP = 24, DAY = 86400000;
+const UNIT = 3, CELL = 5 * UNIT, PITCH = 20, WEEKS = 60, TOP = 24, DAY = 86400000;
 const OWNER_UTC_OFFSET_HOURS = 7; // same day boundary as scripts/sync_deepml.py
 const SHAPES = [
 ['.....', '.....', '..x..', '.....', '.....'],
@@ -16,8 +16,10 @@ const SHAPES = [
 ];
 // The suns, on a finer grid of 10 by 10 half units: by number solved, how wide the sun is and how wide
 // its bright core is when dim, at rest, bright and under the cursor. The last two have rays.
-const HALF = UNIT / 2, SUNS = [[4, [2, 2, 2, 4]], [6, [2, 4, 4, 4]], [8, [2, 4, 4, 6]], [10, [4, 4, 6, 8]]];
-const box = (x, y, w, h) => 'M' + x * HALF + ' ' + y * HALF + 'h' + w * HALF + 'v' + h * HALF + 'h-' + w * HALF + 'z';
+const SUNS = [[4, [2, 2, 2, 4]], [6, [2, 4, 4, 4]], [8, [2, 4, 4, 6]], [10, [4, 4, 6, 8]]];
+// Half a unit is 1.5px, so each line of that grid goes to a whole pixel, the same on both sides of the middle
+const line = (i) => i < 0 ? -line(-i) : i > 5 ? CELL - line(10 - i) : Math.round(i * UNIT / 2);
+const box = (x, y, w, h) => 'M' + line(x) + ' ' + line(y) + 'H' + line(x + w) + 'V' + line(y + h) + 'H' + line(x) + 'z';
 const pebble = (size, cut) => {
 const at = (10 - size) / 2;
 let path = box(at, at + cut, size, size - 2 * cut);

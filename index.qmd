@@ -33,8 +33,14 @@ listing:
 ::: {#tab-head}
 :::
 
+::::: {.problem-board}
+:::: {.board-grid}
+
 ::: {#activity}
 :::
 
 ::: {#problem-set}
 :::
+
+::::
+:::::
