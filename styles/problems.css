@@ -6,15 +6,24 @@
 
 /* ---------- Activity field ----------
    Drawn at a fixed cell size and pinned to today, so narrow screens show fewer weeks
-   instead of smaller cells. The window is a whole number of 28px weeks. */
+   instead of smaller cells. The window is a whole number of 26px weeks. */
 .activity { margin: 0 0 2.25rem; padding: 0 0 1rem; border-bottom: var(--px) solid var(--mj-rule); }
 .activity-window { display: flex; justify-content: flex-end; overflow: hidden; width: 100%; }
-@supports (width: round(down, 100%, 28px)) {
-  .activity-window { width: round(down, 100%, 28px); margin-left: auto; }
+@supports (width: round(down, 100%, 26px)) {
+  .activity-window { width: round(down, 100%, 26px); margin-left: auto; }
 }
 .activity svg { flex: none; display: block; }
-.activity .is-idle { fill: var(--mj-speck); }
-.activity .is-lit { fill: var(--mj-accent); }
+.activity rect { fill: none; pointer-events: all; } /* a day answers the cursor over its whole square */
+.activity .is-idle { fill: var(--cloud-0); }
+.activity .cloud-1 { fill: var(--cloud-1); }
+.activity .cloud-2 { fill: var(--cloud-2); }
+.activity .cloud-3 { fill: var(--cloud-3); }
+.activity .haze { fill: var(--sun-haze); }
+.activity .haze-near { fill: var(--sun-haze-near); }
+/* The parts of a sun are reused with <use>, where a selector that starts from .activity cannot reach */
+.sun-body { fill: var(--mj-accent); }
+.sun-edge { fill: var(--sun-edge); }
+.sun-core { fill: var(--sun-core); }
 .activity .activity-today { fill: var(--mj-ink); }
 .activity-month { fill: var(--mj-muted); font-family: var(--font-pixel); font-size: var(--type-1); }
 .activity figcaption { margin: 0.6rem 0 0; color: var(--mj-muted); text-align: left; }
