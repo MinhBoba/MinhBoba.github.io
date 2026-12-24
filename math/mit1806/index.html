@@ -38,7 +38,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../../">
 <link href="../../math/mit1806/lecture02-elimination.html" rel="next">
-<link href="../../math/information-theory/lecture02-kl-mutual-information.html" rel="prev">
+<link href="../../math/information-theory/lecture03-codes.html" rel="prev">
 <link href="../../assets/favicon.svg" rel="icon" type="image/svg+xml">
 <script src="../../site_libs/quarto-listing/list.min.js"></script>
 <script src="../../site_libs/quarto-listing/quarto-listing.js"></script>
@@ -53,8 +53,8 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3335fbbc708f2c3b34756c7dc7314496.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-7fba0189048668c170045551fc582c9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-554984d59f5734ee58e0c2334cb389ae.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-b424c436b76f46793cee84d0097b1826.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-80663cd62d257461dbca3ab856b19fd1.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -510,8 +510,32 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture03-second-derivative.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Maximum, Minimum and the Second Derivative</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture05-integrals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Integrals: Adding Up Tiny Pieces</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/calculus/lecture08-chain-rule.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">The Chain Rule</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture12-newtons-method.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Linear Approximation and Newton’s Method</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture13-taylor-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Taylor Series: Copy a Curve with a Polynomial</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -543,6 +567,12 @@ window.Quarto = {
  <span class="menu-text">Lagrange Multipliers and Duality</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/ee364a/lecture09-kkt-conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">KKT Conditions: Four Checks for the Best Choice</span></a>
+  </div>
+</li>
       </ul>
   </li>
           <li class="sidebar-item sidebar-item-section">
@@ -564,6 +594,12 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../../math/information-theory/lecture02-kl-mutual-information.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Cross-Entropy, KL Divergence and Mutual Information</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/information-theory/lecture03-codes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Codes: How Short Can a Message Be?</span></a>
   </div>
 </li>
       </ul>
@@ -591,14 +627,32 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture04-lu-factorization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">A = LU: Elimination You Can Reuse</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit1806/lecture09-independence-rank.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Independence, Basis and Rank</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture10-four-subspaces.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Four Subspaces of a Matrix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit1806/lecture16-projections-least-squares.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Projections and Least Squares</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture17-gram-schmidt-qr.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gram-Schmidt and QR: Keep Only What Is New</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -615,8 +669,26 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture22-diagonalization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Diagonalisation and Powers of a Matrix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture27-positive-definite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Positive Definite Matrices: Bowl, Pass or Valley Floor</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit1806/lecture29-svd.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">The SVD: Rotate, Stretch, Rotate</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture33-pseudoinverse.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Pseudoinverse: Undo What Can Be Undone</span></a>
   </div>
 </li>
       </ul>
@@ -640,6 +712,30 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../../math/mit18065/lecture08-norms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Norms: Measuring Size and Distance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture10-condition-number.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Condition Number: When Small Errors Become Big</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture15-matrix-calculus.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Matrix Calculus: Gradients and Jacobians</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture22-gradient-descent-speed.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">How Fast Does Gradient Descent Converge?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture25-stochastic-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stochastic Gradient Descent: A Few Examples at a Time</span></a>
   </div>
 </li>
       </ul>
@@ -673,8 +769,38 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture09-multivariate-normal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Joint Densities and the Multivariate Normal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit6041/lecture11-covariance-correlation.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Covariance and Correlation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture12-iterated-expectations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Averages of Averages: Total Expectation and Variance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture13-binomial-poisson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Counting Successes: Binomial, Geometric and Poisson</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture16-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Markov Chains: What Happens in the Long Run?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture19-law-of-large-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Law of Large Numbers</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -685,8 +811,26 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture21-bayesian-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bayesian Inference and MAP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture22-estimator-bias.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Is the Estimate Fair? Bias, Variance and n − 1</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit6041/lecture23-maximum-likelihood.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Maximum Likelihood</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture24-regression-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">How Sure Are the Weights of a Regression?</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -771,7 +915,7 @@ Description
 </thead>
 <tbody class="list">
 
-<tr data-index="0" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0xpbmVhciUyMHN5c3RlbXMlMkNNYXRyaWNlcw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="8" data-listing-word-count-sort="1561" data-listing-title-sort="Solving Linear Systems by Elimination" data-listing-filename-sort="lecture02-elimination.qmd">
+<tr data-index="0" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0xpbmVhciUyMHN5c3RlbXMlMkNNYXRyaWNlcw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="8" data-listing-word-count-sort="1561" data-listing-title-sort="Solving Linear Systems by Elimination" data-listing-filename-sort="lecture02-elimination.qmd">
 <td>
 <span class="listing-subtitle">Linear Algebra · Lecture 2</span>
 </td>
@@ -784,7 +928,7 @@ Description
 
 </tr>
 
-<tr data-index="1" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1ZlY3RvcnMlMkNNYXRyaWNlcw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1363" data-listing-title-sort="Dot Products and Matrix Multiplication" data-listing-filename-sort="lecture03-matrix-multiplication.qmd">
+<tr data-index="1" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1ZlY3RvcnMlMkNNYXRyaWNlcw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1363" data-listing-title-sort="Dot Products and Matrix Multiplication" data-listing-filename-sort="lecture03-matrix-multiplication.qmd">
 <td>
 <span class="listing-subtitle">Linear Algebra · Lecture 3</span>
 </td>
@@ -797,7 +941,20 @@ Description
 
 </tr>
 
-<tr data-index="2" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1JhbmslMkNSZWdyZXNzaW9u" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1294" data-listing-title-sort="Independence, Basis and Rank" data-listing-filename-sort="lecture09-independence-rank.qmd">
+<tr data-index="2" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0xpbmVhciUyMHN5c3RlbXMlMkNNYXRyaWNlcw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2165" data-listing-title-sort="A = LU: Elimination You Can Reuse" data-listing-filename-sort="lecture04-lu-factorization.qmd">
+<td>
+<span class="listing-subtitle">Linear Algebra · Lecture 4</span>
+</td>
+<td>
+<a href="../../math/mit1806/lecture04-lu-factorization.html" class="title listing-title">A = LU: Elimination You Can Reuse</a>
+</td>
+<td>
+<span class="listing-description">Do the slow part of elimination once, write it down, and solve every new right side fast.</span>
+</td>
+
+</tr>
+
+<tr data-index="3" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1JhbmslMkNSZWdyZXNzaW9u" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1294" data-listing-title-sort="Independence, Basis and Rank" data-listing-filename-sort="lecture09-independence-rank.qmd">
 <td>
 <span class="listing-subtitle">Linear Algebra · Lecture 9</span>
 </td>
@@ -810,7 +967,20 @@ Description
 
 </tr>
 
-<tr data-index="3" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1Byb2plY3Rpb25zJTJDUmVncmVzc2lvbg==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1129" data-listing-title-sort="Projections and Least Squares" data-listing-filename-sort="lecture16-projections-least-squares.qmd">
+<tr data-index="4" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1N1YnNwYWNlcyUyQ1Jhbms=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1923" data-listing-title-sort="The Four Subspaces of a Matrix" data-listing-filename-sort="lecture10-four-subspaces.qmd">
+<td>
+<span class="listing-subtitle">Linear Algebra · Lecture 10</span>
+</td>
+<td>
+<a href="../../math/mit1806/lecture10-four-subspaces.html" class="title listing-title">The Four Subspaces of a Matrix</a>
+</td>
+<td>
+<span class="listing-description">See what a matrix can reach, what it ignores, and when a system has an answer.</span>
+</td>
+
+</tr>
+
+<tr data-index="5" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1Byb2plY3Rpb25zJTJDUmVncmVzc2lvbg==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1129" data-listing-title-sort="Projections and Least Squares" data-listing-filename-sort="lecture16-projections-least-squares.qmd">
 <td>
 <span class="listing-subtitle">Linear Algebra · Lecture 16</span>
 </td>
@@ -823,7 +993,20 @@ Description
 
 </tr>
 
-<tr data-index="4" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0RldGVybWluYW50cyUyQ01hdHJpY2Vz" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1341" data-listing-title-sort="Determinants: How Much a Matrix Stretches" data-listing-filename-sort="lecture18-determinants.qmd">
+<tr data-index="6" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1FSJTJDUHJvamVjdGlvbnM=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1917" data-listing-title-sort="Gram-Schmidt and QR: Keep Only What Is New" data-listing-filename-sort="lecture17-gram-schmidt-qr.qmd">
+<td>
+<span class="listing-subtitle">Linear Algebra · Lecture 17</span>
+</td>
+<td>
+<a href="../../math/mit1806/lecture17-gram-schmidt-qr.html" class="title listing-title">Gram-Schmidt and QR: Keep Only What Is New</a>
+</td>
+<td>
+<span class="listing-description">Turn columns that overlap into directions at right angles, and use them to fit a model.</span>
+</td>
+
+</tr>
+
+<tr data-index="7" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0RldGVybWluYW50cyUyQ01hdHJpY2Vz" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1341" data-listing-title-sort="Determinants: How Much a Matrix Stretches" data-listing-filename-sort="lecture18-determinants.qmd">
 <td>
 <span class="listing-subtitle">Linear Algebra · Lecture 18</span>
 </td>
@@ -836,7 +1019,7 @@ Description
 
 </tr>
 
-<tr data-index="5" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0VpZ2VudmFsdWVzJTJDTWF0cmljZXM=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1360" data-listing-title-sort="Eigenvalues and Eigenvectors" data-listing-filename-sort="lecture21-eigenvalues.qmd">
+<tr data-index="8" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0VpZ2VudmFsdWVzJTJDTWF0cmljZXM=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1360" data-listing-title-sort="Eigenvalues and Eigenvectors" data-listing-filename-sort="lecture21-eigenvalues.qmd">
 <td>
 <span class="listing-subtitle">Linear Algebra · Lecture 21</span>
 </td>
@@ -849,7 +1032,33 @@ Description
 
 </tr>
 
-<tr data-index="6" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1NWRCUyQ0NvbXByZXNzaW9u" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1308" data-listing-title-sort="The SVD: Rotate, Stretch, Rotate" data-listing-filename-sort="lecture29-svd.qmd">
+<tr data-index="9" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0VpZ2VudmFsdWVzJTJDTWF0cmljZXM=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="9" data-listing-word-count-sort="1683" data-listing-title-sort="Diagonalisation and Powers of a Matrix" data-listing-filename-sort="lecture22-diagonalization.qmd">
+<td>
+<span class="listing-subtitle">Linear Algebra · Lecture 22</span>
+</td>
+<td>
+<a href="../../math/mit1806/lecture22-diagonalization.html" class="title listing-title">Diagonalisation and Powers of a Matrix</a>
+</td>
+<td>
+<span class="listing-description">Jump 10 or 100 steps ahead at once, and see from the eigenvalues where a process ends.</span>
+</td>
+
+</tr>
+
+<tr data-index="10" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ0VpZ2VudmFsdWVzJTJDT3B0aW1pemF0aW9u" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1969" data-listing-title-sort="Positive Definite Matrices: Bowl, Pass or Valley Floor" data-listing-filename-sort="lecture27-positive-definite.qmd">
+<td>
+<span class="listing-subtitle">Linear Algebra · Lecture 27</span>
+</td>
+<td>
+<a href="../../math/mit1806/lecture27-positive-definite.html" class="title listing-title">Positive Definite Matrices: Bowl, Pass or Valley Floor</a>
+</td>
+<td>
+<span class="listing-description">Find out whether a flat point is really a lowest point, and split a matrix into two triangles with Cholesky.</span>
+</td>
+
+</tr>
+
+<tr data-index="11" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1NWRCUyQ0NvbXByZXNzaW9u" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1308" data-listing-title-sort="The SVD: Rotate, Stretch, Rotate" data-listing-filename-sort="lecture29-svd.qmd">
 <td>
 <span class="listing-subtitle">Linear Algebra · Lecture 29</span>
 </td>
@@ -858,6 +1067,19 @@ Description
 </td>
 <td>
 <span class="listing-description">Split any matrix into simple pieces, ordered from most to least important.</span>
+</td>
+
+</tr>
+
+<tr data-index="12" data-categories="TGluZWFyJTIwQWxnZWJyYSUyQ1NWRCUyQ1JlZ3Jlc3Npb24=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="9" data-listing-word-count-sort="1618" data-listing-title-sort="The Pseudoinverse: Undo What Can Be Undone" data-listing-filename-sort="lecture33-pseudoinverse.qmd">
+<td>
+<span class="listing-subtitle">Linear Algebra · Lecture 33</span>
+</td>
+<td>
+<a href="../../math/mit1806/lecture33-pseudoinverse.html" class="title listing-title">The Pseudoinverse: Undo What Can Be Undone</a>
+</td>
+<td>
+<span class="listing-description">One formula for every table of numbers: the best answer, and the shortest of all best answers.</span>
 </td>
 
 </tr>
@@ -2131,8 +2353,8 @@ window.mjEnsureKatex = (function () {
   </script>
 <nav class="page-navigation" aria-label="Page">
   <div class="nav-page nav-page-previous">
-      <a href="../../math/information-theory/lecture02-kl-mutual-information.html" class="pagination-link" aria-label="Cross-Entropy, KL Divergence and Mutual Information">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Cross-Entropy, KL Divergence and Mutual Information</span>
+      <a href="../../math/information-theory/lecture03-codes.html" class="pagination-link" aria-label="Codes: How Short Can a Message Be?">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Codes: How Short Can a Message Be?</span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">

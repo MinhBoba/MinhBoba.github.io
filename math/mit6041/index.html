@@ -38,7 +38,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../../">
 <link href="../../math/mit6041/lecture02-conditioning-bayes.html" rel="next">
-<link href="../../math/mit18065/lecture08-norms.html" rel="prev">
+<link href="../../math/mit18065/lecture25-stochastic-gradient-descent.html" rel="prev">
 <link href="../../assets/favicon.svg" rel="icon" type="image/svg+xml">
 <script src="../../site_libs/quarto-listing/list.min.js"></script>
 <script src="../../site_libs/quarto-listing/quarto-listing.js"></script>
@@ -53,8 +53,8 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3335fbbc708f2c3b34756c7dc7314496.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-7fba0189048668c170045551fc582c9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-554984d59f5734ee58e0c2334cb389ae.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-b424c436b76f46793cee84d0097b1826.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-80663cd62d257461dbca3ab856b19fd1.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -510,8 +510,32 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture03-second-derivative.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Maximum, Minimum and the Second Derivative</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture05-integrals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Integrals: Adding Up Tiny Pieces</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/calculus/lecture08-chain-rule.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">The Chain Rule</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture12-newtons-method.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Linear Approximation and Newton’s Method</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/calculus/lecture13-taylor-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Taylor Series: Copy a Curve with a Polynomial</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -543,6 +567,12 @@ window.Quarto = {
  <span class="menu-text">Lagrange Multipliers and Duality</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/ee364a/lecture09-kkt-conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">KKT Conditions: Four Checks for the Best Choice</span></a>
+  </div>
+</li>
       </ul>
   </li>
           <li class="sidebar-item sidebar-item-section">
@@ -564,6 +594,12 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../../math/information-theory/lecture02-kl-mutual-information.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Cross-Entropy, KL Divergence and Mutual Information</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/information-theory/lecture03-codes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Codes: How Short Can a Message Be?</span></a>
   </div>
 </li>
       </ul>
@@ -591,14 +627,32 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture04-lu-factorization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">A = LU: Elimination You Can Reuse</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit1806/lecture09-independence-rank.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Independence, Basis and Rank</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture10-four-subspaces.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Four Subspaces of a Matrix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit1806/lecture16-projections-least-squares.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Projections and Least Squares</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture17-gram-schmidt-qr.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gram-Schmidt and QR: Keep Only What Is New</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -615,8 +669,26 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture22-diagonalization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Diagonalisation and Powers of a Matrix</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture27-positive-definite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Positive Definite Matrices: Bowl, Pass or Valley Floor</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit1806/lecture29-svd.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">The SVD: Rotate, Stretch, Rotate</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit1806/lecture33-pseudoinverse.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Pseudoinverse: Undo What Can Be Undone</span></a>
   </div>
 </li>
       </ul>
@@ -640,6 +712,30 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../../math/mit18065/lecture08-norms.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Norms: Measuring Size and Distance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture10-condition-number.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Condition Number: When Small Errors Become Big</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture15-matrix-calculus.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Matrix Calculus: Gradients and Jacobians</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture22-gradient-descent-speed.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">How Fast Does Gradient Descent Converge?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit18065/lecture25-stochastic-gradient-descent.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Stochastic Gradient Descent: A Few Examples at a Time</span></a>
   </div>
 </li>
       </ul>
@@ -673,8 +769,38 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture09-multivariate-normal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Joint Densities and the Multivariate Normal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit6041/lecture11-covariance-correlation.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Covariance and Correlation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture12-iterated-expectations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Averages of Averages: Total Expectation and Variance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture13-binomial-poisson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Counting Successes: Binomial, Geometric and Poisson</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture16-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Markov Chains: What Happens in the Long Run?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture19-law-of-large-numbers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Law of Large Numbers</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -685,8 +811,26 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture21-bayesian-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bayesian Inference and MAP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture22-estimator-bias.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Is the Estimate Fair? Bias, Variance and n − 1</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../math/mit6041/lecture23-maximum-likelihood.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Maximum Likelihood</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../math/mit6041/lecture24-regression-inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">How Sure Are the Weights of a Regression?</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -771,7 +915,7 @@ Description
 </thead>
 <tbody class="list">
 
-<tr data-index="0" data-categories="UHJvYmFiaWxpdHklMkNCYXllcyUyQ0NvbmRpdGlvbmluZw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1094" data-listing-title-sort="Conditional Probability and Bayes' Rule" data-listing-filename-sort="lecture02-conditioning-bayes.qmd">
+<tr data-index="0" data-categories="UHJvYmFiaWxpdHklMkNCYXllcyUyQ0NvbmRpdGlvbmluZw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1094" data-listing-title-sort="Conditional Probability and Bayes' Rule" data-listing-filename-sort="lecture02-conditioning-bayes.qmd">
 <td>
 <span class="listing-subtitle">Probability · Lecture 2</span>
 </td>
@@ -784,7 +928,7 @@ Description
 
 </tr>
 
-<tr data-index="1" data-categories="UHJvYmFiaWxpdHklMkNFeHBlY3RhdGlvbiUyQ1ZhcmlhbmNl" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1251" data-listing-title-sort="Random Variables, Averages and Spread" data-listing-filename-sort="lecture05-random-variables.qmd">
+<tr data-index="1" data-categories="UHJvYmFiaWxpdHklMkNFeHBlY3RhdGlvbiUyQ1ZhcmlhbmNl" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1251" data-listing-title-sort="Random Variables, Averages and Spread" data-listing-filename-sort="lecture05-random-variables.qmd">
 <td>
 <span class="listing-subtitle">Probability · Lecture 5</span>
 </td>
@@ -797,7 +941,7 @@ Description
 
 </tr>
 
-<tr data-index="2" data-categories="UHJvYmFiaWxpdHklMkNOb3JtYWwlMjBkaXN0cmlidXRpb24lMkNEZW5zaXR5" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1089" data-listing-title-sort="Continuous Variables and the Normal Curve" data-listing-filename-sort="lecture08-normal-distribution.qmd">
+<tr data-index="2" data-categories="UHJvYmFiaWxpdHklMkNOb3JtYWwlMjBkaXN0cmlidXRpb24lMkNEZW5zaXR5" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1089" data-listing-title-sort="Continuous Variables and the Normal Curve" data-listing-filename-sort="lecture08-normal-distribution.qmd">
 <td>
 <span class="listing-subtitle">Probability · Lecture 8</span>
 </td>
@@ -810,7 +954,20 @@ Description
 
 </tr>
 
-<tr data-index="3" data-categories="UHJvYmFiaWxpdHklMkNDb3ZhcmlhbmNlJTJDQ29ycmVsYXRpb24=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1211" data-listing-title-sort="Covariance and Correlation" data-listing-filename-sort="lecture11-covariance-correlation.qmd">
+<tr data-index="3" data-categories="UHJvYmFiaWxpdHklMkNOb3JtYWwlMjBkaXN0cmlidXRpb24lMkNDb3ZhcmlhbmNl" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1959" data-listing-title-sort="Joint Densities and the Multivariate Normal" data-listing-filename-sort="lecture09-multivariate-normal.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 9</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture09-multivariate-normal.html" class="title listing-title">Joint Densities and the Multivariate Normal</a>
+</td>
+<td>
+<span class="listing-description">Describe several numbers that move together with one bell-shaped cloud, and find the points that do not fit.</span>
+</td>
+
+</tr>
+
+<tr data-index="4" data-categories="UHJvYmFiaWxpdHklMkNDb3ZhcmlhbmNlJTJDQ29ycmVsYXRpb24=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1211" data-listing-title-sort="Covariance and Correlation" data-listing-filename-sort="lecture11-covariance-correlation.qmd">
 <td>
 <span class="listing-subtitle">Probability · Lecture 11</span>
 </td>
@@ -823,7 +980,59 @@ Description
 
 </tr>
 
-<tr data-index="4" data-categories="UHJvYmFiaWxpdHklMkNBdmVyYWdlcyUyQ0NvbmZpZGVuY2UlMjBpbnRlcnZhbHM=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1254" data-listing-title-sort="The Central Limit Theorem" data-listing-filename-sort="lecture20-central-limit-theorem.qmd">
+<tr data-index="5" data-categories="UHJvYmFiaWxpdHklMkNFeHBlY3RhdGlvbiUyQ1ZhcmlhbmNl" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="9" data-listing-word-count-sort="1678" data-listing-title-sort="Averages of Averages: Total Expectation and Variance" data-listing-filename-sort="lecture12-iterated-expectations.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 12</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture12-iterated-expectations.html" class="title listing-title">Averages of Averages: Total Expectation and Variance</a>
+</td>
+<td>
+<span class="listing-description">Split the data into groups, solve each group, and put the averages and the spreads back together correctly.</span>
+</td>
+
+</tr>
+
+<tr data-index="6" data-categories="UHJvYmFiaWxpdHklMkNCaW5vbWlhbCUyQ1BvaXNzb24=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="8" data-listing-word-count-sort="1558" data-listing-title-sort="Counting Successes: Binomial, Geometric and Poisson" data-listing-filename-sort="lecture13-binomial-poisson.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 13</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture13-binomial-poisson.html" class="title listing-title">Counting Successes: Binomial, Geometric and Poisson</a>
+</td>
+<td>
+<span class="listing-description">Three ready formulas for yes-or-no trials: how many successes, how long until the first one, and how many rare events.</span>
+</td>
+
+</tr>
+
+<tr data-index="7" data-categories="UHJvYmFiaWxpdHklMkNNYXJrb3YlMjBjaGFpbnMlMkNTdGF0aW9uYXJ5JTIwZGlzdHJpYnV0aW9u" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1851" data-listing-title-sort="Markov Chains: What Happens in the Long Run?" data-listing-filename-sort="lecture16-markov-chains.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 16</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture16-markov-chains.html" class="title listing-title">Markov Chains: What Happens in the Long Run?</a>
+</td>
+<td>
+<span class="listing-description">Describe something that moves from state to state with one table, and read its future from that table.</span>
+</td>
+
+</tr>
+
+<tr data-index="8" data-categories="UHJvYmFiaWxpdHklMkNBdmVyYWdlcyUyQ1Rlc3QlMjBzZXRz" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="9" data-listing-word-count-sort="1646" data-listing-title-sort="The Law of Large Numbers" data-listing-filename-sort="lecture19-law-of-large-numbers.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 19</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture19-law-of-large-numbers.html" class="title listing-title">The Law of Large Numbers</a>
+</td>
+<td>
+<span class="listing-description">Why an average settles at the true value, and how much data you need before you can trust it.</span>
+</td>
+
+</tr>
+
+<tr data-index="9" data-categories="UHJvYmFiaWxpdHklMkNBdmVyYWdlcyUyQ0NvbmZpZGVuY2UlMjBpbnRlcnZhbHM=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1254" data-listing-title-sort="The Central Limit Theorem" data-listing-filename-sort="lecture20-central-limit-theorem.qmd">
 <td>
 <span class="listing-subtitle">Probability · Lecture 20</span>
 </td>
@@ -836,7 +1045,33 @@ Description
 
 </tr>
 
-<tr data-index="5" data-categories="UHJvYmFiaWxpdHklMkNMaWtlbGlob29kJTJDTG9zcyUyMGZ1bmN0aW9ucw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1281" data-listing-title-sort="Maximum Likelihood" data-listing-filename-sort="lecture23-maximum-likelihood.qmd">
+<tr data-index="10" data-categories="UHJvYmFiaWxpdHklMkNCYXllcyUyQ0VzdGltYXRpb24=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1916" data-listing-title-sort="Bayesian Inference and MAP" data-listing-filename-sort="lecture21-bayesian-inference.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 21</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture21-bayesian-inference.html" class="title listing-title">Bayesian Inference and MAP</a>
+</td>
+<td>
+<span class="listing-description">Keep a belief about every possible value of an unknown number, and update it with data.</span>
+</td>
+
+</tr>
+
+<tr data-index="11" data-categories="UHJvYmFiaWxpdHklMkNFc3RpbWF0aW9uJTJDVmFyaWFuY2U=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="9" data-listing-word-count-sort="1742" data-listing-title-sort="Is the Estimate Fair? Bias, Variance and n − 1" data-listing-filename-sort="lecture22-estimator-bias.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 22</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture22-estimator-bias.html" class="title listing-title">Is the Estimate Fair? Bias, Variance and n − 1</a>
+</td>
+<td>
+<span class="listing-description">Judge an estimate by two kinds of error: wrong on average, and different every time.</span>
+</td>
+
+</tr>
+
+<tr data-index="12" data-categories="UHJvYmFiaWxpdHklMkNMaWtlbGlob29kJTJDTG9zcyUyMGZ1bmN0aW9ucw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1281" data-listing-title-sort="Maximum Likelihood" data-listing-filename-sort="lecture23-maximum-likelihood.qmd">
 <td>
 <span class="listing-subtitle">Probability · Lecture 23</span>
 </td>
@@ -849,7 +1084,20 @@ Description
 
 </tr>
 
-<tr data-index="6" data-categories="UHJvYmFiaWxpdHklMkNIeXBvdGhlc2lzJTIwdGVzdGluZyUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798114843112" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1330" data-listing-title-sort="Hypothesis Tests: Is It Luck?" data-listing-filename-sort="lecture25-hypothesis-testing.qmd">
+<tr data-index="13" data-categories="UHJvYmFiaWxpdHklMkNSZWdyZXNzaW9uJTJDQ29uZmlkZW5jZSUyMGludGVydmFscw==" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1940" data-listing-title-sort="How Sure Are the Weights of a Regression?" data-listing-filename-sort="lecture24-regression-inference.qmd">
+<td>
+<span class="listing-subtitle">Probability · Lecture 24</span>
+</td>
+<td>
+<a href="../../math/mit6041/lecture24-regression-inference.html" class="title listing-title">How Sure Are the Weights of a Regression?</a>
+</td>
+<td>
+<span class="listing-description">Give every weight of a fitted line an honest plus or minus, and every prediction too.</span>
+</td>
+
+</tr>
+
+<tr data-index="14" data-categories="UHJvYmFiaWxpdHklMkNIeXBvdGhlc2lzJTIwdGVzdGluZyUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1798070400000" data-listing-file-modified-sort="1798120741562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1330" data-listing-title-sort="Hypothesis Tests: Is It Luck?" data-listing-filename-sort="lecture25-hypothesis-testing.qmd">
 <td>
 <span class="listing-subtitle">Probability · Lecture 25</span>
 </td>
@@ -2131,8 +2379,8 @@ window.mjEnsureKatex = (function () {
   </script>
 <nav class="page-navigation" aria-label="Page">
   <div class="nav-page nav-page-previous">
-      <a href="../../math/mit18065/lecture08-norms.html" class="pagination-link" aria-label="Norms: Measuring Size and Distance">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Norms: Measuring Size and Distance</span>
+      <a href="../../math/mit18065/lecture25-stochastic-gradient-descent.html" class="pagination-link" aria-label="Stochastic Gradient Descent: A Few Examples at a Time">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Stochastic Gradient Descent: A Few Examples at a Time</span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
