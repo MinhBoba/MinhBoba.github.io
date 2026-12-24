@@ -50,8 +50,6 @@ website:
         menu:
           - text: Overview
             href: ml/index.qmd
-          - text: Problems
-            href: ml/index.qmd#problems
           - text: "---"
           - text: Topics
           - text: "Classical Machine Learning"
@@ -76,8 +74,6 @@ website:
         menu:
           - text: Overview
             href: math/index.qmd
-          - text: Problems
-            href: math/index.qmd#problems
           - text: "---"
           - text: Topics
           - text: "Calculus"
