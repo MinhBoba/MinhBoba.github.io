@@ -150,7 +150,7 @@ Colour carries meaning. Pink marks what can be used and what was solved. Green, 
 - One shape: the pixel frame, a flat box with corners cut in two steps.
 - Icons drawn pixel by pixel, never smooth.
 - One interaction colour (pink), three difficulty colours, two tab inks.
-- No radius, blur or decorative gradient, and no motion beyond the title sea and the change of page.
+- No radius, blur or decorative gradient, and no motion beyond the title sea, the change of page, and the weather on Home.
 - Only work that exists is shown.
 
 ## Colors
@@ -158,7 +158,7 @@ Colour carries meaning. Pink marks what can be used and what was solved. Green, 
 Chalk on near-black, with one lit colour. Values below are dark, then light.
 
 ### Primary
-- **Lit Pink** (#ff9db5; #b3204c): solved days, hover, keyboard focus, the selected topic, the pixel row under the current tab, text selection.
+- **Lit Pink** (#ff9db5; #b3204c): solved days (with `--sun-edge` and `--sun-core` for their shade and glow, and the two `--sun-haze` tints for their light on the days beside them), hover, keyboard focus, the selected topic, the pixel row under the current tab, text selection.
 
 ### Secondary
 - **Easy Green** (#3ddc84; #0f6b3b), **Medium Amber** (#ffc145; #825300), **Hard Red** (#ff7565; #b92c1c): the difficulty label, its filter chip and its block in the Topics panel.
@@ -173,8 +173,9 @@ Chalk on near-black, with one lit colour. Values below are dark, then light.
 - **Ink** (#f3f4f8; #14161d): text, selected chips, today's corner marks.
 - **Muted** (#a6abba; #545a6b): labels, dates, topics, captions.
 - **Rule** (#2d313e; #cbd0dd): frames and dividers.
-- **Speck** (#4c5368; #b4bbcc): idle days, menu frames, link underlines. Decorative only, never text.
-- **Sea** (`--sea-trough`, `--sea-rest`, `--sea-swell`, `--sea-crest`, `--sea-foam`): the pixels behind the title section, from the lowest to the tip of a wave. Greys, except the tips inside a tab, which take 65% of its ink (Lab 40%, its ink being the colour of text). Waves pass behind text, so keep the tips at least 2:1 against it. Never pink: pink stays for what can be used.
+- **Cloud** (`--cloud-0` #4b4e58 to `--cloud-3` #cbcdd3; #e2e4e9 to #c0c3cc): the empty days of the activity field, from a clear sky to the thickest cloud. Lighter and less blue than the other greys (owner, 2026-12-24).
+- **Speck** (#4c5368; #b4bbcc): menu frames, link underlines. Decorative only, never text.
+- **Sea** (`--sea-swell`, `--sea-crest`, `--sea-foam`): the waves behind the title section, from their foot to their tip. Greys, except the tips inside a tab, which take 65% of its ink (Lab 40%, its ink being the colour of text). Waves pass behind text, so keep the tips at least 2:1 against it. Never pink: pink stays for what can be used.
 
 ### Brand (tab titles only)
 - **Tile and mark** (`--brand-tile`, `--brand-mark`: navy on lavender; white on navy), **Shade** (`--brand-shade`: #5b57d6; #b9b9fb), **Spark** (`--brand-spark`: #7a95fe), **Glow** (`--brand-glow`, `--brand-glow-ink`): the logo's navy and lavender, for the drawings, the pill and the round button in a tab's title. `--brand-ink` and `--brand-text` set its words.
@@ -216,7 +217,7 @@ Home sits in a 74rem measure: the tab title, then the activity field across the 
 
 Learning pages keep the side menu (up to 340px), a body of up to 1200px and a 190px page list.
 
-Every page starts with its title section, which the sheet of pixels fills from the navbar to a rule 28px (`--shore`) below the last line. The rest of the page is plain Ground.
+Every page starts with its title section, where the waves run. It stands in a frame of 4px in Rule (owner, 2026-12-24): the navbar's line on top, a side 32px out from the words left and right, or at the window's edge where there is no room, and a line 28px (`--shore`) below the last line. Beside a left menu, the menu's own line is the left side; beside a page list, the right side stands where the list begins. The rest of the page is plain Ground.
 
 - **Below 1200px:** formula grids go to one column.
 - **A list narrower than 1120px:** Topics moves above the table as a wrapped row and drops its blocks. Narrower than 900px, its columns tighten and the number gives way to the subtopic. Narrower than 700px, the table keeps title, difficulty and date.
@@ -255,7 +256,7 @@ Icons are drawings of 12 by 12 pixels or fewer in `scripts/draw_icons.py`, which
 - **How they work:** radio inputs and CSS `:has()`. There is no script, and they work with the keyboard.
 
 ### Activity field (Home, signature)
-One cell per day, one column per week, pinned to today (`_templates/activity-field.ejs`). An idle day is a speck. A solved day is lit pink and grows with the number solved: plus, square, disc, block. Size carries the count, so it never depends on colour. Today has corner marks. One sentence below gives the total, the longest run and the last solve. It has no legend.
+One cell per day, one column per week, pinned to today (`_templates/activity-field.ejs`). Every day is a grey block of 20px, 6px from the next (owner, 2026-12-24: squares; 4px was too close and 8px too far). A solved day is a small pink sun instead, with a bright core and a shaded edge, drawn in 2px pixels (owner, 2026-12-24). It grows with the number solved, up to four. Size carries the count, and nothing that moves changes it. Today has corner marks. One sentence below gives the total, the longest run and the last solve. It has no legend.
 
 ### Tab title (all four tabs, signature)
 Drawn after a banner the owner supplied (2026-12-23), by `_templates/tab-head.ejs`: a logo tile over an offset square with loose pixels around it, a pill, the name, two lines of text, a thin line, what the tab holds with the newest item as a link, and the source button. Each tab has its own logo: a check mark (Problems), a flask (Lab), a neuron with three inputs (Machine Learning), an integral sign (Math). Logos and icons are typed as rows of `x` and `o` in the template, one letter per pixel. The facts count what exists and never compare it with a total. On Home the round button goes to the code on GitHub; elsewhere it opens the source panel.
@@ -264,11 +265,14 @@ Drawn after a banner the owner supplied (2026-12-23), by `_templates/tab-head.ej
 A Panel in a pixel frame: number, title, difficulty, topic, subtopic, date solved, newest first (`_templates/problem-set.ejs`). Each title opens the problem on Deep-ML. The whole row is the link, and hover washes the row and turns the title pink. The footer counts the visible rows with a CSS counter. Topics is a second filter, and each block under a topic is one solved problem in its difficulty colour. The Machine Learning and Math tabs show the same table with their own solves only; filters and topics that could not narrow anything are left out, and so is the Subtopic column when no listed solve has one.
 
 ### Title sea (every page, signature)
-A sheet of 2px pixels on a 12px grid behind the title section and nowhere else (`assets/title-sea.js`). The cursor pushes water ahead of it and the waves roll outward; a crest lifts, grows and brightens its pixels. Still water leaves room for the letters, but a wave runs on behind them, so it never leaves a blank patch where they were (owner, 2026-12-24).
+Water inside the frame of the title section and nowhere else, drawn in pixels on a 12px grid (`assets/title-sea.js`, which draws the frame too). Still water shows nothing: no dots at rest (owner, 2026-12-24). The cursor pushes water ahead of it and the waves roll outward; a crest lifts, grows and brightens its pixels. A wave runs on behind the letters, so it never leaves a blank patch where they were (owner, 2026-12-24).
 
 What stands in the title section floats on it. While the water moves, the title is cut into its own pixels and the text and buttons into 4px strips, and each piece rises, sinks and dims with the wave under it. That is a drawing: the real elements go transparent in place, so links, selection and screen readers never notice. The real ones come back when the water is calm, and stay in view for keyboard focus and selected text.
 
-It answers only to the pointer (a click or tap sends a ring), stops drawing a few seconds after the last move, and is a still sheet with reduced motion. A new element in a title section joins `FLOATS` in the script. Drawings with the class `pixel-art` ride too; anything holding another image, icon or formula stays put. Breadcrumbs stay put too, and behind them a wave stops at the grey crest: its tips have the colour of the links.
+It answers only to the pointer (a click or tap sends a ring), stops drawing a few seconds after the last move, and never shows with reduced motion, which leaves the frame alone. A new element in a title section joins `FLOATS` in the script. Drawings with the class `pixel-art` ride too; anything holding another image, icon or formula stays put. Breadcrumbs stay put too, and behind them a wave stops at the grey crest: its tips have the colour of the links.
+
+### Weather (Home)
+Clouds drift from left to right across the empty days of the activity field (`assets/home-motion.js`). An empty day grows and shrinks through five shapes, speck, plus, square, disc and block, and darkens or lightens with the cloud over it; it stays grey, or a faint pink beside a sun. The sky clears around solved days, whose suns brighten and dim about every 9 seconds. The cursor parts the clouds, and a sun under it shines. Everything is slow (a cloud moves one day in about 3 seconds), with clear sky between clouds, and there is no static, lightning or shaking (owner, 2026-12-24). There is no pause button (owner, 2026-12-24). With reduced motion the plain calendar stays still; out of view the script rests.
 
 ### Change of page (every page)
 The new page comes up over the old one in 24px blocks, a tenth of them at a time in a fixed shuffled order, in 360ms (`styles/base.css`; the frames are drawn by `scripts/draw_dissolve.py`). Nothing moves, so what both pages share, such as the navbar, seems to stand still. The browser does the work, with no script. A visitor who asks for reduced motion, or whose browser lacks cross-document view transitions, gets a plain change. `_includes/whole-page.html` holds the first drawing of a page until its text is read, so the blocks never show half a page.
@@ -308,6 +312,6 @@ Supplied by the owner (2026-12-23) and redrawn on an even grid of 19 by 13 pixel
 - **Don't** use a smooth icon or font icon beside the pixel ones; draw it in `scripts/draw_icons.py`.
 - **Don't** use green, amber or red for anything but difficulty.
 - **Don't** show catalogue totals, planned slots, legends or "Figure 1" captions (owner, 2026-11-22).
-- **Don't** add scroll effects, scanlines, flicker or other decorative motion. The two exceptions are the title sea, which stays inside the title section (owner, 2026-12-23), and the change of page, which only dissolves: no slide, turn or 3D (owner, 2026-12-24).
+- **Don't** add scroll effects, scanlines, flicker or other decorative motion. The exceptions are the title sea, which stays inside the title section (owner, 2026-12-23), the change of page, which only dissolves: no slide, turn or 3D, and the slow weather, on Home only (owner, 2026-12-24). The owner tried static, shaking and lightning in the activity field and squares rising in the title section, and left them out.
 - **Don't** copy Deep-ML's logo, artwork or problem statements.
 - **Don't** edit `problems.yml` (the next sync overwrites it) or give a problem a page here (owner, 2026-12-23).

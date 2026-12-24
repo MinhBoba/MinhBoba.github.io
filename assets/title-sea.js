@@ -7,7 +7,7 @@
 // real elements underneath go transparent. They never move, so clicks, links, selection and
 // screen readers work as usual. Once the water is calm they take over again and drawing stops.
 //
-// Nothing moves until the visitor does, and nothing moves at all with reduced motion.
+// Still water shows nothing. Nothing moves until the visitor does, and nothing at all with reduced motion.
 (function () {
   "use strict";
 
@@ -20,6 +20,7 @@
   // ---- Water --------------------------------------------------------------
   var PITCH = 12;           // CSS px between pixels
   var UNIT = 2;             // CSS px; every size and shift is a whole number of these
+  var FRAME_PX = 32;        // from the words to the sides of the frame, where there is room
   var PAD = 8;              // cells beyond the edge, where waves fade instead of bouncing
   var STEP_MS = 1000 / 60;
   var MAX_STEPS = 4;        // after a slow frame, drop time rather than fall behind
@@ -40,20 +41,14 @@
   var SINK = 0.5;           // how much a full trough dims what floats
   var STRIP_PX = 4;         // text and buttons move in strips this wide
   var TITLE_GRID = 3 / 56;  // titles move in tiles the size of the face's own pixels, 3/56 em, or STRIP_PX if larger
-  // Height at which each look of a sheet pixel starts, its size in units and its colour
+  // Height at which each look of a sheet pixel starts, its size in units and its colour. Lower water is not drawn.
   var LOOKS = [
     { from: 0.55, size: 5, colour: "foam" },
     { from: 0.34, size: 4, colour: "foam" },
     { from: 0.18, size: 3, colour: "crest" },
-    { from: 0.06, size: 2, colour: "swell" },
-    { from: -0.12, size: 1, colour: "rest" },
-    { from: -Infinity, size: 1, colour: "trough" }
+    { from: 0.06, size: 2, colour: "swell" }
   ];
-  // What stands on a cell at rest. Still water leaves room for both; a wave runs on behind them, or it
-  // would leave a blank patch where the letters were. Behind what stays put it never reaches the foam,
-  // which has the colour of the links there.
-  var FLOATING = 1, STANDING = 2;
-  var CREST = LOOKS[2];
+  var CREST = LOOKS[2];     // as far as a wave goes behind what stays put: the foam has the colour of the links there
 
   var content = document.getElementById("quarto-content");
   var canvas = document.createElement("canvas");
@@ -68,10 +63,10 @@
   var ink = document.createElement("canvas"); // the title section as it looks at rest
   var pen = ink.getContext("2d");
   var colours = {};
-  var box = { left: 0, top: 0, width: 0, height: 0 }; // the title section, in page px
+  var box = { left: 0, top: 0, width: 0, height: 0, menu: false }; // the title section, in page px
   var ratio = 1, cols = 0, rows = 0, line = 1;
   var height = new Float32Array(0), speed = new Float32Array(0);
-  var taken = new Uint8Array(0);   // FLOATING or STANDING where text or a button covers the cell at rest
+  var kept = new Uint8Array(0);    // 1 for a cell behind something that stays put
   var floats = [], pieces = [];
   var origin = { x: 0, y: 0 };     // from the window's px, when the copy was made, to the section's
   var lifted = false, dirty = true;
@@ -85,8 +80,8 @@
   }
 
   // ---- Geometry -------------------------------------------------------------
-  // From the left menu to the page list (or the window's edges), and from the navbar to a
-  // strip of water below the last line of the title section.
+  // From the left menu to the page list, or a frame around the words where there is none, and from
+  // the navbar to a strip of water below the last line of the title section.
   function measure() {
     var zones = all(ZONES);
     if (!zones.length) return null;
@@ -94,15 +89,17 @@
     var menu = wide && all("#quarto-sidebar")[0];
     var list = wide && all("#quarto-margin-sidebar").filter(function (el) { return el.querySelector("a"); })[0];
     var shore = parseFloat(getComputedStyle(root).getPropertyValue("--shore")) || 0;
-    var left = menu ? menu.getBoundingClientRect().right : 0;
-    var right = list ? list.getBoundingClientRect().left : root.clientWidth;
+    var words = zones.map(function (el) { return el.getBoundingClientRect(); });
+    var side = function (name) { return words.map(function (r) { return r[name]; }); };
+    var left = menu ? menu.getBoundingClientRect().right : Math.max(0, Math.min.apply(null, side("left")) - FRAME_PX);
+    var right = list ? list.getBoundingClientRect().left : Math.min(root.clientWidth, Math.max.apply(null, side("right")) + FRAME_PX);
     var top = content.getBoundingClientRect().top;
-    var bottom = Math.max.apply(null, zones.map(function (el) { return el.getBoundingClientRect().bottom; })) + shore;
+    var bottom = Math.max.apply(null, side("bottom")) + shore;
     // On whole screen pixels, or the browser stretches the sheet a hair and everything on it blurs
     var dots = window.devicePixelRatio || 1, snap = function (v) { return Math.round(v * dots) / dots; };
     left = snap(left + window.scrollX);
     top = snap(top + window.scrollY);
-    return { left: left, top: top, width: snap(right + window.scrollX) - left, height: snap(bottom + window.scrollY) - top };
+    return { left: left, top: top, width: snap(right + window.scrollX) - left, height: snap(bottom + window.scrollY) - top, menu: Boolean(menu) };
   }
 
   function layout() {
@@ -110,7 +107,7 @@
     canvas.hidden = !next;
     if (!next) return;
     var nextRatio = window.devicePixelRatio || 1;
-    var same = nextRatio === ratio && canvas.width && ["left", "top", "width", "height"].every(function (k) { return next[k] === box[k]; });
+    var same = nextRatio === ratio && canvas.width && ["left", "top", "width", "height", "menu"].every(function (k) { return next[k] === box[k]; });
     if (!same) {
       box = next;
       ratio = nextRatio;
@@ -121,15 +118,15 @@
       height = new Float32Array(cols * rows);
       speed = new Float32Array(cols * rows);
     }
-    line = Math.max(1, Math.round(parseFloat(getComputedStyle(root).getPropertyValue("--px")) * ratio)); // the rule that closes the section
+    line = Math.max(1, Math.round(parseFloat(getComputedStyle(root).getPropertyValue("--px")) * ratio)); // the frame, in the thickness of the navbar's rule
     readColours();
     copyTitle();
-    findTaken();
+    findKept();
     draw();
   }
 
   function readColours() {
-    ["trough", "rest", "swell", "crest", "foam"].forEach(function (name) {
+    ["swell", "crest", "foam"].forEach(function (name) {
       canvas.style.color = "var(--sea-" + name + ")"; // read back as a plain colour the canvas accepts
       colours[name] = getComputedStyle(canvas).color;
     });
@@ -267,30 +264,17 @@
     }).filter(function (part) { return part.rect; });
   }
 
-  // Shrink the copy to one pixel per cell: a cell that keeps any ink has something standing on it
-  function findTaken() {
-    var small = document.createElement("canvas"), wide = cols - 2 * PAD, tall = rows - 2 * PAD, SCALE = 4;
-    small.width = wide * SCALE;
-    small.height = tall * SCALE;
-    var s = small.getContext("2d", { willReadFrequently: true });
-    s.imageSmoothingQuality = "high";
-    s.drawImage(ink, 0, 0, wide * PITCH * ratio, tall * PITCH * ratio, 0, 0, small.width, small.height);
-    var data = s.getImageData(0, 0, small.width, small.height).data;
-    taken = new Uint8Array(cols * rows);
-    for (var i = 3; i < data.length; i += 4) {
-      if (data[i] < 24) continue;
-      var n = (i - 3) / 4, x = Math.floor((n % small.width) / SCALE), y = Math.floor(n / small.width / SCALE);
-      taken[(y + PAD) * cols + x + PAD] = FLOATING;
-    }
-    all(KEPT).concat(all(FLOATS).filter(function (el) { return el.querySelector(UNDRAWABLE); })).forEach(markStanding);
+  function findKept() {
+    kept = new Uint8Array(cols * rows);
+    all(KEPT).concat(all(FLOATS).filter(function (el) { return el.querySelector(UNDRAWABLE); })).forEach(markKept);
   }
 
-  function markStanding(el) {
+  function markKept(el) {
     var r = el.getBoundingClientRect();
     var cell = function (v, most) { return Math.max(0, Math.min(most, v / PITCH + PAD)); };
     var left = Math.floor(cell(r.left + origin.x, cols)), right = Math.ceil(cell(r.right + origin.x, cols));
     var top = Math.floor(cell(r.top + origin.y, rows)), bottom = Math.ceil(cell(r.bottom + origin.y, rows));
-    for (var y = top; y < bottom; y++) taken.fill(STANDING, y * cols + left, y * cols + right);
+    for (var y = top; y < bottom; y++) kept.fill(1, y * cols + left, y * cols + right);
   }
 
   // ---- Drawing ----------------------------------------------------------------
@@ -308,8 +292,15 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawSheet();
     if (lifted) pieces.forEach(drawPiece);
+    drawFrame();
+  }
+
+  // The rule of the navbar closes the top, and the left menu has a line of its own
+  function drawFrame() {
     ctx.fillStyle = colours.rule;
     ctx.fillRect(0, canvas.height - line, canvas.width, line);
+    ctx.fillRect(canvas.width - line, 0, line, canvas.height);
+    if (!box.menu) ctx.fillRect(0, 0, line, canvas.height);
   }
 
   function drawSheet() {
@@ -318,8 +309,8 @@
       for (var x = PAD; x < cols - PAD; x++) {
         var i = y * cols + x;
         var look = lookOf(height[i]);
-        if (taken[i] && look.colour === "rest") continue;
-        if (taken[i] === STANDING && look.colour === "foam") look = CREST;
+        if (!look) continue;
+        if (kept[i] && look.colour === "foam") look = CREST;
         var size = look.size * unit;
         if (look.colour !== current) { current = look.colour; ctx.fillStyle = colours[current]; }
         ctx.fillRect(

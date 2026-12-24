@@ -23,7 +23,7 @@ OWN-WORLD: Near-black ground, chalk ink, lit-pixel pink as the one interaction c
 
 STORY: The visitor sees what was solved and when, narrows by difficulty or topic, opens a problem on Deep-ML, or the code on GitHub.
 
-FIRST VIEWPORT: the tab title, on a sheet of water that carries it: a check mark on a lavender or navy tile, a pill, "Problems", one sentence, then the number solved, the latest solve and a round button to the code on GitHub; beneath, across the full width, the activity field: one cell per day, as many weeks as fit, ending today, a speck when idle, growing into a full block with the number solved; then the filters and the first rows of the table, topics at the right.
+FIRST VIEWPORT: the tab title, on a sheet of water that carries it: a check mark on a lavender or navy tile, a pill, "Problems", one sentence, then the number solved, the latest solve and a round button to the code on GitHub; beneath, across the full width, the activity field: one cell per day, as many weeks as fit, ending today, a grey block when idle, a pink sun that grows with the number solved, and slow clouds drifting over the empty days; then the filters and the first rows of the table, topics at the right.
 
 FORM: seed: none (pinned). "re-design the whole thing in pixelated style, similar to deep-ml.com"; "the home page need to be about problem, similar to deep-ml, remove the overview, concept".
 

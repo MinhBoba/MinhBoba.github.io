@@ -34,12 +34,20 @@ $code-color: #ffb3c6;
   --mj-rule: #2d313e;
   --mj-speck: #4c5368;
   /* The pixel sea, from its lowest pixels to the tips of its waves (a tab tints its own tips) */
-  --sea-trough: #1f232e;
-  --sea-rest: #333949;
   --sea-swell: #4c5368;
   --sea-crest: #66708c;
   --sea-foam: #737e9e;
   --mj-accent: #ff9db5;
+  /* An empty day in the activity field, from a clear sky to the thickest cloud */
+  --cloud-0: #4b4e58;
+  --cloud-1: #7d808a;
+  --cloud-2: #a5a8b0;
+  --cloud-3: #cbcdd3;
+  /* A solved day in the activity field: its shaded edge, its bright core, and its light on the clouds */
+  --sun-edge: #cf647f;
+  --sun-core: #ffd3dd;
+  --sun-haze: #69545f;
+  --sun-haze-near: #935f71;
   /* Tab titles, in the colours of the mark */
   --brand-ink: #f3f4f8;
   --brand-text: #b4b8d9;

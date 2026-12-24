@@ -7,6 +7,7 @@ toc: false
 body-classes: home
 title-block-banner: false
 page-layout: full
+include-after-body: _includes/home-motion.html
 listing:
   # problems.yml is written by scripts/sync_deepml.py from github.com/MinhBoba/deep-ml
   - id: tab-head

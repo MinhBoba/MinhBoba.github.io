@@ -7,6 +7,7 @@ project:
   resources:
     - "**/*-assets/**"
     - assets/title-sea.js
+    - assets/home-motion.js
   # Fetches the list of solved problems from github.com/MinhBoba/deep-ml into problems.yml.
   pre-render:
     - scripts/sync_deepml.py
