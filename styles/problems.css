@@ -2,6 +2,8 @@
 
 .home main.content { padding-top: 2rem; }
 .home main.content > * { max-width: 74rem; margin-left: auto; margin-right: auto; }
+/* Past 25 problems Quarto adds an empty row of page numbers, which these lists have no use for */
+.quarto-listing:has(.tab-head, .activity, .problem-set) .listing-pagination { display: none; }
 .home .quarto-listing { margin-top: 0 !important; margin-bottom: 0 !important; padding-bottom: 0 !important; }
 
 /* ---------- Activity field ----------
@@ -9,6 +11,8 @@
    instead of smaller cells. The window is a whole number of 20px weeks. */
 .activity { margin: 0; }
 .activity-window { display: flex; justify-content: flex-end; overflow: hidden; width: 100%; }
+/* Room for the frame around a day at the edge: the 5px between two weeks */
+@supports (overflow-clip-margin: 5px) { .activity-window { overflow: clip; overflow-clip-margin: 5px; } }
 /* The calendar opens with its months and no days, and assets/home-motion.js draws those in. If that script
    never comes, they show after 4s */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
@@ -19,26 +23,36 @@
 @supports (width: round(down, 100%, 20px)) {
   .activity-window { width: round(down, 100%, 20px); margin-left: auto; }
 }
-.activity svg { flex: none; display: block; }
+.activity svg { flex: none; display: block; overflow: visible; }
 .activity rect { fill: none; pointer-events: all; } /* a day answers the cursor over its whole square */
 .activity .is-idle { fill: var(--cloud-0); }
-/* The script sets how thick the cloud over a day is, and how much sunlight falls on it */
+/* The script sets how thick the cloud over a day is, how far the cursor lights it, and how much sunlight falls on it */
 @supports (color: color-mix(in srgb, red, blue)) {
-  .activity .is-idle { fill: color-mix(in srgb, color-mix(in srgb, var(--cloud-0), var(--cloud-1) var(--cloud, 0%)), var(--sun-haze) var(--warm, 0%)); }
+  .activity .is-idle {
+    --grey: color-mix(in srgb, color-mix(in srgb, var(--cloud-0), var(--cloud-1) var(--cloud, 0%)), var(--cloud-lit) var(--lit, 0%));
+    fill: color-mix(in srgb, var(--grey), var(--sun-haze) var(--warm, 0%));
+  }
 }
 /* The parts of a sun are reused with <use>, where a selector that starts from .activity cannot reach */
 .sun-body { fill: var(--mj-accent); }
 .sun-edge { fill: var(--sun-edge); }
 .sun-core { fill: var(--sun-core); }
 .activity .activity-today { fill: var(--mj-ink); }
-.activity .activity-pointed { fill: var(--mj-accent); opacity: 0; pointer-events: none; }
-.activity .activity-pointed.is-on { opacity: 1; }
+/* Pink is for solved days, so the frame that follows the cursor over empty ones is grey */
+.activity :is(.activity-pointed, .activity-chosen) { fill: var(--mj-muted); opacity: 0; pointer-events: none; }
+.activity .activity-chosen { fill: var(--mj-accent); }
+.activity :is(.activity-pointed, .activity-chosen).is-on { opacity: 1; }
+.activity g[role="button"] { cursor: pointer; }
+.activity g[role="button"]:focus-visible { outline-offset: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .activity .activity-pointed { transition: opacity 0.2s; }
   .activity .activity-pointed.is-gliding { transition: opacity 0.2s, transform 0.14s ease-out; }
 }
 .activity-month { fill: var(--mj-muted); font-family: var(--font-pixel); font-size: var(--type-1); }
-.activity figcaption { margin: 0.6rem 0 0; color: var(--mj-muted); text-align: left; }
+.activity figcaption { display: grid; margin: 0.6rem 0 0; color: var(--mj-muted); text-align: left; }
+.activity figcaption > span { grid-area: 1 / 1; } /* the day under the cursor takes the place of the total, and its room */
+.activity-note { color: var(--mj-ink); }
+.activity-total:has(+ .activity-note:not(:empty)) { visibility: hidden; }
 
 /* ---------- Home: the calendar with Topics beside it, the filters below, then the table ----------
    The two listings share one grid, so their own boxes step aside. */
@@ -58,7 +72,6 @@
 /* ---------- Filters ---------- */
 #listing-problem-set { container: problems / inline-size; } /* the list fits its column: beside a menu it has less room */
 .problem-set {
-  counter-reset: shown;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 17rem;
   grid-template-areas: "filters topics" "table topics";
@@ -75,6 +88,7 @@
 .chip-row legend { display: contents; }
 .problem-set input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .chip { position: relative; cursor: pointer; }
+button.chip { padding: 0; border: 0; background: none; color: inherit; }
 .chip span {
   display: block;
   margin: var(--px);
@@ -85,6 +99,17 @@
 }
 .chip:hover span { --edge: var(--level, var(--mj-accent)); }
 .chip input:checked + span { --edge: var(--level, var(--mj-ink)); background-color: var(--level, var(--mj-ink)); color: var(--mj-ground); }
+/* A choice that would leave the list empty */
+.chip:has(input:disabled), .topic:has(input:disabled) { opacity: 0.4; cursor: not-allowed; }
+.chip input:disabled + span { --edge: var(--mj-rule); }
+.topic:has(input:disabled):hover { background: none; }
+.problem-day[hidden] { display: none; }
+.problem-day .chip span { --edge: var(--mj-ink); background-color: var(--mj-ink); color: var(--mj-ground); }
+.problem-day .chip:hover span { --edge: var(--mj-accent); background-color: var(--mj-accent); }
+.problem-day b { font-weight: inherit; }
+.problem-day .pixel-icon { --icon: var(--icon-close); --icon-size: 8px; margin-left: 0.5rem; }
+.chip:focus-visible { outline: none; }
+.chip:focus-visible span,
 .chip input:focus-visible + span,
 .topic:has(input:focus-visible) { outline: var(--px) solid var(--mj-accent); outline-offset: var(--px); }
 
@@ -106,7 +131,8 @@
 .topic-blocks i { width: 8px; height: 8px; background: var(--level); }
 
 /* ---------- Table ---------- */
-.problem-table { grid-area: table; align-self: start; min-width: 0; margin: var(--px); background-color: var(--mj-panel); }
+/* The count starts here and not on .problem-set, which has no box of its own on Home and so cannot count */
+.problem-table { counter-reset: shown; grid-area: table; align-self: start; min-width: 0; margin: var(--px); background-color: var(--mj-panel); }
 main.content .problem-table table { background: transparent; } /* Quarto paints tables in the page colour */
 .problem-table table { --bs-table-bg: transparent; width: 100%; margin: 0; border-collapse: collapse; }
 .problem-table th {
@@ -115,6 +141,21 @@ main.content .problem-table table { background: transparent; } /* Quarto paints 
   color: var(--mj-muted);
   text-align: left;
 }
+.sort { padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; }
+.sort::after {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 0.4rem;
+  background: currentColor;
+  -webkit-mask: var(--icon-caret-down) center / contain no-repeat;
+  mask: var(--icon-caret-down) center / contain no-repeat;
+  opacity: 0;
+}
+.sort:hover, [aria-sort] .sort { color: var(--mj-ink); }
+[aria-sort] .sort::after { opacity: 1; }
+[aria-sort="ascending"] .sort::after { transform: scaleY(-1); }
 .problem-table td { padding: 0.6rem 0.75rem 0.65rem; border: 0; vertical-align: middle; }
 .problem-table tbody { border: 0; }
 .problem-table tbody tr { background: var(--dots); }
@@ -132,9 +173,13 @@ td.col-number, td.col-solved, td.col-topic { color: var(--mj-muted); }
 .problem-table tr:hover .col-title a { color: var(--mj-accent); }
 .col-title a:focus-visible { outline: none; }
 .col-title a:focus-visible::after { outline: var(--px) solid var(--mj-accent); outline-offset: calc(var(--px) * -1); }
-.problem-count { margin: 0; padding: 0.6rem 1.1rem 0.7rem; color: var(--mj-muted); }
+.problem-foot { --px: 4px; display: flex; align-items: center; gap: 0.5rem 1.25rem; flex-wrap: wrap; min-height: 3.5rem; padding: 0.5rem 1.1rem; }
+.problem-count { margin: 0; color: var(--mj-muted); }
+.problem-reset { display: none; }
+.problem-reset span { text-transform: none; }
+.problem-set:is(.has-day, :has(input:checked:not([id$="-all"]))) .problem-reset { display: block; }
 .problem-empty { display: none; margin: 0; padding: 1.1rem 1.1rem 0.4rem; }
-.problem-count::after { content: "Showing " counter(shown) " of " attr(data-total); }
+.problem-count:empty::after { content: "Showing " counter(shown) " of " attr(data-total); }
 
 @container problems (max-width: 1119.98px) {
   .problem-set { grid-template-columns: minmax(0, 1fr); grid-template-areas: "filters" "topics" "table"; grid-template-rows: auto; }
@@ -164,5 +209,6 @@ td.col-number, td.col-solved, td.col-topic { color: var(--mj-muted); }
 }
 @container (max-width: 700px) {
   .col-number, .col-topic { display: none; }
+  th:not([aria-sort]) .sort::after { display: none; } /* no room to keep for the arrow */
   .problem-table :is(th, td):nth-child(2) { padding-left: 0.9rem; }
 }

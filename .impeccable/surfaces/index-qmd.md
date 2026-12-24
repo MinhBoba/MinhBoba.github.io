@@ -9,7 +9,7 @@ related_targets: ["styles/problems.css","theme/light.scss","theme/dark.scss","st
 
 Scope: the site's front door, now the problem list. Mode: Operate (find a solved problem, open it on Deep-ML, see what was done each day). Audiences equal: hiring visitors and learners; the owner checks daily progress here.
 
-Constraints: only solved problems are listed; no totals out of Deep-ML's catalogue, no planned slots, no legends, no numbered captions (owner, 2026-11-22). No invented stats. Filters are radio inputs with CSS `:has()`, no script. Problem statements belong to Deep-ML and are linked, never copied.
+Constraints: only solved problems are listed; no totals out of Deep-ML's catalogue, no planned slots, no legends, no numbered captions (owner, 2026-11-22). No invented stats. Filters are radio inputs with CSS `:has()` and work without a script; `assets/problem-list.js` adds sorting, greys out choices that lead nowhere, and opens a day of the calendar in the table (owner, 2026-12-24, after a review). Problem statements belong to Deep-ML and are linked, never copied.
 
 Data: `scripts/sync_deepml.py` (pre-render) reads github.com/MinhBoba/deep-ml, which Deep-ML pushes to on every solve, and writes one list, `problems.yml` (generated, gitignored); every title opens the problem on Deep-ML. CI rebuilds on a schedule so the site follows without a push.
 

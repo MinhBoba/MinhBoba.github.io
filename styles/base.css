@@ -21,6 +21,9 @@
   --dots: repeating-linear-gradient(90deg, var(--mj-rule) 0 2px, transparent 2px 6px) left bottom / 100% 2px no-repeat;
 }
 
+/* The room for the scroll bar is always there, so a page made shorter by a filter does not jump sideways */
+html { scrollbar-gutter: stable; }
+
 .domain-ml { --domain: var(--ink-ml); }
 .domain-math { --domain: var(--ink-math); }
 .domain-lab { --domain: var(--ink-lab); }

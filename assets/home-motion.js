@@ -1,7 +1,8 @@
 // Weather over the activity field on Home. Clouds drift across the empty days, which grow and shrink
 // through the shapes of _templates/activity-field.ejs. The sky clears around each solved day, a small
-// sun that glows slowly and tints the clouds beside it. The cursor never clears a day: it fills in and
-// lights the days it passes, and frames the one it is on (owner, 2026-12-24). All of it is slow and
+// sun that glows slowly. The days in its light stay small and turn a faint rose, so none of them looks
+// solved. The cursor never clears a day: it fills in and lights the days it passes, and frames the empty
+// one it is on (owner, 2026-12-24). All of it is slow and
 // smooth, with no static (owner, 2026-12-24). The calendar opens with the names of its months and no
 // days, and a bank of cloud draws those in from the oldest week to today (owner, 2026-12-24);
 // styles/problems.css hides the days until this script is here. Off with reduced motion, and at rest while out of view.
@@ -22,11 +23,19 @@
   var GROW_S = 0.6, SETTLE_S = 1.6, BANK = 0.9;
   var SUN_LAG_S = 0.6, SUN_GAP_S = 0.35, SUN_STEP_S = 0.3, SUN_SHINE_S = 0.9, SUN_WARM_S = 1.5;
   var OPEN_S = BLANK_S + CROSS_S + RAGGED_S + GROW_S + SETTLE_S;
-  var SKY = [0.37, 0.81];        // how much noise it takes for a cloud to start, and to be at its thickest
+  // A swell spaces the patches of cloud: about 18 weeks across, with 3 or 4 clear weeks between them
+  // (owner, 2026-12-24: bigger patches, smaller gaps). Two layers of noise, wide and fine, shade each patch
+  // and fray its edges, and a third bends the swell, or the patches would be upright slabs. Sizes are in
+  // weeks and days
+  var SWELL = { weeks: 20, share: 0.4, from: Math.random() };
+  var BEND = { weeks: 9, days: 3, by: 0.8 }, WIDE = { weeks: 9, days: 4 }, FRAY = { weeks: 4, days: 3.2 }, WIDE_SHARE = 0.6;
+  var SKY = [0.14, 0.95];        // how much noise it takes for a cloud to start, and to be at its thickest
   // Cloud at which a day is a speck, plus, square, disc and block, with STEPS shapes from each to the next
   var SHAPE_AT = [-0.04, 0.03, 0.12, 0.24, 0.38], STEPS = 3, BLOCK = "#day-12";
   var SHADE = [0.4, 0.88];       // cloud at which a day starts to turn lighter, and is at its lightest
   var WARMTH = [0.05, 0.5];      // the same for sunlight
+  // The most cloud there can be over a day in this much sunlight: a plus, no wider than the smallest sun
+  var SUNLIT = { from: 0.05, full: 0.35, cloud: 0.05 };
   var TABLE = 4096;
 
   var field = document.querySelector(".activity svg");
@@ -56,7 +65,7 @@
       use: use,
       col: Number(use.getAttribute("x")) / PITCH,
       row: (Number(use.getAttribute("y")) - TOP) / PITCH,
-      drawn: { href: use.getAttribute("href"), "class": use.getAttribute("class"), "--cloud": "0%", "--warm": "0%" }
+      drawn: { href: use.getAttribute("href"), "class": use.getAttribute("class"), "--cloud": "0%", "--lit": "0%", "--warm": "0%" }
     };
   }
   function all(selector) { return Array.prototype.map.call(field.querySelectorAll(selector), place); }
@@ -85,8 +94,9 @@
     put(item, "href", href);
     put(item, "class", look);
   }
-  function tint(day, cloud, warm) {
+  function tint(day, cloud, lit, warm) {
     put(day, "--cloud", percent(cloud));
+    put(day, "--lit", percent(lit));
     put(day, "--warm", percent(warm));
   }
 
@@ -116,12 +126,16 @@
   }
 
   function weather(day) {
-    var far = time * DRIFT;
-    var large = noise((day.col - far) / 6, day.row / 4 + time * 0.015), small = noise((day.col - far * 0.7) / 2.6 + 90, day.row / 2.2 - time * 0.035 + 40);
+    var far = time * DRIFT, col = day.col - far;
+    var bend = noise(col / BEND.weeks + 200, day.row / BEND.days + time * 0.012 + 7) - 0.5;
+    var swell = 0.5 + 0.5 * Math.cos(2 * Math.PI * (col / SWELL.weeks + SWELL.from + BEND.by * bend));
+    var wide = noise(col / WIDE.weeks, day.row / WIDE.days + time * 0.015);
+    var fray = noise((day.col - far * 0.7) / FRAY.weeks + 90, day.row / FRAY.days - time * 0.035 + 40);
     var clear = suns.reduce(function (most, sun) {
       return Math.max(most, sun.risen * Math.exp(-Math.pow(away(day, sun), 2) / (0.8 + sun.solved * 0.35)));
     }, 0);
-    return ease(0.62 * large + 0.38 * small, SKY[0], SKY[1]) - 0.8 * clear;
+    var cloud = SWELL.share * swell + (1 - SWELL.share) * (WIDE_SHARE * wide + (1 - WIDE_SHARE) * fray);
+    return ease(cloud, SKY[0], SKY[1]) - 0.8 * clear;
   }
 
   function cloudOver(day) {
@@ -164,10 +178,9 @@
 
   function drawDay(day) {
     if (time < day.start) return draw(day, "#day-0", "is-idle is-blank");
-    var sky = cloudOver(day), cloud = sky + Math.max(1 - sky, 0) * day.lit; // the cursor only ever adds
-    var warm = warmth(day), shape = shapeOf(cloud);
-    draw(day, "#day-" + (warm > 0.42 ? Math.max(shape, STEPS) : shape), "is-idle");
-    tint(day, ease(cloud, SHADE[0], SHADE[1]), ease(warm, WARMTH[0], WARMTH[1]));
+    var warm = warmth(day), sky = Math.min(cloudOver(day), 1 - (1 - SUNLIT.cloud) * ease(warm, SUNLIT.from, SUNLIT.full));
+    draw(day, "#day-" + shapeOf(sky + Math.max(1 - sky, 0) * day.lit), "is-idle"); // the cursor only ever adds
+    tint(day, ease(sky, SHADE[0], SHADE[1]), day.lit, ease(warm, WARMTH[0], WARMTH[1]));
   }
 
   function drawSun(sun) {
@@ -204,7 +217,7 @@
     days.forEach(function (day) {
       day.lit = day.want = 0;
       draw(day, BLOCK, "is-idle");
-      tint(day, 0, 0);
+      tint(day, 0, 0, 0);
     });
     suns.forEach(function (sun) { draw(sun, "#sun-" + sun.size + "-1", "is-lit"); });
   }
@@ -257,12 +270,22 @@
     drawFrame();
     wake();
   });
-  ["pointerleave", "pointercancel"].forEach(function (name) {
-    field.addEventListener(name, function () {
-      hand = null;
-      drawFrame();
-      wake();
-    });
+  function letGo() {
+    hand = null;
+    drawFrame();
+    wake();
+  }
+  field.addEventListener("pointerleave", letGo);
+  field.addEventListener("pointercancel", letGo);
+
+  // The keyboard lights a solved day as the cursor does. Listening on the calendar itself would make it a
+  // stop of its own for the Tab key
+  field.parentNode.addEventListener("focusout", letGo);
+  field.parentNode.addEventListener("focusin", function (event) {
+    var on = suns.find(function (sun) { return sun.use.parentNode === event.target; });
+    hand = on ? { col: on.col, row: on.row, day: on.col, weekday: on.row } : null;
+    drawFrame();
+    wake();
   });
 
   schedule();

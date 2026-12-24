@@ -2,9 +2,9 @@
 <%
 // The list of solved problems, from problems.yml (written by scripts/sync_deepml.py): every
 // solve on Home, one tab's share on the Machine Learning and Math pages. Each title opens the
-// problem on Deep-ML. Filters are radio inputs; the rules below hide rows with `:has()`, so
-// nothing runs in the visitor's browser. Values with no solved problem get no filter. The
-// count under the table is a CSS counter over the visible rows.
+// problem on Deep-ML. Filters are radio inputs in a form; the rules below hide rows with `:has()`, and a
+// reset button brings every row back, all without a script. Values with no solved problem get no filter.
+// assets/problem-list.js adds sorting, greys out choices that lead nowhere, and opens a day of the calendar.
 const esc = (s) => String(s == null ? '' : s).replace(/&(?!amp;|lt;|gt;|quot;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = (d) => new Date(Date.parse(String(d).slice(0, 10))).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const LEVELS = ['easy', 'medium', 'hard'];
@@ -32,7 +32,7 @@ const emptyRule = (combo) => '.problem-set' + combo.map((c) => ':has(#' + key(c.
 %>
 <% if (rows.length) { %>
 <style><%= hidden.join(',') %>{display:none}<% if (empties.length) { %><%= empties.map(emptyRule).join(',') %>{display:block}<% } %></style>
-<div class="problem-set">
+<form class="problem-set">
 <% if (sets.length > 1 || levels.length > 1) { %>
 <div class="problem-filters">
 <% if (sets.length > 1) { %>
@@ -47,6 +47,9 @@ const emptyRule = (combo) => '.problem-set' + combo.map((c) => ':has(#' + key(c.
 <% for (const l of levels) { %><label class="chip chip-<%= l %>"><input type="radio" name="level" id="<%= key('level', l) %>" autocomplete="off"><span><%= l %></span></label><% } %>
 </fieldset>
 <% } %>
+<fieldset class="chip-row problem-day" hidden><legend>Day</legend>
+<button type="button" class="chip" aria-label="List every day again"><span><b class="problem-day-name"></b><i class="pixel-icon" aria-hidden="true"></i></span></button>
+</fieldset>
 </div>
 <% } %>
 <% if (topics.length > 1) { %>
@@ -58,16 +61,17 @@ const emptyRule = (combo) => '.problem-set' + combo.map((c) => ':has(#' + key(c.
 <% } %>
 <div class="problem-table">
 <table aria-label="Solved problems, newest first">
-<thead><tr><th scope="col" class="col-number">#</th><th scope="col">Title</th><th scope="col" class="col-level">Difficulty</th><th scope="col" class="col-topic">Topic</th><% if (hasSubtopics) { %><th scope="col" class="col-topic col-subtopic">Subtopic</th><% } %><th scope="col" class="col-solved">Solved</th></tr></thead>
+<thead><tr><th scope="col" class="col-number" data-sort="number">#</th><th scope="col" data-sort="text">Title</th><th scope="col" class="col-level" data-sort="level">Difficulty</th><th scope="col" class="col-topic" data-sort="text">Topic</th><% if (hasSubtopics) { %><th scope="col" class="col-topic col-subtopic" data-sort="text">Subtopic</th><% } %><th scope="col" class="col-solved" data-sort="solved">Solved</th></tr></thead>
 <tbody>
 <% for (const r of rows) { %><tr class="<%= key('level', r.difficulty) %> <%= key('set', r.set) %> <%= key('topic', r.topic) %>"><td class="col-number"><%= esc(r['problem-id']) %></td><td class="col-title"><a href="<%= esc(r.path) %>"><%= esc(r.title) %></a></td><td class="col-level"><span class="diff diff-<%= r.difficulty %>"><%= r.difficulty %></span></td><td class="col-topic"><%= esc(r.topic) %></td><% if (hasSubtopics) { %><td class="col-topic col-subtopic"><%= esc(r.subtopic) %></td><% } %><td class="col-solved"><time datetime="<%= String(r.solved).slice(0, 10) %>"><%= day(r.solved) %></time></td></tr>
 <% } %>
 </tbody>
 </table>
-<p class="problem-empty">No solved problem matches these filters yet. Choose All to widen the search.</p>
-<p class="problem-count" data-total="<%= rows.length %>"></p>
+<p class="problem-empty">Nothing solved matches these choices yet. Show all <%= rows.length %> to start again.</p>
+<div class="problem-foot"><p class="problem-count" role="status" data-total="<%= rows.length %>"></p><button type="reset" class="chip problem-reset"><span>Show all <%= rows.length %></span></button></div>
 </div>
-</div>
+</form>
+<script src="/assets/problem-list.js" defer></script>
 <% } else { %>
 <p class="notes-none">No solved problems yet.</p>
 <% } %>
