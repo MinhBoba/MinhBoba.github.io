@@ -1,0 +1,287 @@
+---
+title: "Learning Vectors from Neighbours"
+subtitle: "NLP · Lecture 2, part 2"
+lecture: 2.2
+route: 221
+date: "2026-12-24"
+description: "Word2vec and contrastive learning: train vectors by telling real pairs from random ones."
+categories: ["Embeddings", Word2vec, Contrastive learning]
+---
+
+{{< video https://www.youtube.com/watch?v=viZrOnJclY0 title="StatQuest: Word Embedding and Word2Vec, Clearly Explained" >}}
+
+**After this page you can** write the negative sampling loss of word2vec with its slope, train small word vectors in NumPy, and use the InfoNCE loss to train a search.
+
+**Read first:** [Turning words into numbers](lecture02-word-vectors.qmd), for cosine similarity, and [softmax and cross-entropy](../deep-learning-book/lecture06-02-softmax-cross-entropy.qmd).
+
+## The idea
+
+What is a **zorla**? You have never seen the word. Now read four sentences:
+
+1. she pours hot zorla into a cup
+2. he drinks zorla with some milk
+3. a cup of zorla keeps me awake
+4. this zorla is too sweet for me
+
+Now you know enough: a zorla is a warm drink, something like tea. Nobody gave you a definition. The **neighbours** of the word told you.
+
+**Word2vec** learns in the same way. Every word gets a short list of numbers, random at first. Then the computer plays a game with each word of a text: from its numbers, guess its neighbours. After each guess, the numbers move a little. Tea and zorla have similar neighbours, so they get similar numbers.
+
+The full game is slow: with a list of 100,000 words, every guess compares the word with all 100,000.
+
+So make the game smaller. Show one real neighbour, "cup", and five random words, such as "moon" and "road". For each one ask: **real or random?** That is 6 small questions instead of 100,000.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Skip-gram: guess the neighbour
+
+$$p(c \mid w) = \frac{e^{\mathbf{u}_c^\top \mathbf{v}_w}}{\sum_{j=1}^{M} e^{\mathbf{u}_j^\top \mathbf{v}_w}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $w,\ c$ | The word, and a neighbour at most a few places away |
+| $\mathbf{v}_w$ | Centre vector of the word; this is what you keep |
+| $\mathbf{u}_c$ | Context vector, used when a word is the neighbour |
+| $M$ | Number of words in the list. The sum over all of them is slow |
+
+:::
+
+::: {.formula-part}
+
+### Negative sampling: real or random?
+
+$$\begin{aligned} \mathcal{L} = & -\log \sigma(\mathbf{u}_c^\top \mathbf{v}_w) \\ & - \sum_{k=1}^{K} \log \sigma(-\mathbf{u}_{n_k}^\top \mathbf{v}_w) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\sigma(x) = \frac{1}{1 + e^{-x}}$ | Turns a score into the chance of "real" |
+| First term | Small when the real neighbour has a high score |
+| $n_1, \dots, n_K$ | Random words, often drawn with chances $\propto \text{count}^{3/4}$ |
+| Second term | Small when the random words have low scores |
+
+:::
+
+::: {.formula-part}
+
+### Its slope: guess minus truth
+
+$$\begin{gathered} g_j = \sigma(\mathbf{u}_j^\top \mathbf{v}_w) - y_j \\[0.6em] \frac{\partial \mathcal{L}}{\partial \mathbf{v}_w} = \sum_{j} g_j\, \mathbf{u}_j, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{u}_j} = g_j\, \mathbf{v}_w \end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $j$ | Runs over the real neighbour and the $K$ random words |
+| $y_j$ | 1 for the real neighbour, 0 for a random word |
+| $g_j$ | The error of one question |
+
+:::
+
+::: {.formula-part}
+
+### InfoNCE: find your partner
+
+$$\mathcal{L}_i = -\log \frac{e^{\mathbf{a}_i^\top \mathbf{b}_i / \tau}}{\sum_{j=1}^{B} e^{\mathbf{a}_i^\top \mathbf{b}_j / \tau}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{a}_i,\ \mathbf{b}_i$ | Vectors of a pair, such as a question and its text, both with length 1 |
+| $\mathbf{a}_i^\top \mathbf{b}_j$ | Cosine similarity |
+| $B$ | Pairs in the batch; the other $B - 1$ texts play the random words |
+| $\tau$ | Temperature. Smaller: the closest wrong texts count more |
+
+:::
+
+:::
+
+**Why do similar words get similar vectors?** Each step pulls $\mathbf{v}_w$ towards the $\mathbf{u}$ of its real neighbours and away from the $\mathbf{u}$ of random words. Two words with the same neighbours feel nearly the same pulls. Negative sampling no longer computes $p(c \mid w)$. That is fine, because you want the vectors and not the chances.
+
+InfoNCE is softmax with cross-entropy, where the right class is your own partner. It assumes that the other texts in the batch are really wrong.
+
+## Worked example
+
+**One step of negative sampling.** The word is "zorla" with $\mathbf{v} = (1, 2)$. The real neighbour is "cup". Two random words are "moon" and "road".
+
+| Word | $\mathbf{u}$ | Score | $\sigma$ | Loss | Error $g$ |
+|:------|:------|---:|---:|---:|---:|
+| cup (real) | (0, 1) | 2 | 0.881 | 0.127 | −0.119 |
+| moon | (1, 0) | 1 | 0.731 | 1.313 | 0.731 |
+| road | (1, −1) | −1 | 0.269 | 0.313 | 0.269 |
+
+- loss: $0.127 + 1.313 + 0.313 = \mathbf{1.753}$
+- slope: $-0.119\,(0, 1) + 0.731\,(1, 0) + 0.269\,(1, -1) = (1.000, -0.388)$
+- step of size 0.5 downhill, for $\mathbf{v}$ only: $\mathbf{v} = (1, 2) - 0.5\,(1.000, -0.388) = \mathbf{(0.5, 2.194)}$
+
+The scores are now 2.194, 0.5 and −1.694: cup went up, the random words went down.
+
+**InfoNCE.** Your question has similarity 0.8 with its own text, and 0.6 and 0.1 with two others. With $\tau = 1$ its own text gets the chance $e^{0.8} / (e^{0.8} + e^{0.6} + e^{0.1}) = 0.432$, a loss of **0.840**. With $\tau = 0.1$ the chance is 0.880 and the loss **0.128**.
+
+## Write the code
+
+### One step
+
+```{.python filename="one_step.py"}
+import numpy as np
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+def errors(v, U, y):
+    """Guess minus truth. v: (d,) word, U: (K + 1, d) candidates, y: 1 = real."""
+    return sigmoid(U @ v) - y
+
+def loss(v, U, y):
+    """Negative sampling loss: right answers get a high chance."""
+    s = U @ v
+    return -np.log(np.where(y == 1, sigmoid(s), sigmoid(-s))).sum()
+
+v = np.array([1.0, 2.0])                              # zorla
+U = np.array([[0.0, 1], [1, 0], [1, -1]])             # cup, moon, road
+y = np.array([1, 0, 0])
+slope = errors(v, U, y) @ U
+v_new = v - 0.5 * slope
+print("slope:", slope.round(3), " new v:", v_new.round(3))
+print("loss before and after:", loss(v, U, y).round(3), loss(v_new, U, y).round(3))
+```
+
+```{.text filename="Output"}
+slope: [ 1.    -0.388]  new v: [0.5   2.194]
+loss before and after: 1.753 1.248
+```
+
+### Train on a small text
+
+The text is invented: three drinks, three animals and three vehicles. Words of one group stand in the same four sentences.
+
+```{.python filename="word2vec.py"}
+themes = {
+    "zorla tea coffee": ["she pours hot _ into a cup", "he drinks _ with some milk",
+                         "a cup of _ keeps me awake", "this _ is too sweet for me"],
+    "dog cat fox": ["the _ sleeps on the grass", "my _ runs after the ball",
+                    "she feeds her _ every night", "a hungry _ eats some meat"],
+    "bus train tram": ["the _ stops at the station", "take the _ to the city",
+                       "his _ was late this morning", "this _ needs a new driver"]}
+text = [line.replace("_", name).split()
+        for names, lines in themes.items() for line in lines for name in names.split()]
+vocab = sorted({word for line in text for word in line})
+index = {word: i for i, word in enumerate(vocab)}
+pairs = np.array([(index[line[i]], index[line[j]])    # (word, neighbour)
+                  for line in text for i in range(len(line))
+                  for j in range(max(0, i - 2), min(len(line), i + 3)) if j != i])
+
+def train(K, seed, d=8, rounds=20, lr=0.1):
+    """Skip-gram with K random words per pair. Returns vectors of length 1."""
+    rng = np.random.default_rng(seed)
+    V, U = 0.1 * rng.normal(size=(len(vocab), d)), np.zeros((len(vocab), d))
+    chance = np.bincount(pairs[:, 1]) ** 0.75         # rare words a bit more often
+    y = np.eye(K + 1)[0]                              # 1 for the real one, then zeros
+    for _ in range(rounds):
+        drawn = rng.choice(len(vocab), size=(len(pairs), K), p=chance / chance.sum())
+        for n in rng.permutation(len(pairs)):
+            w, ids = pairs[n, 0], np.append(pairs[n, 1], drawn[n])
+            g = errors(V[w], U[ids], y)
+            slope_v = g @ U[ids]
+            np.add.at(U, ids, -lr * np.outer(g, V[w]))    # a word may be drawn twice
+            V[w] -= lr * slope_v
+    return V / np.linalg.norm(V, axis=1, keepdims=True)
+
+def nearest_two(V, word):
+    order = np.argsort(-(V @ V[index[word]]))         # place 0 is the word itself
+    return [vocab[i] for i in order[1:3]]
+
+V = train(K=5, seed=0)
+print(len(vocab), "words,", len(pairs), "pairs")
+for word in ["zorla", "dog", "bus"]:
+    print(word, "->", nearest_two(V, word))
+others = ["tea", "dog", "bus"]
+print("zorla and", others, (V[[index[w] for w in others]] @ V[index["zorla"]]).round(2))
+hits = [set(nearest_two(train(5, seed), "zorla")) == {"tea", "coffee"}
+        for seed in range(10)]
+print("zorla next to tea and coffee:", sum(hits), "of 10 random starts")
+```
+
+```{.text filename="Output"}
+57 words, 684 pairs
+zorla -> ['tea', 'coffee']
+dog -> ['cat', 'fox']
+bus -> ['tram', 'train']
+zorla and ['tea', 'dog', 'bus'] [0.98 0.29 0.32]
+zorla next to tea and coffee: 10 of 10 random starts
+```
+
+Zorla, tea and coffee never share a sentence. Still they end up side by side, because they have the same neighbours. Real texts are messier and must be much longer.
+
+### InfoNCE: train a small search engine
+
+First the worked example. Then 2,000 invented pairs of a question and a text. Both carry the same hidden meaning of 8 numbers, but each mixes it in its own way and adds noise. A matrix $\mathbf{W}$ learns to turn a question into the vector of its text:
+
+```{.python filename="info_nce.py"}
+def info_nce(S, tau):
+    """S[i, j]: cosine of question i and text j. Partners stand on the diagonal."""
+    e = np.exp((S - S.max(axis=1, keepdims=True)) / tau)
+    p = e / e.sum(axis=1, keepdims=True)
+    return -np.log(np.diag(p)).mean(), p
+
+for tau in [1, 0.1]:
+    print("tau", tau, " loss", info_nce(np.array([[0.8, 0.6, 0.1]]), tau)[0].round(3))
+
+def unit(Z):
+    return Z / np.linalg.norm(Z, axis=1, keepdims=True)
+
+def search_test(seed, steps, tau=0.1, B=32, lr=0.3):
+    """Share of 200 new questions whose own text comes first."""
+    rng = np.random.default_rng(seed)
+    mix_q, mix_t = rng.normal(size=(2, 8, 8))
+    meaning = rng.normal(size=(2200, 8))
+    Q = meaning @ mix_q + 0.2 * rng.normal(size=(2200, 8))
+    T = unit(meaning @ mix_t + 0.2 * rng.normal(size=(2200, 8)))
+    W = 0.1 * rng.normal(size=(8, 8))
+    for _ in range(steps):
+        i = rng.choice(2000, B, replace=False)        # a batch of pairs
+        Z = Q[i] @ W
+        A = unit(Z)
+        _, p = info_nce(A @ T[i].T, tau)
+        slope = (p - np.eye(B)) @ T[i] / (tau * B)    # guess minus truth, again
+        slope -= (slope * A).sum(axis=1, keepdims=True) * A   # keep direction only
+        W -= lr * Q[i].T @ (slope / np.linalg.norm(Z, axis=1, keepdims=True))
+    found = (unit(Q[2000:] @ W) @ T[2000:].T).argmax(axis=1)
+    return np.mean(found == np.arange(200))
+
+for steps in [0, 300]:
+    share = np.mean([search_test(seed, steps) for seed in range(10)])
+    print(f"after {steps:3d} steps: own text first for {share:.1%} of new questions")
+```
+
+```{.text filename="Output"}
+tau 1  loss 0.84
+tau 0.1  loss 0.128
+after   0 steps: own text first for 0.7% of new questions
+after 300 steps: own text first for 79.8% of new questions
+```
+
+Before training, the search is pure luck: about 1 in 200. After it, most new questions find their own text. Many embedding models use a loss like this one, with a large network in place of $\mathbf{W}$. Their vectors are what [retrieval and RAG](lecture10-retrieval-rag.qmd) compares.
+
+## Common mistakes
+
+- **Training on real pairs only.** Then nothing pushes words apart: one long vector for all of them brings the loss close to 0. The random words, or the other texts, prevent this. Our text is too small to show the damage.
+- **Partners twice in one batch.** If two questions share one good text, InfoNCE punishes a right answer.
+- **Forgetting the length 1.** With raw dot products, a long vector can win only because it is long.
+- **Reading "similar" as "same meaning".** Hot and cold have similar neighbours, so word2vec often puts them close.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [King − man + woman](https://www.deep-ml.com/intuition/king-minus-man)
+- [Skip-gram Training Pairs with a Random Window per Word](https://www.deep-ml.com/problems/2477)
+- [Negative Sampling's Noise Distribution: Unigram to the 3/4 Power](https://www.deep-ml.com/problems/2481)
+- [CLIP's Objective: Symmetric Cross-Entropy With a Learned, Clipped Temperature](https://www.deep-ml.com/problems/2635)
+
+## Sources
+
+- [Word Embedding and Word2Vec](https://www.youtube.com/watch?v=viZrOnJclY0), StatQuest
+- [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/), Jurafsky and Martin, the chapter on embeddings
+- [Distributed Representations of Words and Phrases](https://arxiv.org/abs/1310.4546), Mikolov and others, 2013: introduces negative sampling
+- [Representation Learning with Contrastive Predictive Coding](https://arxiv.org/abs/1807.03748), van den Oord and others, 2018: introduces the name InfoNCE

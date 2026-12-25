@@ -1,0 +1,289 @@
+---
+title: "Hidden Markov Models: Guess What You Cannot See"
+subtitle: "Classical ML · Lecture 13, part 2"
+lecture: 13.2
+route: 191
+date: "2026-12-24"
+description: "Follow a hidden state through time from noisy clues, day by day or as one whole story."
+categories: ["Probabilistic Models", Markov chains, Dynamic programming]
+---
+
+{{< video https://www.youtube.com/watch?v=fX5bYmnHqqE title="ritvikmath: Hidden Markov Model" >}}
+
+**After this page you can** update a belief about a hidden state with every new clue, find the most likely sequence of states, and keep both calculations safe on long data.
+
+**Read first:** [Markov chains](../../math/mit6041/lecture16-markov-chains.qmd), [Bayes' rule](../../math/mit6041/lecture02-conditioning-bayes.qmd) and [K-means and EM](lecture13-kmeans-em.qmd).
+
+## The idea
+
+You stay in a cabin without windows, so you cannot see the weather. But once a day a visitor comes in, and you look at the boots: wet or dry. You know two things (invented numbers):
+
+- **Weather is sticky.** After a sunny day, the next day is sunny with chance 0.9. After a rainy day, the next day is rainy with chance 0.8.
+- **Boots are a noisy clue.** On a rainy day they are wet with chance 0.8. On a sunny day they are wet with chance 0.3, because there is a stream on the way.
+
+On the first three days the boots are **wet, wet, dry**. You can ask two questions:
+
+1. **What is the weather today?** Keep a belief. Every day, move it one day ahead with the weather rule, then look at the boots and correct it.
+2. **What is the best story for all three days?** Look for the one most likely sequence.
+
+The two answers can differ. Here the first says that day 3 is probably sunny (64%). The second says "rain, rain, rain".
+
+The weather is a **hidden state**, the boots are the **observation**, and the whole model is a **hidden Markov model** (HMM).
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The model: one story and its clues
+
+$$P(\mathbf{z}, \mathbf{x}) = \pi_{z_1} B_{z_1 x_1} \prod_{t=2}^{T} A_{z_{t-1} z_t}\, B_{z_t x_t}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $z_t,\ x_t$ | Hidden state and observation on day $t$, of $T$ days |
+| $\pi_j$ | **Start**: chance that day 1 is in state $j$. On the Markov chain page, $\pi_j$ is the long-run share instead |
+| $A_{ij}$ | **Transition**: chance to go from state $i$ (row) to state $j$ (column); $P_{ij}$ on that page |
+| $B_{jx}$ | **Emission**: chance to see $x$ (column) in state $j$ (row) |
+
+:::
+
+::: {.formula-part}
+
+### Forward: add over all stories
+
+$$
+\begin{aligned}
+\alpha_1(j) &= \pi_j\, B_{j x_1} \\
+\alpha_t(j) &= B_{j x_t} \sum_{i=1}^{K} \alpha_{t-1}(i)\, A_{ij}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $K$ | Number of hidden states |
+| $\alpha_t(j)$ | Chance of the first $t$ observations **and** state $j$ on day $t$ |
+| $\sum_{i}$ | All ways to arrive in $j$ |
+| $\sum_j \alpha_T(j)$ | Chance of the whole sequence of observations |
+
+:::
+
+::: {.formula-part}
+
+### The filtered belief
+
+$$P(z_t = j \mid x_1, \dots, x_t) = \frac{\alpha_t(j)}{\sum_{k=1}^{K} \alpha_t(k)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_1, \dots, x_t$ | Only the clues up to today |
+| Bottom | The total, so that the beliefs add up to 1. This is Bayes' rule |
+
+:::
+
+::: {.formula-part}
+
+### Viterbi: keep only the best story
+
+$$
+\begin{aligned}
+v_1(j) &= \pi_j\, B_{j x_1} \\
+v_t(j) &= B_{j x_t} \max_{i}\; v_{t-1}(i)\, A_{ij}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $v_t(j)$ | Chance of the best story that ends in $j$ on day $t$, together with its clues |
+| $\max_i$ | In place of the sum. Remember which $i$ won, and walk back from the best end |
+
+:::
+
+:::
+
+**What the model assumes.** The next state depends only on the current one, each observation depends only on the state of its own day, and the tables stay the same.
+
+**Why it is fast.** With $K$ states there are $K^T$ stories. But for all stories that are in state $j$ today, the future looks the same. So one number per state is enough. Each day costs about $K^2$ multiplications, so the total grows like $T K^2$. For 100 days and 2 states that is about 400. The number of stories, $2^{100}$, has 31 digits.
+
+**Two relatives.** If you do not know the tables, EM can estimate them from the observations and a first guess; this is the **Baum-Welch** algorithm. If states and observations are numbers with linear rules and normal noise, the same forward idea is the **Kalman filter**.
+
+## Worked example
+
+Both kinds of weather are equally likely on day 1. The boots are wet, wet, dry.
+
+**Forward.** Each cell is (arrive in this state) × (chance of these boots):
+
+| Day | Boots | $\alpha$ sun | $\alpha$ rain | Belief in rain |
+|---:|:---|---:|---:|---:|
+| 1 | wet | 0.5 · 0.3 = 0.15 | 0.5 · 0.8 = 0.4 | **0.727** |
+| 2 | wet | 0.215 · 0.3 = 0.0645 | 0.335 · 0.8 = 0.268 | **0.806** |
+| 3 | dry | 0.11165 · 0.7 = 0.0782 | 0.22085 · 0.2 = 0.0442 | **0.361** |
+
+For example, you arrive in sun on day 2 with $0.15 \cdot 0.9 + 0.4 \cdot 0.2 = 0.215$, and the belief on day 1 is $0.4 / (0.15 + 0.4) = 0.727.$ On day 3, sun is more likely: $1 - 0.361 = \mathbf{0.639}$.
+
+**Viterbi.** Take the larger of the two ways, not their sum:
+
+| Day | $v$ sun | $v$ rain |
+|---:|:---|:---|
+| 1 | 0.15 | 0.4 |
+| 2 | 0.135 · 0.3 = 0.0405 (from sun) | 0.32 · 0.8 = 0.256 (from rain) |
+| 3 | 0.0512 · 0.7 = 0.0358 (from rain) | 0.2048 · 0.2 = **0.0410** (from rain) |
+
+For sun on day 2, compare $0.15 \cdot 0.9 = 0.135$ (from sun) with $0.4 \cdot 0.2 = 0.08$ (from rain). The best end is rain. Walk back, and the best story is **rain, rain, rain**.
+
+Both answers are right, but to different questions. A sunny day 3 adds up four stories. The best of those four, rain, rain, sun, has only 0.0358.
+
+## Write the code
+
+### Forward, with scaling
+
+Divide by the total every day. Then the numbers stay in a good range, each row is the filtered belief, and the logs of the totals add up to $\log P(\mathbf{x})$:
+
+```{.python filename="forward.py"}
+import itertools
+import numpy as np
+
+start = np.array([0.5, 0.5])                   # state 0 = sun, 1 = rain
+A = np.array([[0.9, 0.1],                      # from sun
+              [0.2, 0.8]])                     # from rain
+B = np.array([[0.7, 0.3],                      # sun:  dry, wet
+              [0.2, 0.8]])                     # rain: dry, wet
+
+def forward(x):
+    """Filtered beliefs (T, K) and the log-chance of the observations x."""
+    beliefs, log_chance = [], 0.0
+    arrive = start
+    for seen in x:
+        alpha = arrive * B[:, seen]            # correct with the clue
+        total = alpha.sum()
+        beliefs.append(alpha / total)
+        log_chance += np.log(total)
+        arrive = beliefs[-1] @ A               # move one day ahead
+    return np.array(beliefs), log_chance
+
+boots = [1, 1, 0]                              # wet, wet, dry
+beliefs, log_chance = forward(boots)
+print("belief in rain:", beliefs[:, 1].round(3))
+print("chance of these boots:", round(float(np.exp(log_chance)), 4))
+```
+
+```{.text filename="Output"}
+belief in rain: [0.727 0.806 0.361]
+chance of these boots: 0.1223
+```
+
+### Viterbi, with logs
+
+```{.python filename="viterbi.py"}
+def viterbi(x):
+    """Most likely sequence of states and its log-chance."""
+    v = np.log(start) + np.log(B[:, x[0]])
+    came_from = []
+    for seen in x[1:]:
+        options = v[:, None] + np.log(A)       # (K, K): from i (row) to j (column)
+        came_from.append(options.argmax(axis=0))
+        v = options.max(axis=0) + np.log(B[:, seen])
+    path = [int(v.argmax())]
+    for winner in reversed(came_from):         # walk back from the best end
+        path.append(int(winner[path[-1]]))
+    return path[::-1], v.max()
+
+path, log_best = viterbi(boots)
+print("best story:", path, " chance:", round(float(np.exp(log_best)), 3))
+```
+
+```{.text filename="Output"}
+best story: [1, 1, 1]  chance: 0.041
+```
+
+### Check both against all stories
+
+Three days have only 8 stories, so list them all:
+
+```{.python filename="all_stories.py"}
+def all_stories(x):
+    """Every sequence of states with its joint chance P(z, x)."""
+    stories = {}
+    for z in itertools.product([0, 1], repeat=len(x)):
+        p = start[z[0]] * B[z[0], x[0]]
+        for t in range(1, len(x)):
+            p *= A[z[t - 1], z[t]] * B[z[t], x[t]]
+        stories[z] = float(p)
+    return stories
+
+stories = all_stories(boots)
+total = sum(stories.values())
+print("total:", round(total, 4), " best:", max(stories, key=stories.get))
+rain = [sum(p for z, p in stories.items() if z[t] == 1) / total for t in range(3)]
+print("rain on each day, given all boots:", np.round(rain, 3))
+rng = np.random.default_rng(0)
+agree = 0
+for _ in range(200):                           # 200 random weeks of boots
+    x = rng.integers(0, 2, 7)
+    chances = list(all_stories(x).values())
+    agree += (np.isclose(np.exp(forward(x)[1]), sum(chances))
+              and np.isclose(np.exp(viterbi(x)[1]), max(chances)))
+print("weeks where both agree with the full list:", agree, "of 200")
+```
+
+```{.text filename="Output"}
+total: 0.1223  best: (1, 1, 1)
+rain on each day, given all boots: [0.755 0.657 0.361]
+weeks where both agree with the full list: 200 of 200
+```
+
+Both algorithms agree with the full list. The second line shows what later clues do: the dry boots of day 3 lower the chance of rain on day 2 from 0.806 to 0.657.
+
+### A long stay
+
+Invent 2,000 days, 20 times. How often is each way to guess the weather right?
+
+```{.python filename="long_stay.py"}
+def simulate(days):
+    """Hidden weather and boots, drawn from the model."""
+    z = [int(rng.random() < start[1])]
+    for _ in range(days - 1):
+        z.append(int(rng.random() < A[z[-1], 1]))
+    return np.array(z), (rng.random(days) < B[z, 1]).astype(int)
+
+right = np.zeros(3)
+for _ in range(20):
+    z, x = simulate(2000)
+    beliefs, log_chance = forward(x)
+    guesses = [x, beliefs.argmax(axis=1), viterbi(x)[0]]
+    right += [np.mean(guess == z) / 20 for guess in guesses]
+print("boots only {:.2f}, filter {:.2f}, Viterbi {:.2f}".format(*right))
+
+alpha = start * B[:, x[0]]
+for seen in x[1:]:
+    alpha = (alpha @ A) * B[:, seen]           # no scaling
+print("without scaling:", alpha.sum(), " log-chance with scaling:", round(log_chance))
+```
+
+```{.text filename="Output"}
+boots only 0.73, filter 0.79, Viterbi 0.80
+without scaling: 0.0  log-chance with scaling: -1353
+```
+
+The filter remembers, so it beats a guess from today's boots alone. Viterbi also sees the boots of later days. Without scaling, the chance becomes 0.
+
+## Common mistakes
+
+- **Choosing the most likely state of each day and calling it the best story.** With zeros in $\mathbf{A}$, that list can even contain a step that is impossible.
+- **Multiplying thousands of chances.** Scale in the forward algorithm, take logs in Viterbi.
+- **Swapping rows and columns of $\mathbf{A}$.** Here row $i$ is "from" and adds up to 1, so the belief stands on the left: `belief @ A`.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Two clues](https://www.deep-ml.com/intuition/two-clues)
+- [Simulate Markov Chain Transitions](https://www.deep-ml.com/problems/132)
+- [Part-of-Speech Tagging with an HMM and Viterbi Decoding](https://www.deep-ml.com/problems/2288)
+
+## Sources
+
+- [Hidden Markov Model](https://www.youtube.com/watch?v=fX5bYmnHqqE), ritvikmath
+- [Hidden Markov Models Fundamentals](https://cs229.stanford.edu/section/cs229-hmm.pdf), Daniel Ramage, CS229 section notes
+- [Speech and Language Processing, appendix A](https://web.stanford.edu/~jurafsky/slp3/A.pdf), Jurafsky and Martin (free)

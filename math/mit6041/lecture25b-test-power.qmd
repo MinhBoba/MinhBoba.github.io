@@ -1,0 +1,227 @@
+---
+title: "How Much Data Do You Need? Errors and Power"
+subtitle: "Probability · Lecture 25, part 2"
+lecture: 25.2
+route: 72
+date: "2026-12-24"
+description: "Plan a test before you run it: how many measurements you need to find a real difference."
+categories: ["Statistics", Hypothesis testing, Experiments]
+---
+
+{{< video https://www.youtube.com/watch?v=Rsc5znwR5FA title="StatQuest: Statistical Power, Clearly Explained" >}}
+
+**After this page you can** name the two errors of a test, compute how many measurements you need, and explain why you must not stop at the first good result.
+
+**Read first:** [Hypothesis tests](lecture25-hypothesis-testing.qmd), for the p-value, and [The central limit theorem](lecture20-central-limit-theorem.qmd), for the standard error.
+
+## The idea
+
+A new plant food promises taller sunflowers. With your old food, sunflowers reach 150 cm on average, with a standard deviation of 20 cm (invented numbers). For 10 cm more you would pay the higher price.
+
+You give the old food to 5 plants and the new food to 5 others. The test says: no clear difference. Is the new food useless?
+
+You cannot know. Single plants differ by about 20 cm anyway, and averages of 5 plants still jump around a lot. Suppose that the food really adds 10 cm. A test with 5 plants per group notices it in only 12 of 100 such experiments. So finding nothing says very little.
+
+A test can fail in two ways:
+
+- **False alarm (type I error):** the food does nothing, but you say that it makes a difference.
+- **Miss (type II error):** the food works, but you do not notice it.
+
+The usual limit of 5% protects you from false alarms only. Against misses you need enough plants. The chance of noticing a real difference is the **power** of the test. So ask before you plant: how many sunflowers give a power of 80%?
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The test
+
+$$z = \frac{\bar{b} - \bar{a}}{\text{SE}} \qquad \text{SE} = \sigma \sqrt{\frac{2}{n}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\bar{a}$, $\bar{b}$ | Average height with the old and the new food |
+| $\sigma$ | Standard deviation of one plant, known and equal in both groups |
+| $n$ | Plants **per group** |
+| $\text{SE}$ | Standard error: how much the gap moves by luck |
+
+You raise the alarm if $\lvert z \rvert > 1.96$, which means $p < 0.05$. A gap in either direction counts, so each end of the bell holds half of the 5%.
+
+:::
+
+::: {.formula-part}
+
+### Two errors
+
+$$\begin{aligned} \alpha &= P(\text{alarm} \mid \text{no difference}) \\ \beta &= P(\text{no alarm} \mid \text{difference } \delta) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\alpha$ | Chance of a false alarm. You choose it, often 0.05 |
+| $\delta$ | The smallest real difference that matters to you, above 0 |
+| $\beta$ | Chance of a miss if the real difference is $\delta$ |
+| $1 - \beta$ | The power, often planned as 0.8 |
+
+:::
+
+::: {.formula-part}
+
+### Power
+
+$$1 - \beta \approx \Phi\!\left(\frac{\delta}{\text{SE}} - z_{\alpha/2}\right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\Phi(x)$ | Area to the left of $x$ under the bell with mean 0 and standard deviation 1 |
+| $z_{\alpha/2}$ | The bell is above this value with chance $\alpha/2$: 1.96 for $\alpha = 0.05$ |
+| $\approx$ | It leaves out alarms in the wrong direction ($z < -z_{\alpha/2}$); their chance is below $\alpha/2$ |
+
+:::
+
+::: {.formula-part}
+
+### Plants per group
+
+$$n = \frac{2\,\sigma^2\, (z_{\alpha/2} + z_{\beta})^2}{\delta^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $2\sigma^2$ | Two groups, each with its own luck |
+| $z_{\beta}$ | The bell is above this value with chance $\beta$: 0.842 for a power of 0.8 |
+| $\delta^2$ | Half the difference needs four times the plants |
+
+Round up to a whole number.
+
+:::
+
+:::
+
+**Where the pieces come from.** Without a difference, the measured gap follows a bell around 0. With a real difference it is the same bell around $\delta$. The upper alarm line stands $z_{\alpha/2}$ standard errors above 0. The power is the part of the second bell above this line. For the power you want, the line must stand $z_\beta$ standard errors below $\delta$. So the way from 0 to $\delta$ is
+
+$$\delta = (z_{\alpha/2} + z_\beta)\, \sigma \sqrt{\frac{2}{n}}$$
+
+Solve this for $n$. It assumes that the plants do not affect each other and that the averages follow a bell: the heights do so themselves, or $n$ is large. If you must estimate $\sigma$ from the same plants, use a t test. It needs slightly more plants.
+
+## Worked example
+
+You want to notice $\delta = 10$ cm, with $\sigma = 20$ cm, $\alpha = 0.05$ and power 0.8.
+
+1. Add the two values: $1.96 + 0.842 = 2.802$, and $2.802^2 = 7.851$.
+2. $n = 2 \cdot 400 \cdot 7.851 / 100 = 62.8$, so take **63 plants per group**.
+
+**Check it.** With 63 plants, $\text{SE} = 20 \sqrt{2/63} = 3.56$ cm. The alarm line is at $1.96 \cdot 3.56 = 6.98$ cm. The real 10 cm is $(10 - 6.98)/3.56 = 0.85$ standard errors above it, and $\Phi(0.85) = \mathbf{0.80}$.
+
+**With 5 plants per group,** $\text{SE} = 12.65$ cm, and the alarm line is at 24.8 cm, far above the real 10 cm. The power is $\Phi(10/12.65 - 1.96) = \Phi(-1.17) = \mathbf{0.12}$.
+
+## Write the code
+
+### Plan the experiment
+
+```{.python filename="plan.py"}
+import math
+from statistics import NormalDist
+import numpy as np
+
+bell = NormalDist()                          # mean 0, standard deviation 1
+
+def standard_error(n, sigma):
+    """Standard deviation of the gap between two averages of n plants."""
+    return sigma * math.sqrt(2 / n)
+
+def power(n, delta, sigma, alpha=0.05):
+    """Chance of an alarm in the right direction if the real gap is delta."""
+    line = bell.inv_cdf(1 - alpha / 2)
+    return bell.cdf(delta / standard_error(n, sigma) - line)
+
+def plants_needed(delta, sigma, alpha=0.05, wanted=0.8):
+    """Plants per group for the wanted power."""
+    total = bell.inv_cdf(1 - alpha / 2) + bell.inv_cdf(wanted)
+    return math.ceil(2 * (sigma * total / delta) ** 2)
+
+print("power with 5 and 63:", round(power(5, 10, 20), 2), round(power(63, 10, 20), 2))
+for delta in [20, 10, 5]:
+    print(f"to notice {delta:2} cm: {plants_needed(delta, 20):3} plants per group")
+```
+
+```{.text filename="Output"}
+power with 5 and 63: 0.12 0.8
+to notice 20 cm:  16 plants per group
+to notice 10 cm:  63 plants per group
+to notice  5 cm: 252 plants per group
+```
+
+### Check it with many experiments
+
+Run 20,000 experiments in which the food does nothing, and 20,000 in which it adds 10 cm. Count the alarms:
+
+```{.python filename="simulate.py"}
+rng = np.random.default_rng(0)
+
+def alarm_share(n, delta, runs=20_000):
+    """Share of experiments that end with an alarm."""
+    old = rng.normal(150, 20, size=(runs, n)).mean(axis=1)
+    new = rng.normal(150 + delta, 20, size=(runs, n)).mean(axis=1)
+    z = (new - old) / standard_error(n, 20)
+    return np.mean(np.abs(z) > 1.96)
+
+for n in [5, 63]:
+    print(f"n = {n:2}: no effect {alarm_share(n, 0):.2f}, 10 cm {alarm_share(n, 10):.2f}")
+```
+
+```{.text filename="Output"}
+n =  5: no effect 0.05, 10 cm 0.12
+n = 63: no effect 0.05, 10 cm 0.80
+```
+
+False alarms stay at 5% with few plants and with many. Only the power changes.
+
+### Do not peek
+
+The food does nothing. You measure the plants pair by pair, one old and one new, look at $z$ again and again, and stop at the first alarm. How often do you "find" an effect?
+
+```{.python filename="peeking.py"}
+pairs = np.arange(1, 64)
+gaps = rng.normal(0, 20, (20_000, 63)) - rng.normal(0, 20, (20_000, 63))
+z = gaps.cumsum(axis=1) / pairs / (20 * np.sqrt(2 / pairs))    # average gap / SE
+alarm = np.abs(z) > 1.96                     # row: experiment, column: pairs so far
+
+plans = {"once, at 63": [63], "at 21, 42, 63": [21, 42, 63],
+         "after every pair from 5": range(5, 64)}
+for name, looks in plans.items():
+    columns = [k - 1 for k in looks]
+    print(f"{name:24} {alarm[:, columns].any(axis=1).mean():.2f}")
+```
+
+```{.text filename="Output"}
+once, at 63              0.05
+at 21, 42, 63            0.11
+after every pair from 5  0.27
+```
+
+The 5% promise holds for **one** look at a number of plants that you fixed before. Every extra look gives luck another chance to cross the line.
+
+## Common mistakes
+
+- **"No alarm, so there is no difference."** With low power, a miss is the normal result. Report the power for the difference that matters.
+- **Trusting the size of a gap from a tiny test.** With 5 plants per group, only a gap above 24.8 cm raises the alarm. The real one is 10 cm, so every alarm exaggerates.
+- **Using the total for $n$.** The formula gives plants **per group**. Here you need 126 in all.
+- **Planning with the difference you hope for.** Choose the smallest one that matters. If the real one is smaller than planned, the power is lower.
+- **Peeking.** Fix $n$ before you start, or use a method made for several looks, with stricter alarm lines.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Is it luck?](https://www.deep-ml.com/intuition/is-it-luck)
+- [Type I and Type II Error, Power, and the Uniform Null](https://www.deep-ml.com/math-problems/83)
+- [Calculate Statistical Power for Experiment Design](https://www.deep-ml.com/problems/296)
+- [A/B Test Sample Size and Minimum Detectable Effect](https://www.deep-ml.com/math-problems/103)
+- [Peeking at an A/B Test: How Repeated Looks Inflate False Positives](https://www.deep-ml.com/math-problems/657)
+
+## Sources
+
+- [Statistical Power, Clearly Explained](https://www.youtube.com/watch?v=Rsc5znwR5FA) and [Power Analysis, Clearly Explained](https://www.youtube.com/watch?v=VX_M3tIyiYk), StatQuest
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [STAT 415, Lesson 10](https://online.stat.psu.edu/stat415/Lesson10.html), Penn State, section 10.3 on power and sample size (free)
+- [How Not To Run an A/B Test](https://www.evanmiller.org/how-not-to-run-an-ab-test.html), Evan Miller, on peeking

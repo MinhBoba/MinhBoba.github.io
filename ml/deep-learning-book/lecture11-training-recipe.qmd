@@ -1,0 +1,293 @@
+---
+title: "A Training Recipe: Schedule, Clip, Stop in Time"
+subtitle: "Deep Learning Theory · Chapter 11"
+lecture: 11
+route: 283
+date: "2026-12-24"
+description: "Large steps first and small ones later, a limit for wild slopes, and a rule for when to stop."
+categories: ["Optimization", Learning rate, Early stopping]
+---
+
+{{< video https://www.youtube.com/watch?v=_JB0AO7QxSA title="Stanford CS231n 2017, Lecture 7: Training Neural Networks II" >}}
+
+The Deep Learning book has no lecture of its own, so the video is a companion. It covers [optimisers](lecture08-05-optimizers.qmd), learning rate decay and regularisation. For warm-up, clipping and early stopping, use these notes.
+
+**After this page you can** plan the learning rate with warm-up and a cosine, clip a gradient, and stop training at the right time.
+
+**Read first:** [Stochastic gradient descent](../../math/mit18065/lecture25-stochastic-gradient-descent.qmd) and [Overfitting](../cs229/lecture08-overfitting-regularization.qmd).
+
+## The idea
+
+You play golf, and the hole is 200 metres away. A long stroke flies far, but it can land 20 metres from where you aimed. A small tap rolls one metre and misses by a few centimetres. With long strokes only, you come near the hole quickly, and then you jump around it all day. With taps only, you need about 200. So play long strokes first and small taps near the hole.
+
+In training, the learning rate is the length of the stroke. Every batch gives only a rough slope, so every step lands a little off, and a long step lands further off. Good players have three more habits. Training copies them:
+
+- **Warm up.** The first swings are gentle. At the start of training, slopes can be large and change quickly.
+- **Know your limit.** Never swing harder than a fixed limit. This is **gradient clipping**.
+- **Stop in time.** When several rounds in a row bring nothing better, stop and keep the best one. The validation data decides. This is **early stopping**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### A fixed step has a floor
+
+$$\mathbb{E}\left[w_t^2\right] \;\longrightarrow\; \frac{\alpha\, \sigma^2}{k\,(2 - \alpha k)}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $w_t$ | One weight after $t$ steps; its best value is 0 |
+| $k$ | Steepness: the loss is $\frac{1}{2} k w^2$, so the slope is $k w$ |
+| $\sigma^2$ | Variance of the noise in each slope; its mean is 0 |
+| $\alpha$ | Fixed learning rate, with $0 < \alpha < \frac{2}{k}$ |
+
+:::
+
+::: {.formula-part}
+
+### Warm-up, then a cosine
+
+$$\alpha_t = \alpha_{\max} \cdot \begin{cases} \dfrac{t}{W} & t \le W \\[0.8em] \dfrac{1}{2}\left(1 + \cos \dfrac{\pi (t - W)}{T - W}\right) & t > W \end{cases}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $t,\ T$ | Number of this step, counted from 1, and of all steps |
+| $W$ | Steps of warm-up, often a few percent of $T$ |
+| $\alpha_{\max}$ | The largest learning rate, reached at step $W$ |
+| $\cos$ | Goes from 1 (step $W$) to $-1$ (step $T$), so the rate falls smoothly to 0 |
+
+:::
+
+::: {.formula-part}
+
+### Clip by the norm
+
+$$\mathbf{g} \leftarrow \mathbf{g} \cdot \min\left(1,\ \frac{c}{\lVert \mathbf{g} \rVert_2}\right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{g}$ | The slopes of all weights together, as one vector |
+| $c$ | The longest slope you allow |
+| $\min$ | A short $\mathbf{g}$ stays as it is. A long one gets length $c$ and keeps its direction |
+
+:::
+
+::: {.formula-part}
+
+### Early stopping with patience
+
+$$\begin{aligned} e^* &= \arg\min_{j \le e} J_{\text{val}}(\mathbf{w}_j) \\ \text{stop when } &e - e^* \ge P \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $e$ | This epoch (one pass through the training data) |
+| $J_{\text{val}}(\mathbf{w}_j)$ | Loss on the validation set after epoch $j$, never on the test set |
+| $e^*$ | The best epoch so far. Keep its weights |
+| $P$ | Patience: epochs you wait for a better result |
+
+:::
+
+:::
+
+**Why is there a floor?** Each step removes part of the distance and adds noise of variance $\alpha^2 \sigma^2$. Near the best value the two balance. For small $\alpha$, half the step gives about half the floor, but also half the speed. The noise must be independent from step to step. Warm-up and the cosine are habits that work well in practice, not theorems.
+
+## Worked example
+
+**The floor**, with $k = 1$ and $\sigma^2 = 1$. For $\alpha = 0.5$ it is $\frac{0.5}{2 - 0.5} = \mathbf{0.333}$, for $\alpha = 0.05$ it is $\frac{0.05}{1.95} = \mathbf{0.026}$.
+
+**The schedule**, with $\alpha_{\max} = 0.4$, $W = 4$ and $T = 12$. Step 2 is half of the warm-up: **0.2**. Step 4 is the top: **0.4**. In step 8, $\cos \frac{\pi}{2} = 0$: **0.2**. In step 12, $\cos \pi = -1$: **0**.
+
+**Clipping**, with $c = 5$: $\mathbf{g} = (6, 8)$ has the length 10, so it becomes $(6, 8) \cdot \frac{5}{10} = \mathbf{(3, 4)}.$
+
+**Stopping**, with patience 3 and the validation losses 0.90, 0.60, 0.50, 0.55, 0.52, 0.53. Epochs 4, 5 and 6 do not beat epoch 3, so stop after **epoch 6** and go back to the weights of **epoch 3**.
+
+## Write the code
+
+### The three rules
+
+```{.python filename="recipe.py"}
+import numpy as np
+
+def rate_at(t, total, warm, peak):
+    """Learning rate of step t = 1 ... total: a straight line up, then a cosine down."""
+    if t <= warm:
+        return peak * t / warm
+    return peak * 0.5 * (1 + np.cos(np.pi * (t - warm) / (total - warm)))
+
+def clip(slopes, limit):
+    """Shorten a list of arrays so that their common norm is at most limit."""
+    norm = np.sqrt(sum(np.sum(g ** 2) for g in slopes))
+    return [g * limit / norm for g in slopes] if norm > limit else slopes
+
+def should_stop(losses, patience):
+    """True when the best validation loss is patience epochs old."""
+    return len(losses) - 1 - np.argmin(losses) >= patience
+
+print("rates:", [round(float(rate_at(t, 12, 4, 0.4)), 3) for t in (2, 4, 8, 12)])
+print("clipped:", clip([np.array([6.0, 8.0])], 5)[0])
+losses = [0.90, 0.60, 0.50, 0.55, 0.52, 0.53]
+print("stop?", [bool(should_stop(losses[:e], 3)) for e in range(1, 7)])
+```
+
+```{.text filename="Output"}
+rates: [0.2, 0.4, 0.2, 0.0]
+clipped: [3. 4.]
+stop? [False, False, False, False, False, True]
+```
+
+### Large steps, small steps, and both
+
+5,000 players start at $w = 20$, with $k$ and $\sigma^2$ as in the worked example. The table shows the average of $w^2$. In the last two rows, one slope in 100 is wild: its noise is 100 times larger.
+
+```{.python filename="noisy_steps.py"}
+def play(rate, wild=0.0, limit=np.inf, steps=200, players=5000):
+    """Average w^2 after 10, 50 and 200 noisy steps on the loss w^2 / 2."""
+    rng = np.random.default_rng(0)
+    w, table = np.full(players, 20.0), []
+    for t in range(1, steps + 1):
+        size = np.where(rng.random(players) < wild, 100, 1)
+        g = w + size * rng.normal(size=players)
+        w = w - rate(t) * np.clip(g, -limit, limit)      # one weight: the norm is |g|
+        if t in (10, 50, 200):
+            table.append(np.mean(w ** 2))
+    return table
+
+def plan(t):
+    return rate_at(t, total=200, warm=10, peak=0.5)
+
+print("after step           10       50      200")
+for name, values in [("fixed 0.5", play(lambda t: 0.5)),
+                     ("fixed 0.05", play(lambda t: 0.05)),
+                     ("schedule", play(plan)),
+                     ("schedule, wild", play(plan, wild=0.01)),
+                     ("same, clipped", play(plan, wild=0.01, limit=5))]:
+    print(f"{name:14s}", *[f"{v:7.3f}" for v in values])
+```
+
+```{.text filename="Output"}
+after step           10       50      200
+fixed 0.5        0.337   0.341   0.343
+fixed 0.05     143.422   2.379   0.025
+schedule         0.750   0.295   0.019
+schedule, wild  34.175  35.309   2.055
+same, clipped   41.003   0.361   0.024
+```
+
+- **The large step** soon stays near its floor of 0.333. The small step is slow, but ends lower.
+- **The schedule** is fast and ends lower than both.
+- **Wild slopes** throw the weights far away. Clipping repairs this, at the price of a slower start.
+
+### Before the long run: two short tests
+
+First, train on 8 examples only. A network with enough weights can learn them by heart, with a loss close to 0. If it does not, look for a mistake in the code. Then try learning rates ten times apart for a few steps, here on invented data:
+
+```{.python filename="short_tests.py"}
+def make_task(seed):
+    """Start weights, and 200 training, 200 validation and 2000 test examples."""
+    rng = np.random.default_rng(seed)
+    X = rng.uniform(-1, 1, (2400, 10))                   # only three features matter
+    y = np.sin(3 * X[:, 0]) + 2 * X[:, 1] * X[:, 2] + rng.normal(0, 0.5, 2400)
+    net = [rng.normal(0, 0.3, (10, 64)), np.zeros(64), rng.normal(0, 0.12, 64)]
+    return net, [(X[a:b], y[a:b]) for a, b in [(0, 200), (200, 400), (400, 2400)]]
+
+def loss(net, X, y):
+    A, b, v = net
+    return np.mean((np.tanh(X @ A + b) @ v - y) ** 2)
+
+def slopes(net, X, y):
+    """Backpropagation through one hidden layer of 64 tanh units."""
+    A, b, v = net
+    h = np.tanh(X @ A + b)
+    miss = 2 * (h @ v - y) / len(y)
+    back = np.outer(miss, v) * (1 - h ** 2)
+    return [X.T @ back, back.sum(axis=0), h.T @ miss]
+
+def descend(net, X, y, rate, steps):
+    """Plain gradient descent on all examples. Returns the last loss."""
+    for _ in range(steps):
+        net = [w - rate * g for w, g in zip(net, slopes(net, X, y))]
+    return loss(net, X, y)
+
+net, [(X, y), _, _] = make_task(0)
+print(f"8 examples, 1000 steps: {descend(net, X[:8], y[:8], 0.1, 1000):.4f}")
+for rate in [0.001, 0.01, 0.1, 1]:
+    print(f"30 steps, rate {rate}: {descend(net, X, y, rate, 30):.3g}")
+```
+
+```{.text filename="Output"}
+8 examples, 1000 steps: 0.0000
+30 steps, rate 0.001: 1.05
+30 steps, rate 0.01: 0.858
+30 steps, rate 0.1: 0.766
+30 steps, rate 1: 5.92e+100
+```
+
+The network passes the first test. In the second, 0.1 learns fastest and 1 explodes, so 0.1 becomes the top of the schedule.
+
+### The whole recipe
+
+Now all rules together, averaged over 8 data sets. "Never" trains to the end of the schedule and keeps the last weights:
+
+```{.python filename="train.py"}
+def train(net, data, val, patience, epochs=200, batch=10, peak=0.1, limit=2.0):
+    """Schedule, clipping, early stopping. Returns best net, last net, epochs used."""
+    (X, y), rng = data, np.random.default_rng(1)
+    total, t, losses = epochs * (len(y) // batch), 0, []
+    for _ in range(epochs):
+        for rows in rng.permutation(len(y)).reshape(-1, batch):
+            t += 1
+            rate = rate_at(t, total, total // 20, peak)
+            g = clip(slopes(net, X[rows], y[rows]), limit)
+            net = [w - rate * s for w, s in zip(net, g)]
+        losses.append(loss(net, *val))
+        if np.argmin(losses) == len(losses) - 1:
+            best = net                                   # new record: keep these weights
+        if should_stop(losses, patience):
+            break
+    return best, net, len(losses)
+
+print("patience  planned  used  test loss")
+for name, patience, epochs in [("5", 5, 200), ("40", 40, 200),
+                               ("never", 200, 200), ("never", 60, 60)]:
+    rows = []
+    for seed in range(8):
+        net, (data, val, test) = make_task(seed)
+        best, last, used = train(net, data, val, patience, epochs)
+        rows.append([used, loss(last if name == "never" else best, *test)])
+    used, test_loss = np.mean(rows, axis=0)
+    print(f"{name:8s} {epochs:8d} {used:5.0f} {test_loss:10.2f}")
+```
+
+```{.text filename="Output"}
+patience  planned  used  test loss
+5             200    17       0.81
+40            200    96       0.57
+never         200   200       0.70
+never          60    60       0.58
+```
+
+Patience 5 gives up too early. Patience 40 uses half of the epochs and has the lowest test loss. The weights after all 200 are worse, a sign of overfitting.
+
+## Common mistakes
+
+- **Clipping each layer on its own.** That can change the direction. Use one common norm for all slopes.
+- **Planning the cosine for the wrong length.** With patience 40, the best weights came after about 55 of 200 epochs, long before the small steps. A plan of 60 epochs (last row) gives about the same test loss without stopping early.
+- **Keeping the last weights.** Go back to the best ones.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Early Stopping with Patience](https://www.deep-ml.com/problems/913)
+- [Learning Rate Range Finder for Linear Regression](https://www.deep-ml.com/problems/990)
+- [Implement a Warmup-Stable-Decay Schedule with Inverse-Square-Root Decay](https://www.deep-ml.com/problems/1920)
+- [CosineAnnealingLR Learning Rate Scheduler](https://www.deep-ml.com/problems/155)
+
+## Sources
+
+- [Lecture 7: Training Neural Networks II](https://www.youtube.com/watch?v=_JB0AO7QxSA), Stanford CS231n, spring 2017
+- [Deep Learning, chapter 11](https://www.deeplearningbook.org/contents/guidelines.html), Goodfellow, Bengio and Courville: sections 11.4.1 (learning rate) and 11.5 (tests). Early stopping is in [section 7.8](https://www.deeplearningbook.org/contents/regularization.html), clipping in [section 10.11.1](https://www.deeplearningbook.org/contents/rnn.html)
+- [SGDR: Stochastic Gradient Descent with Warm Restarts](https://arxiv.org/abs/1608.03983), Loshchilov and Hutter: the cosine
+- [Accurate, Large Minibatch SGD](https://arxiv.org/abs/1706.02677), Goyal and others: warm-up

@@ -1,0 +1,239 @@
+---
+title: "Waiting Times and Derived Distributions"
+subtitle: "Probability · Lecture 10"
+lecture: 10
+route: 65
+date: "2026-12-24"
+description: "Describe how long you wait for a random event, and find the density of any number you compute from it."
+categories: ["Probability", Exponential distribution, Change of variables]
+---
+
+{{< video https://www.youtube.com/watch?v=H_k1w3cfny8 title="MIT 6.041 Lecture 10: Continuous Bayes' Rule and Derived Distributions" >}}
+
+**After this page you can** compute the chance of a long wait, turn uniform random numbers into waiting times, and find the density of a new number such as a square root or a sum.
+
+**Read first:** [Continuous variables](lecture08-normal-distribution.qmd), for densities, and [Counting successes](lecture13-binomial-poisson.qmd), for the Poisson formula.
+
+## The idea
+
+You lie on the grass on a clear night. On average you see one shooting star every 10 minutes (invented numbers). The stars come at a steady rate, and one does not affect the next. How long do you wait for the first one?
+
+Short waits are the most common, and a few are very long. The average is 10, but on 63 of 100 nights the star comes sooner.
+
+Now you have waited 20 minutes and seen nothing. Is a star due? No, the sky does not know that you are waiting. On average you still wait 10 more minutes.
+
+A second question: what happens to the density if you write the waits in seconds? All numbers get 60 times larger, so the same nights are spread over a line that is 60 times longer. The density must be 60 times lower.
+
+A curved rule, such as a square root, does the same piece by piece. Where it stretches the line, the density gets lower. Where it squeezes the line, the density gets higher. The result is called a **derived distribution**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Exponential: how long until the first event?
+
+$$p(t) = \lambda\, e^{-\lambda t} \quad \text{for } t \ge 0$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $T$, $t$ | The wait, and one value it can take |
+| $\lambda$ | Rate: events per minute on average, here $0.1$ (in lecture 13, it was the average count) |
+| $e^{-\lambda t}$ | $P(T > t)$: chance of waiting longer than $t$ |
+| $1/\lambda$ | The mean, and also the standard deviation: 10 minutes |
+
+:::
+
+::: {.formula-part}
+
+### No memory
+
+$$P(T > w + t \mid T > w) = P(T > t)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $w$ | Minutes you have already waited |
+| $t$ | Minutes that still follow |
+| $=$ | The past wait changes nothing |
+
+:::
+
+::: {.formula-part}
+
+### Change of variables
+
+$$p_Y(y) = p_X(x)\, \left\lvert \frac{dx}{dy} \right\rvert \quad \text{with } y = g(x)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $X$, $Y$ | The old and the new random number |
+| $g$ | The rule. It must always rise or always fall, with a slope that is never 0. Then each $y$ comes from one $x$ |
+| $p_Y(y)$ | The new density; 0 for a $y$ that no $x$ gives |
+| $\frac{dx}{dy}$ | Derivative of the way back, from $y$ to $x$ |
+| $\lvert \cdot \rvert$ | Size without the sign: a density is never negative |
+
+:::
+
+::: {.formula-part}
+
+### Sum of two independent waits
+
+$$p_S(s) = \int_{0}^{s} p_1(t)\, p_2(s - t)\, dt$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $S$, $s$ | Both waits together, and one value of it |
+| $p_1(t)$ | Density of the first wait at $t$ |
+| $p_2(s - t)$ | The second wait must fill the rest |
+| $\int_0^s$ | Add over all ways to split $s$; no wait is below 0. This is a **convolution** |
+
+:::
+
+:::
+
+**The exponential.** $T > t$ means: no star in the first $t$ minutes. The number of stars in $t$ minutes is a Poisson count with average $\lambda t$, so the chance of none is $e^{-\lambda t}$. The density is how fast this chance falls: $\lambda e^{-\lambda t}$.
+
+**No memory.** Divide $e^{-\lambda(w+t)}$ by $e^{-\lambda w}$. Only $e^{-\lambda t}$ is left.
+
+**Change of variables.** A thin slice $dx$ and its image $dy$ hold the same nights, so they have the same chance: $p_Y(y)\,\lvert dy \rvert = p_X(x)\,\lvert dx \rvert$. Divide by $\lvert dy \rvert$.
+
+## Worked example
+
+**One star.** With $\lambda = 0.1$, you wait longer than 10 minutes with chance $e^{-1} = \mathbf{0.368}$. The star comes sooner with chance 0.632. The density at 10 is $0.1 \cdot 0.368 = \mathbf{0.0368}$ per minute.
+
+**After 20 empty minutes,** the chance of at least 10 more is $e^{-3} / e^{-2} = 0.0498 / 0.1353 = \mathbf{0.368}$ again.
+
+**Make waits from uniform numbers.** Let $U$ be **uniform** between 0 and 1: the density there is 1. Compute $T = -10 \ln(1 - U)$, with the natural logarithm:
+
+| $u$ | 0.1 | 0.5 | 0.9 |
+|:------|---:|---:|---:|
+| $t$ | 1.05 | 6.93 | 23.03 |
+
+The rule stretches the line more and more, so large waits get a low density. Check it: the way back is $u = 1 - e^{-0.1t}$, with derivative $0.1\,e^{-0.1t}$. The formula gives $p_T(t) = 1 \cdot 0.1\,e^{-0.1t}$, which is the **exponential density**.
+
+**Two stars.** The second star comes after two waits. Multiply the densities of the first wait $t$ and the second wait $s - t$: $0.1\,e^{-0.1t} \cdot 0.1\,e^{-0.1(s-t)} = 0.01\,e^{-0.1s}$. Both rates are equal, so the $t$ is gone, and the integral from 0 to $s$ is this number times $s$: $p_S(s) = \mathbf{0.01\, s\, e^{-0.1s}}$. At 20 minutes: $0.2\,e^{-2} = \mathbf{0.0271}$.
+
+## Write the code
+
+### The three functions
+
+```{.python filename="waits.py"}
+import numpy as np
+
+rate = 0.1                                   # stars per minute
+
+def longer_than(t):
+    """Chance that the wait is longer than t minutes."""
+    return np.exp(-rate * t)
+
+def density(t):
+    """Exponential density at t >= 0."""
+    return rate * np.exp(-rate * t)
+
+def wait_from_uniform(u):
+    """Turn uniform numbers from [0, 1) into exponential waits."""
+    return -np.log(1 - u) / rate
+
+print("longer than 10:   ", round(longer_than(10), 3))
+print("density at 10:    ", round(density(10), 4))
+print("10 more after 20: ", round(longer_than(30) / longer_than(20), 3))
+print("waits:", wait_from_uniform(np.array([0.1, 0.5, 0.9])).round(2))
+```
+
+```{.text filename="Output"}
+longer than 10:    0.368
+density at 10:     0.0368
+10 more after 20:  0.368
+waits: [ 1.05  6.93 23.03]
+```
+
+### A million nights
+
+```{.python filename="nights.py"}
+rng = np.random.default_rng(0)
+waits = wait_from_uniform(rng.random(1_000_000))
+unlucky = waits[waits > 20]                  # nothing in the first 20 minutes
+
+print("average wait:         ", round(waits.mean(), 1))
+print("star before 10:       ", round(np.mean(waits < 10), 3))
+print("extra wait after 20:  ", round((unlucky - 20).mean(), 1))
+```
+
+```{.text filename="Output"}
+average wait:          10.0
+star before 10:        0.632
+extra wait after 20:   10.0
+```
+
+The unlucky nights still need 10 minutes on average.
+
+### Forget the derivative, and the chances are wrong
+
+Take the square root of every wait, $r = \sqrt{t}$. The way back is $t = r^2$, with derivative $2r$. Compare the density with and without this factor:
+
+```{.python filename="square_root.py"}
+width = 0.001
+r = np.arange(0, 40, width) + width / 2      # middles of thin slices
+right = density(r**2) * 2 * r
+wrong = density(r**2)                        # the factor is missing
+
+roots = np.sqrt(waits)
+middle = (r > 3) & (r < 4)
+print("whole area:  ", round(np.sum(right * width), 3), round(np.sum(wrong * width), 3))
+print("from 3 to 4: ", round(np.sum((right * width)[middle]), 3),
+      round(np.sum((wrong * width)[middle]), 3))
+print("simulated:   ", round(np.mean((roots > 3) & (roots < 4)), 3))
+```
+
+```{.text filename="Output"}
+whole area:   1.0 0.28
+from 3 to 4:  0.205 0.03
+simulated:    0.205
+```
+
+Without the factor, the total area is not 1, so it is not a density. **Normalising flows**, a family of generative models, use this rule to bend a simple bell into a complicated density. In many dimensions, the factor is the size of the determinant of the [Jacobian](../mit18065/lecture15-matrix-calculus.qmd) of the way back.
+
+### Two stars
+
+```{.python filename="two_stars.py"}
+s = 20
+t = np.arange(0, s, width) + width / 2
+print("added slices:", round(np.sum(density(t) * density(s - t) * width), 4))
+print("formula:     ", round(rate**2 * s * np.exp(-rate * s), 4))
+
+both = waits[:500_000] + waits[500_000:]     # a first and a second wait
+near = np.mean((both > 19.5) & (both < 20.5))    # slice of 1 minute around 20
+print("simulated:   ", round(near, 3), " average:", round(both.mean(), 1))
+```
+
+```{.text filename="Output"}
+added slices: 0.0271
+formula:      0.0271
+simulated:    0.027  average: 20.0
+```
+
+All three agree.
+
+## Common mistakes
+
+- **Mixing up the rate and the mean.** `rng.exponential(10)` wants the mean, 10 minutes, and not the rate 0.1.
+- **Using the exponential for every wait.** It needs a steady rate and events that do not affect each other. A bus with a timetable has a memory: after 9 of 10 minutes it is nearly there.
+- **A rule that goes up and down.** For $y = x^2$ with positive and negative $x$, two values of $x$ give the same $y$. Use the formula once for each and add.
+- **Adding densities to get the density of a sum.** Two densities added have an area of 2. Use the convolution, and only if the two numbers are independent.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Which sum comes up most?](https://www.deep-ml.com/intuition/which-sum-comes-up-most)
+- [The bus you wait for](https://www.deep-ml.com/intuition/the-bus-you-wait-for)
+- [Reparameterize Three Ways: Inverse CDF, Location-Scale and Composition](https://www.deep-ml.com/problems/2578)
+- [Common Distributions II: Normal, Poisson, Exponential](https://www.deep-ml.com/math-problems/22)
+
+## Sources
+
+- [Lecture 10: Continuous Bayes' Rule; Derived Distributions](https://www.youtube.com/watch?v=H_k1w3cfny8), John Tsitsiklis, MIT 6.041. [Lecture 11](https://www.youtube.com/watch?v=l4NoMKEHQwM) continues with sums
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, section 4.1
+- [Introduction to Probability, Statistics and Random Processes](https://www.probabilitycourse.com/chapter4/4_2_2_exponential.php), Hossein Pishro-Nik, section 4.2.2 (free)

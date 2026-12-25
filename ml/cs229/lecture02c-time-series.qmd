@@ -1,0 +1,277 @@
+---
+title: "Time Series: Predict Tomorrow From Yesterday"
+subtitle: "Classical ML · Lecture 2, part 3"
+lecture: 2.3
+route: 230
+date: "2026-12-24"
+description: "Use the past of a series as features, forecast it, and test the forecast without seeing the future."
+categories: ["Time Series", Regression, Forecasting]
+---
+
+{{< video https://www.youtube.com/watch?v=5-2C4eO4cPQ title="ritvikmath: Time Series Talk, Autoregressive Model" >}}
+
+**After this page you can** measure how much a series remembers, fit an autoregressive model with least squares, and say how fast a forecast loses its value.
+
+**Read first:** [Linear regression](lecture02-linear-regression.qmd), [Covariance and correlation](../../math/mit6041/lecture11-covariance-correlation.qmd) and [Regression metrics](lecture02b-regression-metrics.qmd).
+
+## The idea
+
+You have a cabin at a lake and write down the water level every morning (invented numbers). The normal level is 100 cm. After heavy rain it stands at 110 cm. What will it be tomorrow?
+
+- "110, like today" ignores that the extra water flows away.
+- "100, like always" ignores that this takes time.
+
+The truth is in between. In this lake, 80% of the extra water is still there one day later. So expect 108 cm tomorrow, then 106.4 cm, and so on, back to 100. New rain and dry wind add a surprise every day, with a typical size of 3 cm.
+
+In most tables, the order of the rows means nothing. In a **time series** it matters: today's value tells you something about tomorrow's. That is useful, because the past becomes a feature. It is also a trap, because a careless test lets the model see the future.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Autocorrelation: the memory
+
+$$r_k = \frac{\sum_{t=k+1}^{n} (x_t - \bar{x})(x_{t-k} - \bar{x})}{\sum_{t=1}^{n} (x_t - \bar{x})^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_t$ | Value on day $t$, of $n$ days |
+| $\bar{x}$ | Mean of the series |
+| $k$ | The **lag**: how many days you look back |
+| $r_k$ | Near 1: days with gap $k$ are high or low together. Near 0: no straight-line link. Below 0: they go opposite ways |
+
+:::
+
+::: {.formula-part}
+
+### Autoregressive model, AR(p)
+
+$$x_t = c + \sum_{j=1}^{p} \phi_j\, x_{t-j} + \varepsilon_t$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p$ | How many past days the model uses |
+| $\phi_j$ | Weight of the value $j$ days ago |
+| $c$ | Intercept |
+| $\varepsilon_t$ | Surprise of day $t$: mean 0, variance $\sigma^2$, independent of everything before |
+
+:::
+
+::: {.formula-part}
+
+### AR(1) in the long run
+
+$$
+\begin{aligned}
+\mu &= \frac{c}{1 - \phi} \qquad (\lvert \phi \rvert < 1) \\
+\operatorname{Var}(x_t) &= \frac{\sigma^2}{1 - \phi^2} \\
+\rho_k &= \phi^k
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\phi$ | The only weight, since $p = 1$. All three lines need $\lvert \phi \rvert < 1$ |
+| $\mu$ | The normal level |
+| $\operatorname{Var}(x_t)$ | Variance around the normal level |
+| $\rho_k$ | True autocorrelation at lag $k$; $r_k$ estimates it |
+
+:::
+
+::: {.formula-part}
+
+### AR(1) forecast
+
+$$
+\begin{aligned}
+\hat{x}_{t+h} &= \mu + \phi^h (x_t - \mu) \\
+\operatorname{Var}(x_{t+h} - \hat{x}_{t+h}) &= \sigma^2 \sum_{j=0}^{h-1} \phi^{2j}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\hat{x}_{t+h}$ | Forecast made on day $t$, for $h$ days ahead |
+| $\phi^h$ | Share of today's distance that is left after $h$ days |
+| Second line | Variance of the forecast error, if $c$, $\phi$ and $\sigma$ are known |
+
+:::
+
+:::
+
+AR(p) is **linear regression** with one row per day, from day $p + 1$ on. The columns are ones and the $p$ values before that day.
+
+A series is **stationary** when its mean and variance stay the same over time, and the link between two days depends only on their gap. An AR(1) settles into this when $\lvert \phi \rvert < 1$, because $\phi^h$ goes to 0 and the start is forgotten. For larger $p$, the condition involves all the weights together.
+
+The long-run formulas follow. The mean must satisfy $\mu = c + \phi \mu$. The variance $V$ must satisfy $V = \phi^2 V + \sigma^2$, because the surprise is independent of yesterday.
+
+With $\phi = 1$ and $c = 0$, the equation for $V$ has no solution. This is a **random walk**: nothing pulls it back, and its variance grows by $\sigma^2$ every day. Its daily **differences** $x_t - x_{t-1} = \varepsilon_t$ are stationary, so model those.
+
+## Worked example
+
+**Memory.** Five mornings: 100, 104, 102, 98, 96 cm. The mean is 100, so the distances are 0, 4, 2, -2, -4.
+
+- bottom: $0 + 16 + 4 + 4 + 16 = 40$
+- top for lag 1: $4 \cdot 0 + 2 \cdot 4 + (-2) \cdot 2 + (-4) \cdot (-2) = 12$
+- $r_1 = 12 / 40 = \mathbf{0.3}$
+
+**Forecast.** The lake has $c = 20$, $\phi = 0.8$ and $\sigma = 3$. Then $\mu = 20 / 0.2 = \mathbf{100}$ cm. The long-run variance is $9 / 0.36 = 25$, so the standard deviation is $\mathbf{5}$ cm. Today the level is 110 cm. Two days ahead, $0.8^2 = 0.64$ of the extra 10 cm is left, so the forecast is $100 + 6.4$, and the error variance is $9 \cdot (1 + 0.64) = 14.76$:
+
+| Days ahead | Forecast (cm) | Typical error (cm) |
+|---:|---:|---:|
+| 1 | **108** | **3** |
+| 2 | **106.4** | **3.84** |
+| 20 | **100.1** | **5.00** |
+
+Far ahead, the forecast is the normal level, and its error is the normal spread.
+
+## Write the code
+
+### Memory and forecast
+
+```{.python filename="lake.py"}
+import numpy as np
+
+def autocorrelation(x, k):
+    """Link between the series and itself k days earlier, for k >= 1."""
+    d = x - x.mean()
+    return d[k:] @ d[:-k] / (d @ d)
+
+def forecast(now, c, phi, h):
+    """AR(1) forecast h days ahead: go back to the normal level."""
+    mu = c / (1 - phi)
+    return mu + phi ** h * (now - mu)
+
+def forecast_error(phi, sigma, h):
+    """Standard deviation of the AR(1) forecast error."""
+    return sigma * np.sqrt(np.sum(phi ** (2 * np.arange(h))))
+
+print("r_1:", autocorrelation(np.array([100.0, 104, 102, 98, 96]), 1))
+for h in [1, 2, 20]:
+    print(f"{h:2d} days: {forecast(110, 20, 0.8, h):6.2f}"
+          f"  error {forecast_error(0.8, 3, h):.2f}")
+```
+
+```{.text filename="Output"}
+r_1: 0.3
+ 1 days: 108.00  error 3.00
+ 2 days: 106.40  error 3.84
+20 days: 100.12  error 5.00
+```
+
+### Fit it with least squares
+
+We invent 3,000 days of this lake and try to find $c$ and $\phi$ again:
+
+```{.python filename="fit_ar.py"}
+def simulate(rng, days, c=20, phi=0.8, sigma=3, start=100):
+    """One invented lake."""
+    x, level = np.empty(days), start
+    for t in range(days):
+        level = c + phi * level + rng.normal(0, sigma)
+        x[t] = level
+    return x
+
+def fit_ar(x, p):
+    """Regress each day on the p days before it. Returns c, phi_1, ..., phi_p."""
+    past = [x[p - j:len(x) - j] for j in range(1, p + 1)]
+    X = np.column_stack([np.ones(len(x) - p), *past])
+    return np.linalg.lstsq(X, x[p:], rcond=None)[0]
+
+x = simulate(np.random.default_rng(0), 3000)
+print("lags 1, 2, 3:", [round(float(autocorrelation(x, k)), 2) for k in (1, 2, 3)])
+print("c and phi:", fit_ar(x, 1).round(2))
+```
+
+```{.text filename="Output"}
+lags 1, 2, 3: [0.8, 0.64, 0.51]
+c and phi: [20.11  0.8 ]
+```
+
+The memory fades like 0.8, 0.64, 0.512, as $\phi^k$ says, and the fit comes close to the true 20 and 0.8.
+
+### Is it better than "like today"?
+
+Train on the first 750 days and test on the last 250. Compare with two baselines, and with a cheater that averages yesterday and **tomorrow**. We average the RMSE over 100 lakes:
+
+```{.python filename="compare.py"}
+def rmse(guess, real):
+    """Root mean squared error, in cm."""
+    return np.sqrt(np.mean((guess - real) ** 2))
+
+rng = np.random.default_rng(0)
+scores, cheater = [], []
+for _ in range(100):
+    x = simulate(rng, 1000)
+    c, phi = fit_ar(x[:750], 1)                          # the past only
+    row = []
+    for h in [1, 5, 20]:
+        now, real = x[750 - h:-h], x[750:]               # known h days before
+        row.append([rmse(forecast(now, c, phi, h), real), rmse(now, real),
+                    rmse(x[:750].mean(), real)])
+    scores.append(row)
+    cheater.append(rmse((x[749:-2] + x[751:]) / 2, x[750:-1]))
+print("days ahead    AR  like today  mean")
+for h, (ar, naive, mean) in zip([1, 5, 20], np.mean(scores, axis=0)):
+    print(f"{h:10d}{ar:6.2f}{naive:12.2f}{mean:6.2f}")
+print("cheater:", round(float(np.mean(cheater)), 2))
+```
+
+```{.text filename="Output"}
+days ahead    AR  like today  mean
+         1  3.00        3.16  5.03
+         5  4.73        5.76  5.03
+        20  5.02        6.95  5.03
+cheater: 2.35
+```
+
+- For one day, "like today" is hard to beat. For 20 days, the mean is as good as the model.
+- The daily surprise has a standard deviation of 3 cm and does not depend on the past. So a forecast that uses only the past cannot expect an RMSE below 3 cm. The cheater gets less. This is what a **random split** allows: a test day often lies between two training days.
+
+### Two walks that have nothing in common
+
+We invent 2,000 independent random walks and correlate them in pairs:
+
+```{.python filename="random_walks.py"}
+steps = rng.normal(0, 3, size=(2000, 400))               # one walk per row, 400 days
+walks = steps.cumsum(axis=1)
+print("spread on day 25, 100, 400:", walks[:, [24, 99, 399]].std(axis=0).round(0))
+
+def typical_link(series):
+    """Average size of the correlation between unrelated neighbours."""
+    pairs = zip(series[::2], series[1::2])
+    return np.mean([abs(np.corrcoef(a, b)[0, 1]) for a, b in pairs])
+
+print(f"walks: {typical_link(walks):.2f}, differences: {typical_link(steps):.2f}")
+```
+
+```{.text filename="Output"}
+spread on day 25, 100, 400: [15. 30. 60.]
+walks: 0.41, differences: 0.04
+```
+
+The spread keeps growing. And two unrelated walks often look related. Their differences do not.
+
+## Common mistakes
+
+- **Splitting at random.** Train on the past, test on the future. Learn [every repair of the data](lecture08b-preparing-data.qmd) on the past too.
+- **No naive forecast in the table.** An error of 3.2 cm sounds good, until you see that "like today" gets the same.
+- **Trusting a forecast far ahead.** If the series is stationary, it ends at the mean. Always give the error with it.
+- **Fitting levels that never come back.** If the level drifts like a random walk, or has a trend, try differences first.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Forecast Error Metrics: MAPE, sMAPE and MASE with Their Edge Cases](https://www.deep-ml.com/problems/2210)
+- [Prediction Intervals from Past Forecast Errors](https://www.deep-ml.com/problems/2340)
+- [Weak and Strict Stationarity: When AR and MA Processes Are Stationary](https://www.deep-ml.com/math-problems/649)
+- [ARIMA(p,d,q) from Scratch: Hannan-Rissanen Fit, Forecast and Psi-Weight Prediction Intervals](https://www.deep-ml.com/problems/2295)
+
+## Sources
+
+- [Forecasting: Principles and Practice](https://otexts.com/fpp3/), Hyndman and Athanasopoulos, sections 2.8 (autocorrelation), 5.2 (simple forecasts), 9.1 (stationarity) and 9.3 (autoregressive models); free online
+- [Time Series Analysis I](https://www.youtube.com/watch?v=uBeM1FUk4Ps), MIT 18.S096, lecture 8: a longer lecture with more theory
+- [Time Series Talk: Autoregressive Model](https://www.youtube.com/watch?v=5-2C4eO4cPQ), ritvikmath

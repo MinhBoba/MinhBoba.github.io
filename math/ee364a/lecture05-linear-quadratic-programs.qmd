@@ -1,0 +1,235 @@
+---
+title: "Linear and Quadratic Programs"
+subtitle: "Convex Optimization · Lecture 5"
+lecture: 5
+route: 168
+date: "2026-12-24"
+description: "Make the best of limited flour and oven time: check the corners, or walk downhill and step back."
+categories: ["Optimization", Linear programs, Constraints]
+---
+
+{{< video https://www.youtube.com/watch?v=Ry5i8DGZrJs title="Lecture 5, Convex Optimization I (Stanford EE364A)" >}}
+
+**After this page you can** write a choice with limits as a linear or quadratic program, solve a small linear one by checking corners, and solve a quadratic one with projected gradient descent.
+
+**Read first:** [Convex functions](lecture03-convex-functions.qmd) and [Solving linear systems by elimination](../mit1806/lecture02-elimination.qmd).
+
+## The idea
+
+A baker has 8 kg of flour and 7 hours of oven time (invented numbers):
+
+| One batch of | Flour | Oven | Profit |
+|:------|------:|------:|------:|
+| bread | 2 kg | 1 h | 3 |
+| cake | 1 kg | 2 h | 4 |
+
+What should the baker make? Parts of a batch are allowed.
+
+Cake earns more, so try only cake. The oven is full after 3.5 batches, and 4.5 kg of flour are left. Profit: 14.
+
+Better: 3 batches of bread and 2 of cake. That uses all the flour and all the time. Profit: 9 + 8 = 17.
+
+Draw every allowed plan as a point: bread to the right, cake upwards. Each limit is a straight fence, and the allowed plans form a field with four corners. The profit rises steadily in one direction. Walk that way until a fence stops you, then along the fence, and you end in a **corner**. So compare only the corners.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Convex set
+
+$$t\,\mathbf{x} + (1 - t)\,\mathbf{y} \in S$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $S$ | A set of points, such as all allowed plans |
+| $\mathbf{x}, \mathbf{y}$ | Any two points in $S$ |
+| $t$ | Any number from 0 to 1: a place on the line between them |
+| $\in S$ | The line never leaves $S$ |
+
+:::
+
+::: {.formula-part}
+
+### Linear program (LP)
+
+$$\min_{\mathbf{x}} \; \mathbf{c}^\top \mathbf{x} \quad \text{with} \quad \mathbf{A}\mathbf{x} \le \mathbf{b}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}$ | The plan: $d$ numbers that you choose |
+| $\mathbf{c}$ | Cost of one unit of each; for a profit, put a minus in front |
+| $\mathbf{A}\mathbf{x} \le \mathbf{b}$ | One limit per row. "Not below 0" is the row $-x_j \le 0$ |
+
+:::
+
+::: {.formula-part}
+
+### Quadratic program (QP)
+
+$$\min_{\mathbf{x}} \; \tfrac{1}{2}\mathbf{x}^\top \mathbf{P}\mathbf{x} + \mathbf{q}^\top \mathbf{x} \quad \text{with} \quad \mathbf{A}\mathbf{x} \le \mathbf{b}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{P}$ | Symmetric matrix, the Hessian: how the cost curves |
+| $\mathbf{q}$ | The straight part of the cost |
+| **convex** if | $\mathbf{v}^\top \mathbf{P}\mathbf{v} \ge 0$ for every direction $\mathbf{v}$: the cost never bends down |
+
+:::
+
+::: {.formula-part}
+
+### Projected gradient descent
+
+$$\mathbf{x}_{k+1} = \Pi\big(\mathbf{x}_k - \alpha\, \nabla f(\mathbf{x}_k)\big)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}_k$ | The plan after $k$ steps |
+| $\nabla f(\mathbf{x})$ | Slope of the cost; for a QP it is $\mathbf{P}\mathbf{x} + \mathbf{q}$ |
+| $\alpha$ | Step size; for a convex QP, 1 / (strongest curvature) is safe. That curvature is the largest [eigenvalue](../mit1806/lecture21-eigenvalues.qmd) of $\mathbf{P}$ |
+| $\Pi$ | Go to the closest allowed point |
+
+:::
+
+:::
+
+**The allowed set is convex.** If two points are on the allowed side of a straight fence, so is the line between them. This holds for every fence at once: an **intersection** of convex sets is convex. A union usually is not: the line between two separate fields leaves both.
+
+**Local means global.** Take a convex cost on a convex set. Suppose an allowed $\mathbf{y}$ is cheaper than $\mathbf{x}$. The line from $\mathbf{x}$ to $\mathbf{y}$ stays allowed, and by the [string test](lecture03-convex-functions.qmd), even a tiny step along it is cheaper. So if no small step helps, no better point exists anywhere.
+
+**Why a corner is enough.** Take a best plan that is not a corner. Then you can move a little both ways along some line. The cost must stay the same: it is linear, so if one way were worse, the other would be better. Slide one way or the other until a new fence stops you, and repeat until you reach a corner. This needs a corner: with $\mathbf{x} \ge \mathbf{0}$ among the limits, there is one if any plan is allowed. It also needs a best plan: there is none if the limits contradict each other, or if the profit can grow forever.
+
+## Worked example
+
+**The LP.** With $x_1$ for bread and $x_2$ for cake, both 0 or more, the limits are $2x_1 + x_2 \le 8$ (flour) and $x_1 + 2x_2 \le 7$ (oven). Where both are reached, take the first equation from twice the second: $3x_2 = 6$, so $x_2 = 2$ and $x_1 = 3$.
+
+| Corner (bread, cake) | Profit $3x_1 + 4x_2$ |
+|:------|------:|
+| (0, 0) | 0 |
+| (4, 0) | 12 |
+| (0, 3.5) | 14 |
+| **(3, 2)** | **17** |
+
+**The QP.** On market day, flour and time are no problem, but every extra batch lowers the prices. There is room for 4 batches of bread and 2 of cake. The cost (minus the profit) is $f(\mathbf{x}) = x_1^2 + x_1 x_2 + x_2^2 - 7x_1 - 8x_2$, so
+
+$$\mathbf{P} = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}, \qquad \mathbf{q} = \begin{bmatrix} -7 \\ -8 \end{bmatrix}$$
+
+The factor $\frac{1}{2}$ explains the 2s.
+
+1. Convex? $\mathbf{v}^\top\mathbf{P}\mathbf{v} = v_1^2 + v_2^2 + (v_1 + v_2)^2$ is never negative. **Yes.**
+2. Without limits, the slope is 0 where $2x_1 + x_2 = 7$ and $x_1 + 2x_2 = 8$. That is $(2, 3)$: too much cake.
+3. Cut the cake to 2 and keep the bread: $(2, 2)$ costs $-18$.
+4. But with less cake, more bread pays. At $x_2 = 2$, the slope $2x_1 + 2 - 7$ is 0 at $x_1 = 2.5$. The plan $\mathbf{(2.5, 2)}$ costs $\mathbf{-18.25}$.
+
+The best plan is on a fence, not in a corner.
+
+## Write the code
+
+### An LP by its corners
+
+A corner in $d$ dimensions is an allowed point where $d$ independent limits are reached:
+
+```{.python filename="corners.py"}
+from itertools import combinations
+import numpy as np
+
+def corners(A, b):
+    """All corners of the set A x <= b."""
+    d, found = A.shape[1], []
+    for rows in combinations(range(len(b)), d):
+        rows = list(rows)
+        if np.linalg.matrix_rank(A[rows]) < d:
+            continue                                # parallel fences never meet
+        x = np.linalg.solve(A[rows], b[rows])
+        if np.all(A @ x <= b + 1e-9):               # the other limits hold too
+            found.append(x)
+    return np.array(found)
+
+A = np.array([[2.0, 1], [1, 2], [-1, 0], [0, -1]])  # flour, oven, bread >= 0, cake >= 0
+b = np.array([8.0, 7, 0, 0])
+plans = corners(A, b)
+for profit in ([3, 4], [1, 3]):
+    total = plans @ profit
+    print(profit, "best plan:", plans[total.argmax()], "profit:", total.max())
+```
+
+```{.text filename="Output"}
+[3, 4] best plan: [3. 2.] profit: 17.0
+[1, 3] best plan: [0.  3.5] profit: 10.5
+```
+
+With profits 1 and 3, another corner wins. But 20 unknowns with 40 limits give 138 billion combinations. The simplex method walks along the corners, never to a worse one.
+
+### A QP by projected gradient
+
+In a box, the closest allowed point is easy: `np.clip` cuts off each number at its limits. With slanted fences, finding that point is a small QP itself.
+
+```{.python filename="projected.py"}
+P, q = np.array([[2.0, 1], [1, 2]]), np.array([-7.0, -8])
+top = np.array([4.0, 2])                            # at most 4 bread, 2 cake
+
+def cost(x, P):
+    return 0.5 * x @ P @ x + q @ x
+
+def projected_gradient(P, x, steps=200):
+    """Step downhill, then go back into the box."""
+    alpha = 1 / np.abs(np.linalg.eigvalsh(P)).max()  # 1 / strongest curvature
+    for _ in range(steps):
+        x = np.clip(x - alpha * (P @ x + q), 0, top)
+    return x
+
+cut = np.clip(np.linalg.solve(P, -q), 0, top)       # solve without limits, then cut
+best = projected_gradient(P, np.zeros(2))
+print("cut at the end:    ", cut.round(3), round(float(cost(cut, P)), 3))
+print("cut at every step: ", best.round(3), round(float(cost(best, P)), 3))
+```
+
+```{.text filename="Output"}
+cut at the end:     [2. 2.] -18.0
+cut at every step:  [2.5 2. ] -18.25
+```
+
+### When it is not convex
+
+Start from 1,000 random plans. The second matrix bends down in the direction $\mathbf{v} = (1, -1)$, where $\mathbf{v}^\top\mathbf{P}\mathbf{v}$ is now $1 - 6 + 1 = -4$:
+
+```{.python filename="many_starts.py"}
+rng = np.random.default_rng(0)
+for name, matrix in {"convex": P, "not convex": np.array([[1.0, 3], [3, 1]])}.items():
+    ends = [projected_gradient(matrix, rng.uniform(0, top)) for _ in range(1000)]
+    places, counts = np.unique(np.round(ends, 3), axis=0, return_counts=True)
+    for x, n in zip(places, counts):
+        print(f"{name}: {n} starts end at {x}, cost {cost(x, matrix):.2f}")
+```
+
+```{.text filename="Output"}
+convex: 1000 starts end at [2.5 2. ], cost -18.25
+not convex: 394 starts end at [1. 2.], cost -14.50
+not convex: 606 starts end at [4. 0.], cost -20.00
+```
+
+In the second problem, 394 starts are trapped at $-14.5$, although $-20$ is possible.
+
+A [support vector machine](../../ml/cs229/lecture06-support-vector-machines.qmd) is a convex QP. [Duality](lecture08-duality.qmd) comes next.
+
+## Common mistakes
+
+- **Rounding to whole batches.** It may break a limit or miss the best whole plan.
+- **Forgetting a limit.** Then the profit may grow forever. The corner code does not notice.
+- **Forgetting the minus.** To maximise a profit, minimise its negative.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Plan a Factory's Production with a Linear Program](https://www.deep-ml.com/problems/2188)
+- [Least Absolute Deviations as a Linear Program](https://www.deep-ml.com/math-problems/456)
+- [Active-Set QP with KKT Certificates](https://www.deep-ml.com/problems/1785)
+
+## Sources
+
+- [Lecture 5, Convex Optimization I](https://see.stanford.edu/Course/EE364A), Stephen Boyd, Stanford EE364A: linear programs
+- [Lecture 2, Convex Optimization I](https://www.youtube.com/watch?v=P3W_wFZ2kUo), Jacob Mattingley (guest lecturer): convex sets
+- [Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/), Boyd and Vandenberghe, sections 2.1, 2.3 and 4.2 to 4.4 (free PDF)

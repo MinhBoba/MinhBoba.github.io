@@ -1,0 +1,242 @@
+---
+title: "Regression Metrics: RMSE, MAE and R-Squared"
+subtitle: "Classical ML · Lecture 2, part 2"
+lecture: 2.2
+route: 40
+date: "2026-12-24"
+description: "Score a model that predicts numbers, and read in its errors what it is missing."
+categories: ["Metrics", Regression, Residuals]
+---
+
+{{< video https://www.youtube.com/watch?v=2AQKmw14mHM title="StatQuest: R-squared, Clearly Explained" >}}
+
+**After this page you can** score number predictions in three ways, say how one outlier changes each score, and use the leftover errors to see what a model misses.
+
+**Read first:** [Linear regression](lecture02-linear-regression.qmd) and [Averages and spread](../../math/mit6041/lecture05-random-variables.qmd).
+
+## The idea
+
+Two friends guess the weight of five pumpkins at a farm (invented numbers):
+
+| Pumpkin | 1 | 2 | 3 | 4 | 5 |
+|:------|---:|---:|---:|---:|---:|
+| Real weight (kg) | 2 | 4 | 6 | 8 | 10 |
+| Friend A | 4 | 2 | 8 | 6 | 12 |
+| Friend B | 2 | 4 | 6 | 8 | 15 |
+
+Who is better? Friend A is wrong by 2 kg every time. Friend B is perfect four times and then wrong by 5 kg.
+
+- Take the average size of the mistakes: A has 2 kg, B has 1 kg. **B wins.**
+- Square the mistakes first, because one big mistake is worse than many small ones: A has 4, B has 25 / 5 = 5. **A wins.**
+
+Both answers are right. A metric is a decision about what a mistake costs, so make it before you compare models.
+
+One question is left: is 2 kg good or bad? Compare it with somebody who knows only the average weight and says "6 kg" every time. If you cannot beat that person, you have learned nothing about pumpkins.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Average size of the errors
+
+$$
+\begin{aligned}
+e^{(i)} &= y^{(i)} - \hat{y}^{(i)} \\
+\text{RMSE} &= \sqrt{\frac{1}{n} \sum_{i=1}^{n} \left( e^{(i)} \right)^2} \\
+\text{MAE} &= \frac{1}{n} \sum_{i=1}^{n} \left\lvert e^{(i)} \right\rvert
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $y^{(i)},\ \hat{y}^{(i)}$ | Real value and guess for example $i$ |
+| $e^{(i)}$ | **Residual**, real minus guess: above 0 means that the guess was too low |
+| $\text{RMSE}$ | Root mean squared error, in the unit of $y$ (kg). Without the root it is the **MSE**, in kg² |
+| $\text{MAE}$ | Mean absolute error, also in the unit of $y$ |
+
+:::
+
+::: {.formula-part}
+
+### R squared
+
+$$R^2 = 1 - \frac{\sum_{i=1}^{n} \left( y^{(i)} - \hat{y}^{(i)} \right)^2}{\sum_{i=1}^{n} \left( y^{(i)} - \bar{y} \right)^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\bar{y}$ | Mean of the real values that you score |
+| Top | Squared error of your guesses |
+| Bottom | Squared error of always guessing $\bar{y}$; it must not be 0 |
+| $R^2$ | 1 is perfect, 0 is as good as the mean, below 0 is worse than the mean |
+
+:::
+
+::: {.formula-part}
+
+### The best single guess
+
+$$
+\begin{aligned}
+\arg\min_{c} \sum_{i=1}^{n} \left( y^{(i)} - c \right)^2 &= \text{mean} \\
+\arg\min_{c} \sum_{i=1}^{n} \left\lvert y^{(i)} - c \right\rvert &= \text{median}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $c$ | One guess for all examples |
+| $\arg\min_{c}$ | "The $c$ that gives the smallest value" |
+| $\text{median}$ | The middle value after sorting; with an even $n$, every point between the two middle ones is equally good |
+
+:::
+
+:::
+
+**Why the mean?** The squared sum is a bowl in $c$, with slope $-2 \sum_i (y^{(i)} - c)$. The slope is 0 when the distances above and below $c$ cancel, which happens at the mean.
+
+**Why the median?** Move $c$ up a little. It gets closer to every value above it and further from every value below it. This pays off until as many values lie below as above.
+
+**Can $R^2$ be negative?** Not for least squares with an intercept, scored on its own training data: that line could always choose the mean. For new data there is no such promise. There, $\bar{y}$ is the mean of the new values, as in scikit-learn. Nobody knows it in advance, so it is a strict baseline.
+
+## Worked example
+
+| Guesses | Residuals (kg) | Sum of squares |
+|:------|:------|---:|
+| Friend A | -2, 2, -2, 2, -2 | 20 |
+| Friend B | 0, 0, 0, 0, -5 | 25 |
+| Always 6 kg | -4, -2, 0, 2, 4 | 40 |
+
+- **MAE:** A has $10 / 5 = \mathbf{2}$ kg and B has $5 / 5 = \mathbf{1}$ kg
+- **RMSE:** A has $\sqrt{20 / 5} = \mathbf{2}$ kg and B has $\sqrt{25 / 5} = \mathbf{2.24}$ kg
+- **R squared:** A has $1 - 20/40 = \mathbf{0.5}$ and B has $1 - 25/40 = \mathbf{0.375}$
+
+A third friend remembers a giant from last year and always says 12 kg. The residuals are -10, -8, -6, -4 and -2, and their squares add up to 220. So $R^2 = 1 - 220/40 = \mathbf{-4.5}$: much worse than saying "6 kg".
+
+**One outlier.** Replace the 10 kg pumpkin by a giant of 60 kg. The mean jumps from 6 to $80 / 5 = \mathbf{16}$ kg. The median stays at $\mathbf{6}$ kg.
+
+## Write the code
+
+### The three scores
+
+```{.python filename="metrics.py"}
+import numpy as np
+
+def rmse(y, guess):
+    """Root mean squared error: big mistakes count more."""
+    return np.sqrt(np.mean((y - guess) ** 2))
+
+def mae(y, guess):
+    """Mean absolute error: every kilogram counts the same."""
+    return np.mean(np.abs(y - guess))
+
+def r_squared(y, guess):
+    """1 = perfect, 0 = as good as the mean of y, below 0 = worse."""
+    return 1 - np.sum((y - guess) ** 2) / np.sum((y - y.mean()) ** 2)
+
+real = np.array([2.0, 4, 6, 8, 10])
+guesses = {"friend A": np.array([4.0, 2, 8, 6, 12]),
+           "friend B": np.array([2.0, 4, 6, 8, 15]),
+           "always 12": np.full(5, 12.0)}
+print("            MAE  RMSE     R2")
+for name, guess in guesses.items():
+    print(f"{name:10s}{mae(real, guess):5.2f} {rmse(real, guess):5.2f}"
+          f" {r_squared(real, guess):6.3f}")
+```
+
+```{.text filename="Output"}
+            MAE  RMSE     R2
+friend A   2.00  2.00  0.500
+friend B   1.00  2.24  0.375
+always 12  6.00  6.63 -4.500
+```
+
+### One giant pumpkin
+
+Try every single guess from 0 to 60 kg and keep the best one for each metric:
+
+```{.python filename="outlier.py"}
+candidates = np.linspace(0, 60, 601)                 # 0.0, 0.1, ..., 60.0
+
+def best_guess(y, metric):
+    """The one number that gives the lowest score."""
+    return candidates[np.argmin([metric(y, c) for c in candidates])]
+
+giant = np.array([2.0, 4, 6, 8, 60])
+for name, y in [("normal", real), ("with giant", giant)]:
+    print(f"{name:10s}  best for RMSE: {best_guess(y, rmse):4.1f}"
+          f"  best for MAE: {best_guess(y, mae):4.1f}")
+```
+
+```{.text filename="Output"}
+normal      best for RMSE:  6.0  best for MAE:  6.0
+with giant  best for RMSE: 16.0  best for MAE:  6.0
+```
+
+One pumpkin moves the best guess for the RMSE to 16 kg, where there is no pumpkin at all. A model that is trained on squared errors is pulled in the same way. If outliers are mistakes in the data, the MAE is safer. If they are real and expensive, you want a metric that notices them.
+
+### What the residuals tell you
+
+A pumpkin that is twice as wide is about eight times as heavy, so the weight follows a curve. We fit a straight line anyway, and then a model with width³ as an extra column. Then we take the average residual of narrow, middle and wide pumpkins:
+
+```{.python filename="residuals.py"}
+rng = np.random.default_rng(0)
+
+def harvest(low, high, n=300):
+    """n invented pumpkins: width in cm, weight in kg."""
+    width = rng.uniform(low, high, n)
+    return width, 0.3 * (width / 10) ** 3 + rng.normal(0, 1, n)
+
+def line(width):
+    """Columns: ones for the intercept, then the width."""
+    return np.column_stack([np.ones(len(width)), width])
+
+def line_and_cube(width):
+    """The same columns plus the width cubed."""
+    return np.column_stack([line(width), width ** 3])
+
+width, kg = harvest(20, 50)
+new_width, new_kg = harvest(50, 60)                      # larger than all the others
+print("model     narrow middle   wide    R2  R2 on larger ones")
+for name, columns in [("line", line), ("+ width^3", line_and_cube)]:
+    w = np.linalg.lstsq(columns(width), kg, rcond=None)[0]
+    residual = kg - columns(width) @ w
+    groups = [residual[(width >= a) & (width < a + 10)].mean() for a in (20, 30, 40)]
+    print(f"{name:9s}" + "".join(f"{g:7.2f}" for g in groups)
+          + f" {r_squared(kg, columns(width) @ w):5.2f}"
+          f" {r_squared(new_kg, columns(new_width) @ w):6.2f}")
+```
+
+```{.text filename="Output"}
+model     narrow middle   wide    R2  R2 on larger ones
+line        1.35  -2.15   0.75  0.95  -1.53
++ width^3  -0.07   0.12  -0.05  0.99   0.98
+```
+
+The line has a high $R^2$, but its residuals have a pattern: the guesses are too low, too high and too low again. A pattern means that the model misses something you could add. With width³ the averages are close to 0, and only noise is left. The missing curve was not harmless: on larger pumpkins the line is worse than always guessing their mean weight.
+
+## Common mistakes
+
+- **Trusting $R^2$ alone.** A high value does not prove that the shape is right. Look at the residuals in groups, or plot them.
+- **Checking only the average residual.** For least squares with an intercept it is always 0 on the training data.
+- **Comparing $R^2$ between data sets.** The bottom depends on how spread out $y$ is. The same error in kg gives a lower $R^2$ when all pumpkins weigh about the same.
+- **Reporting the MSE as if it were in kg.** It is in kg². Take the root first.
+- **Scoring on the training data only.** The number that counts comes from [data the model has not seen](lecture08-overfitting-regularization.qmd).
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [How wrong is the forecast?](https://www.deep-ml.com/intuition/how-wrong)
+- [One outlier ruins it](https://www.deep-ml.com/intuition/one-outlier-ruins-it)
+- [Better than guessing the average?](https://www.deep-ml.com/intuition/better-than-average)
+- [Calculate R-squared for Regression Analysis](https://www.deep-ml.com/problems/69)
+- [Least Absolute Deviations as a Linear Program](https://www.deep-ml.com/math-problems/456)
+
+## Sources
+
+- [R-squared, Clearly Explained](https://www.youtube.com/watch?v=2AQKmw14mHM), StatQuest
+- [Metrics and scoring](https://scikit-learn.org/stable/modules/model_evaluation.html), scikit-learn documentation, the part on regression metrics
+- [An Introduction to Statistical Learning](https://www.statlearning.com/), James, Witten, Hastie and Tibshirani, the chapter on linear regression (free PDF)
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), chapter 1 (linear regression)

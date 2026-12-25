@@ -1,0 +1,254 @@
+---
+title: "Diffusion Models: Undo the Noise"
+subtitle: "Efficient ML · Lecture 16"
+lecture: 16
+route: 501
+date: "2026-12-24"
+description: "Add noise in small steps, learn to guess it, and walk back from pure noise to new data."
+categories: ["Generative Models", Diffusion, Denoising]
+---
+
+{{< video https://www.youtube.com/watch?v=nFE1euQ_Wtw title="MIT 6.5940 Fall 2023, Lecture 16: Diffusion Model" >}}
+
+**After this page you can** add noise to data in one jump, compute one step back by hand, and write a complete diffusion model for single numbers in NumPy.
+
+**Read first:** [The normal curve](../../math/mit6041/lecture08-normal-distribution.qmd), [Bayes' rule](../../math/mit6041/lecture02-conditioning-bayes.qmd) and [variational autoencoders](../deep-learning-book/lecture20-10-variational-autoencoders.qmd).
+
+## The idea
+
+You draw with a stick on a beach. The groove is 2 cm deep, and the sand beside it is pushed up by 1 cm. Then the wind comes. Every hour it takes away a tenth of each height and moves each spot up or down a little, by chance.
+
+After one hour the groove is about 1.8 cm deep, after two hours 1.62 cm. After a day only 0.16 cm is left, hidden under random bumps.
+
+Can you go back? If you must guess the whole drawing at once, the safest guess is the average of all drawings that fit, and that is nearly flat sand. But to go back **one hour** you need much less: guess what the wind added, take a little of it away, and let chance move the sand again. Do this 24 times.
+
+You do not get your old drawing. You get one that **could** have been there, and another one each time. That is what we want: a machine that makes new examples.
+
+A **diffusion model** has these two directions. Forward: add noise, with nothing to learn. Backward: a network guesses the noise, step by step.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Forward: one step, or one jump
+
+$$\begin{aligned} \mathbf{x}_t &= \sqrt{1 - \beta_t}\; \mathbf{x}_{t-1} + \sqrt{\beta_t}\; \boldsymbol{\epsilon}_t \\ \mathbf{x}_t &= \sqrt{\bar\alpha_t}\; \mathbf{x}_0 + \sqrt{1 - \bar\alpha_t}\; \boldsymbol{\epsilon} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}_0,\ \mathbf{x}_t$ | The clean example, and the same after $t$ steps |
+| $\beta_t$ | Variance of the noise in step $t$, a small number that you choose |
+| $\boldsymbol{\epsilon}_t,\ \boldsymbol{\epsilon}$ | Standard normal noise, new and independent in every step |
+| $\bar\alpha_t = \prod_{s=1}^{t} (1 - \beta_s)$ | Shrinks with every step; close to 0 after the last step $T$ |
+
+:::
+
+::: {.formula-part}
+
+### Training: guess the noise
+
+$$\mathcal{L} = \mathbb{E}\Big[ \big\lVert \boldsymbol{\epsilon} - \boldsymbol{\epsilon}_\theta(\mathbf{x}_t, t) \big\rVert_2^2 \Big]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\boldsymbol{\epsilon}$ | The noise that you added yourself, so you know it |
+| $\boldsymbol{\epsilon}_\theta(\mathbf{x}_t, t)$ | The guess of a network with weights $\theta$ |
+| $\mathbb{E}$ | Average over examples, steps $t$ and noise |
+
+:::
+
+::: {.formula-part}
+
+### Backward: one step
+
+$$\begin{gathered} \mathbf{x}_{t-1} = \boldsymbol{\mu}_t + \sigma_t\, \mathbf{z} \\[0.6em] \boldsymbol{\mu}_t = \frac{1}{\sqrt{1 - \beta_t}} \left( \mathbf{x}_t - \frac{\beta_t}{\sqrt{1 - \bar\alpha_t}}\, \boldsymbol{\epsilon}_\theta(\mathbf{x}_t, t) \right) \end{gathered}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\boldsymbol{\mu}_t$ | Average of $\mathbf{x}_{t-1}$ if the guess is the best one |
+| $\mathbf{z}$ | Fresh standard normal noise; 0 in the last step |
+| $\sigma_t$ | Its size. Here $\sigma_t^2 = \beta_t$; the other usual choice is a bit smaller |
+
+:::
+
+::: {.formula-part}
+
+### The best guess, if you know the data
+
+$$\boldsymbol{\epsilon}^*(\mathbf{x}_t, t) = \frac{\mathbf{x}_t - \sqrt{\bar\alpha_t}\; \mathbb{E}[\mathbf{x}_0 \mid \mathbf{x}_t]}{\sqrt{1 - \bar\alpha_t}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbb{E}[\mathbf{x}_0 \mid \mathbf{x}_t]$ | Average of all clean examples, weighted by how well each explains $\mathbf{x}_t$ (Bayes' rule) |
+
+:::
+
+:::
+
+**Why the jump works.** Independent normal noises add up to normal noise, and their variances add. After two steps the variance is $(1 - \beta_2)\beta_1 + \beta_2 = 1 - (1 - \beta_1)(1 - \beta_2) = 1 - \bar\alpha_2$, and so on.
+
+**Why the step back works.** For a squared loss, the best guess is [the average](../../math/mit6041/lecture12-iterated-expectations.qmd), here the average noise that is hidden in $\mathbf{x}_t$. The last step gave $\beta_t$ of the total noise variance $1 - \bar\alpha_t$, so on average this share of the hidden noise came from it. Take the share away, undo the shrinking, and you have $\boldsymbol{\mu}_t$.
+
+For small $\beta_t$ the step back is close to a normal curve, so a mean and a spread describe it. One big jump back can have several peaks.
+
+## Worked example
+
+Each spot has one of two heights: −2 (30% of the spots) or 1 (70%). Take $\beta = 0.19$ in both hours, so one hour keeps $\sqrt{0.81} = 0.9$ of the height.
+
+**Forward.** After two hours $\bar\alpha_2 = 0.81^2 = 0.656$. So $\sqrt{\bar\alpha_2} = 0.81$, and the noise has variance $0.344$ and spread $0.5864$.
+
+**One step back.** You find $x_2 = -0.5$. Was it −2 or 1 at the start? The bell is $e^{-\text{distance}^2 / (2 \cdot 0.344)}$.
+
+| Start | Expected now | Weight: share × bell | Chance |
+|------:|------:|:------|------:|
+| −2 | −1.62 | $0.3 \cdot e^{-1.12^2 / 0.688} = 0.048$ | 0.456 |
+| 1 | 0.81 | $0.7 \cdot e^{-1.31^2 / 0.688} = 0.058$ | 0.544 |
+
+- average start: $0.456 \cdot (-2) + 0.544 \cdot 1 = -0.368$
+- best noise guess: $(-0.5 + 0.81 \cdot 0.368) / 0.5864 = \mathbf{-0.344}$
+- average one hour earlier: $\mu = (-0.5 + \frac{0.19}{0.5864} \cdot 0.344) / 0.9 = \mathbf{-0.432}$
+
+## Write the code
+
+### One step back
+
+```{.python filename="one_step.py"}
+import numpy as np
+
+heights, share = np.array([-2.0, 1.0]), np.array([0.3, 0.7])
+
+def average_start(x, abar):
+    """E[x0 | x]: both heights, weighted with Bayes' rule. x: (n,)."""
+    far = x[:, None] - np.sqrt(abar) * heights                # (n, 2)
+    log_w = np.log(share) - far ** 2 / (2 * (1 - abar))
+    w = np.exp(log_w - log_w.max(axis=1, keepdims=True))      # largest weight is 1
+    return w @ heights / w.sum(axis=1)
+
+def best_noise(x, abar):
+    """The noise that x contains on average."""
+    return (x - np.sqrt(abar) * average_start(x, abar)) / np.sqrt(1 - abar)
+
+def step_back(x, noise, beta, abar):
+    """Mean of the height one step earlier."""
+    return (x - beta / np.sqrt(1 - abar) * noise) / np.sqrt(1 - beta)
+
+x2 = np.array([-0.5])
+noise = best_noise(x2, 0.81 ** 2)
+earlier = step_back(x2, noise, 0.19, 0.81 ** 2)
+print("noise", noise.round(3), " one hour earlier", earlier.round(3))
+
+rng = np.random.default_rng(0)                                # let the wind blow
+x0 = rng.choice(heights, size=2_000_000, p=share)
+x1 = 0.9 * x0 + np.sqrt(0.19) * rng.normal(size=len(x0))
+x2 = 0.9 * x1 + np.sqrt(0.19) * rng.normal(size=len(x0))
+print("variance of the noise after two hours:", (x2 - 0.81 * x0).var().round(3))
+print("real average one hour earlier:", x1[np.abs(x2 + 0.5) < 0.02].mean().round(2))
+```
+
+```{.text filename="Output"}
+noise [-0.344]  one hour earlier [-0.432]
+variance of the noise after two hours: 0.344
+real average one hour earlier: -0.43
+```
+
+The simulated wind agrees with both formulas.
+
+### From pure noise to a drawing
+
+```{.python filename="sample.py"}
+T = 100
+beta = np.linspace(0.001, 0.15, T)
+abar = np.cumprod(1 - beta)                                   # almost 0 at the end
+
+def sample(guess, seed=0, n=5000, fresh_noise=True):
+    """Start with pure noise and walk back. guess(x, t) gives the noise."""
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    for t in range(T - 1, -1, -1):
+        x = step_back(x, guess(x, t), beta[t], abar[t])
+        if fresh_noise and t > 0:
+            x = x + np.sqrt(beta[t]) * rng.normal(size=n)
+    return x
+
+def report(name, x):
+    """Share of the new heights that are close to one of the two real ones."""
+    groove, side = [np.mean(np.abs(x - h) < 0.2) for h in heights]
+    print(f"{name:15s} near -2: {groove:3.0%}  near 1: {side:4.0%}"
+          f"  elsewhere: {1 - groove - side:4.0%}")
+
+def exact(x, t):
+    return best_noise(x, abar[t])
+
+start = np.random.default_rng(0).normal(size=5000)
+report("one big jump", average_start(start, abar[-1]))
+report("100 steps", sample(exact))
+report("no fresh noise", sample(exact, fresh_noise=False))
+```
+
+```{.text filename="Output"}
+one big jump    near -2:  0%  near 1:   0%  elsewhere: 100%
+100 steps       near -2: 30%  near 1:  70%  elsewhere:   0%
+no fresh noise  near -2:  0%  near 1: 100%  elsewhere:   0%
+```
+
+The big jump gives about $0.3 \cdot (-2) + 0.7 \cdot 1 = 0.1$, the average height, which no spot has. A hundred small steps give both heights with the right shares. Without the fresh noise, every sample ends in the larger group.
+
+### Learn the guess from examples
+
+In practice nobody knows the best guess. So **train**: take an example, choose a step, add noise, and learn to name that noise. Our model is a table. For each step it cuts the heights into 61 bins and stores the average noise in each bin.
+
+```{.python filename="learned.py"}
+bins = np.linspace(-3, 3, 61)                                 # middle of each bin
+
+def train(seed, n=20_000):
+    """For every step: average noise per bin. It sees only examples."""
+    rng, model = np.random.default_rng(seed), []
+    for t in range(T):
+        x0 = rng.choice(heights, size=n, p=share)             # real examples
+        noise = rng.normal(size=n)
+        x = np.sqrt(abar[t]) * x0 + np.sqrt(1 - abar[t]) * noise      # one jump
+        k = np.abs(x[:, None] - bins).argmin(axis=1)          # nearest bin
+        count = np.bincount(k, minlength=len(bins))
+        total = np.bincount(k, weights=noise, minlength=len(bins))
+        seen = count > 0
+        model.append((bins[seen], total[seen] / count[seen]))
+    return model
+
+for seed in range(3):
+    model = train(seed)
+    report(f"learned, run {seed}", sample(lambda x, t: np.interp(x, *model[t]), seed))
+```
+
+```{.text filename="Output"}
+learned, run 0  near -2: 30%  near 1:  70%  elsewhere:   0%
+learned, run 1  near -2: 30%  near 1:  70%  elsewhere:   0%
+learned, run 2  near -2: 29%  near 1:  71%  elsewhere:   0%
+```
+
+The table learned only from examples, and it still gives both groups with nearly the right shares. A picture has far too many numbers for bins. There a network takes the place of the table, usually a U-Net or a transformer. It gets the noisy picture and $t$, and returns noise of the same shape.
+
+A [VAE](../deep-learning-book/lecture20-10-variational-autoencoders.qmd) also turns data into noise and back, but its encoder is learned and its code is usually small. Here the way to the noise is fixed, and $\mathbf{x}_T$ is as large as the data. The noise loss is a simplified version of the same kind of lower bound.
+
+## Common mistakes
+
+- **Forgetting the fresh noise.** With this step formula, the smaller group disappears, as above. Samplers without fresh noise, such as DDIM, use another formula.
+- **Mixing up $\beta_t$ and $\bar\alpha_t$.** $\beta_t$ belongs to one step, $\bar\alpha_t$ to all steps so far.
+- **Stopping the forward way too early.** If $\bar\alpha_T$ is not close to 0, some drawing is left in $\mathbf{x}_T$, and a start from pure noise does not fit.
+- **Hiding $t$ from the network.** The same picture needs another guess when it contains more noise.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Fade to static](https://www.deep-ml.com/intuition/fade-to-static)
+- [Exponential Moving Average (EMA) for Diffusion Model Weights](https://www.deep-ml.com/problems/401)
+- [DDIM: Non-Markovian Forward Processes and Deterministic Sampling](https://www.deep-ml.com/math-problems/250)
+
+## Sources
+
+- [Lecture 16: Diffusion Model](https://www.youtube.com/watch?v=nFE1euQ_Wtw), MIT 6.5940, Fall 2023
+- [Course page with slides](https://hanlab.mit.edu/courses/2023-fall-65940)
+- [Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239), Ho, Jain and Abbeel, 2020: the first three formulas
+- [Understanding Deep Learning](https://udlbook.github.io/udlbook/), Simon Prince, the chapter on diffusion models (free PDF)

@@ -1,0 +1,274 @@
+---
+title: "Actor-Critic: Learn with a Coach"
+subtitle: "Reinforcement Learning · Lecture 7, part 2"
+lecture: 7.2
+route: 591
+date: "2026-12-24"
+description: "One part chooses the actions, a second part says after every step if it went better than expected."
+categories: ["Reinforcement Learning", Actor-critic, Advantage]
+---
+
+{{< video https://www.youtube.com/watch?v=AKbX1Zvo7r8 title="Pieter Abbeel, Foundations of Deep RL, Lecture 3: Policy Gradients and Advantage Estimation" >}}
+
+**After this page you can** compute TD errors and advantages by hand, write generalised advantage estimation as a short backward loop, and train a small actor-critic.
+
+**Read first:** [Policy gradients](lecture07-policy-gradient.qmd), for the softmax policy and the baseline, and [Monte Carlo and TD](lecture04-monte-carlo-td.qmd), for the TD error.
+
+## The idea
+
+You play a rally of table tennis, and your coach watches. At every moment the coach has a guess: out of 10 rallies like this one, how many do you win?
+
+- The rally starts: **6** of 10.
+- You play a good ball to the corner. Now it is **9** of 10. "Better than I expected."
+- Your next ball is too soft. Back to **6** of 10. "Worse than I expected."
+- You attack and win the point: **10** of 10. "Better than I expected."
+
+With [REINFORCE](lecture07-policy-gradient.qmd) you learn only from the end: you won, so all three strokes get praise. The coach knows more: the second stroke was bad. And you hear it at once.
+
+This is **actor-critic**. The player is the **actor**: it chooses. The coach is the **critic**: it guesses how well things will go. Both learn.
+
+But a new coach guesses badly. Should you trust the coach or the final result? One number between 0 and 1 sets this.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Advantage: better than usual?
+
+$$A(s, a) = Q(s, a) - V(s)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $Q(s, a)$ | Average return if you take action $a$ now and then follow the policy |
+| $V(s)$ | Average return if you follow the policy from $s$ on |
+| $A(s, a)$ | Above 0: this action is better than your usual play |
+
+:::
+
+::: {.formula-part}
+
+### TD error: the coach's remark
+
+$$\delta_t = R_{t+1} + \gamma V(s_{t+1}) - V(s_t)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $R_{t+1}$ | Reward of this step |
+| $V(s_t),\ V(s_{t+1})$ | The critic's guess before and after the step |
+| $\gamma$ | Discount |
+| episode is over | Use 0 for $V(s_{t+1})$ |
+| only cut off by a time limit | Keep $V(s_{t+1})$: the task would go on |
+
+:::
+
+::: {.formula-part}
+
+### Generalised advantage estimation (GAE)
+
+$$\begin{aligned} \hat{A}_t &= \sum_{l=0}^{T-t-1} (\gamma\lambda)^l\, \delta_{t+l} \\ &= \delta_t + \gamma\lambda\, \hat{A}_{t+1} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\hat{A}_t$ | Estimate of the advantage of step $t$ |
+| $T$ | Number of steps. Start with $\hat{A}_T = 0$ and go backwards |
+| $\lambda = 0$ | Only the next remark: $\hat{A}_t = \delta_t$ |
+| $\lambda = 1$ | If the episode ended: real return minus guess, $G_t - V(s_t)$ |
+
+:::
+
+::: {.formula-part}
+
+### Both learn
+
+$$\begin{aligned} V(s_t) &\leftarrow V(s_t) + \beta\, \delta_t \\ \theta &\leftarrow \theta + \alpha\, \hat{A}_t\, \nabla_\theta \log \pi(a_t \mid s_t) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\alpha,\ \beta$ | Step sizes of the actor and of the critic |
+| $\pi(a_t \mid s_t)$ | Chance of the chosen action; $\nabla_\theta \log \pi$ makes it more likely |
+| $\theta$ | Weights of the actor, here a table of scores |
+
+:::
+
+:::
+
+**Why is a TD error an advantage?** Suppose the critic is right: $V$ is the true value of your current policy. Then the average of $R_{t+1} + \gamma V(s_{t+1})$ after action $a$ is $Q(s, a)$, so the average of $\delta_t$ is $A(s, a)$.
+
+**Why $\lambda$?** A critic that still learns makes mistakes. With $\lambda = 0$ they go straight into the advantage: this is **bias**. With $\lambda = 1$ and a finished episode, all guesses between now and the end cancel. The critic is then only a baseline, which adds no bias. But the luck of every later step is inside: this is **variance**. Values such as 0.95 lie between the two.
+
+## Worked example
+
+The rally of the story: guesses 0.6, 0.9, 0.6, rewards 0, 0, 1, and $\gamma = 1$.
+
+**TD errors:**
+
+- $\delta_0 = 0 + 0.9 - 0.6 = \mathbf{0.3}$
+- $\delta_1 = 0 + 0.6 - 0.9 = \mathbf{-0.3}$
+- $\delta_2 = 1 + 0 - 0.6 = \mathbf{0.4}$, because the rally is over
+
+**GAE with $\lambda = 0.5$**, from the last stroke to the first:
+
+- $\hat{A}_2 = \mathbf{0.4}$
+- $\hat{A}_1 = -0.3 + 0.5 \cdot 0.4 = \mathbf{-0.1}$
+- $\hat{A}_0 = 0.3 + 0.5 \cdot (-0.1) = \mathbf{0.25}$
+
+| $\lambda$ | Stroke 1 | Stroke 2 | Stroke 3 |
+|---:|---:|---:|---:|
+| 0 | 0.3 | −0.3 | 0.4 |
+| 0.5 | 0.25 | −0.1 | 0.4 |
+| 1 | 0.4 | 0.1 | 0.4 |
+
+With $\lambda = 1$ the numbers are 1 minus the guess: the soft ball gets praise, because you won.
+
+## Write the code
+
+### GAE, from the last step to the first
+
+```{.python filename="gae.py"}
+import numpy as np
+
+def gae(rewards, values, last_value, lam, gamma=1.0):
+    """TD errors and advantages. last_value: 0 if over, a guess if cut off."""
+    next_values = np.append(values[1:], last_value)
+    delta = rewards + gamma * next_values - values
+    A, following = np.zeros(len(delta)), 0.0
+    for t in reversed(range(len(delta))):
+        following = delta[t] + gamma * lam * following
+        A[t] = following
+    return delta, A
+
+rewards, values = np.array([0.0, 0, 1]), np.array([0.6, 0.9, 0.6])
+for lam in [0, 0.5, 1]:
+    print(lam, gae(rewards, values, 0.0, lam)[1].round(2))
+```
+
+```{.text filename="Output"}
+0 [ 0.3 -0.3  0.4]
+0.5 [ 0.25 -0.1   0.4 ]
+1 [0.4 0.1 0.4]
+```
+
+### Bias against variance
+
+An invented game has three positions: under pressure, neutral, on top. An attack ends the rally and wins with chance 0.2, 0.5 or 0.9. A safe ball moves you one position up or down, by a fair coin. Below "under pressure" the point is lost; higher than "on top" you cannot go.
+
+Best plan: play safe until you are on top, then attack. From neutral it wins 60%, and an attack at once only 50%. So the first safe ball should get 0.1 more than an attack.
+
+Take a poor critic that says 0.5 everywhere. It gives the attack $0.5 - 0.5 = 0$ on average, for every $\lambda$. And the first safe ball?
+
+```{.python filename="bias_variance.py"}
+WIN = [0.2, 0.5, 0.9]                    # attack from: under pressure, neutral, on top
+
+def softmax(scores):
+    e = np.exp(scores - scores.max())
+    return e / e.sum()
+
+def rally(theta, rng):
+    """Play from neutral. Returns positions, actions (1 = attack) and rewards."""
+    s, steps = 1, []
+    while s >= 0:
+        a = int(rng.random() < softmax(theta[s])[1])
+        if a == 1:
+            steps.append((s, a, float(rng.random() < WIN[s])))
+            break
+        steps.append((s, a, 0.0))
+        s = min(s + 1, 2) if rng.random() < 0.5 else s - 1    # below 0: point lost
+    return [np.array(column) for column in zip(*steps)]
+
+best = np.array([[9.0, -9], [9, -9], [-9, 9]])                # safe, safe, attack
+rng = np.random.default_rng(0)
+rallies = [rally(best, rng) for _ in range(10_000)]
+for lam in [0, 0.5, 0.9, 1]:
+    first = [gae(r, np.full(len(r), 0.5), 0.0, lam)[1][0] for s, a, r in rallies]
+    print(f"lambda {lam:3}: average {np.mean(first):.2f}  spread {np.std(first):.2f}")
+```
+
+```{.text filename="Output"}
+lambda   0: average 0.00  spread 0.00
+lambda 0.5: average 0.04  spread 0.21
+lambda 0.9: average 0.08  spread 0.42
+lambda   1: average 0.10  spread 0.49
+```
+
+With $\lambda = 0$ the safe ball looks no better than the attack. A larger $\lambda$ comes closer to 0.1, and it jumps more.
+
+### Train the actor and the critic
+
+```{.python filename="actor_critic.py"}
+def train(start, lam, seed, rallies=4000, alpha=0.1, beta=0.05):
+    """The critic starts at `start`. Returns: wins, attack from neutral?, critic."""
+    rng = np.random.default_rng(seed)
+    theta, V, won = np.zeros((3, 2)), np.full(3, start), []
+    for _ in range(rallies):
+        s, a, r = rally(theta, rng)
+        delta, A = gae(r, V[s], 0.0, lam)                     # the rally is over: 0
+        grad = np.eye(2)[a] - np.array([softmax(theta[k]) for k in s])
+        np.add.at(theta, s, alpha * A[:, None] * grad)        # actor
+        np.add.at(V, s, beta * delta)                         # critic
+        won.append(r[-1])
+    return np.mean(won[-500:]), softmax(theta[1])[1] > 0.5, V
+
+print("start  lambda  wins  attacks from neutral  critic")
+for start, lam in [(0.0, 0), (0.0, 0.9), (0.0, 1), (0.5, 0)]:
+    wins, attacks, V = zip(*[train(start, lam, seed) for seed in range(10)])
+    print(f"{start:5}  {lam:6}  {np.mean(wins):.2f}  {sum(attacks)} of 10 runs         ",
+          np.mean(V, axis=0).round(2))                        # average of 10 runs
+```
+
+```{.text filename="Output"}
+start  lambda  wins  attacks from neutral  critic
+  0.0       0  0.54  5 of 10 runs          [0.26 0.5  0.86]
+  0.0     0.9  0.60  0 of 10 runs          [0.28 0.58 0.89]
+  0.0       1  0.59  0 of 10 runs          [0.28 0.61 0.91]
+  0.5       0  0.60  0 of 10 runs          [0.28 0.59 0.9 ]
+```
+
+In row 1 the critic starts at 0, so a safe ball seems to bring nothing, while an attack can pay at once. The actor believes this, and half of the runs still attack from neutral at the end. With 0.9 or 1 the real results count too, and no run does. A better start of the critic also helps.
+
+So $\lambda = 0$ is risky while the critic is wrong. This does not show that 0.9 is best: 1 does as well here.
+
+### Over, or only cut off?
+
+You train alone against a wall: 1 point per stroke, you never miss, and $\gamma = 0.9$. The true value is $1 / (1 - 0.9) = 10$. The hall closes after 10 strokes:
+
+```{.python filename="time_limit.py"}
+for name, trust in [("cut off: keep the guess", True), ("treated as the end", False)]:
+    v = 0.0
+    for _ in range(5000):
+        last_value = v if trust else 0.0
+        delta, _ = gae(np.ones(10), np.full(10, v), last_value, lam=0, gamma=0.9)
+        v += 0.1 * delta.mean()
+    print(f"{name:24s} value {v:.2f}")
+```
+
+```{.text filename="Output"}
+cut off: keep the guess  value 10.00
+treated as the end       value 5.26
+```
+
+The second critic believes that nothing comes after stroke 10, which is not true.
+
+[PPO](../cs336/lecture16-ppo-grpo.qmd) usually takes its advantages from GAE, with neural networks as actor and critic.
+
+## Common mistakes
+
+- **One flag for "over" and "cut off".** Use 0 only for a real end. In both cases, start again with $\hat{A} = 0$.
+- **Letting the actor's slope flow into the critic.** In the actor's update, the advantage is a fixed number.
+- **Thinking that $\lambda$ is a second $\gamma$.** $\gamma$ says how much later rewards count. A small $\lambda$ says that you trust the critic.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Don’t wait for the end](https://www.deep-ml.com/intuition/dont-wait-for-the-end)
+- [Random Walk: TD vs Monte Carlo](https://www.deep-ml.com/problems/514)
+- [Gradient Bandits as Stochastic Gradient Ascent](https://www.deep-ml.com/math-problems/219)
+
+## Sources
+
+- [Lecture 3: Policy Gradients and Advantage Estimation](https://www.youtube.com/watch?v=AKbX1Zvo7r8), Pieter Abbeel, Foundations of Deep RL
+- [High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438), Schulman and others, 2015
+- [Reinforcement Learning: An Introduction](http://incompleteideas.net/book/the-book-2nd.html), Sutton and Barto, section 13.5 (free online)
+- [Time Limits in Reinforcement Learning](https://arxiv.org/abs/1712.00378), Pardo and others, 2017

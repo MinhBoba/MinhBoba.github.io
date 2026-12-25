@@ -1,0 +1,255 @@
+---
+title: "Lasso and Elastic Net"
+subtitle: "Classical ML · Lecture 8, part 3"
+lecture: 8.3
+route: 51
+date: "2026-12-24"
+description: "Let a linear model drop the features that do not matter, and see why the lasso can and ridge cannot."
+categories: ["Regularization", Lasso, Feature selection]
+---
+
+{{< video https://www.youtube.com/watch?v=NGf0voTMlcs title="StatQuest: Regularization Part 2, Lasso (L1) Regression" >}}
+
+**After this page you can** explain why the lasso gives weights of exactly 0, write it in NumPy with coordinate descent, and choose between lasso, ridge and elastic net.
+
+**Read first:** [Overfitting and ridge](lecture08-overfitting-regularization.qmd) and [Linear regression](lecture02-linear-regression.qmd).
+
+## The idea
+
+You cook the same soup many times. Each time you change the amounts of ten spices, and your guests give points. Only two spices matter, salt and chilli, but you do not know that.
+
+For each spice you compute its **pull**: how strongly the points follow it. By luck, no pull is exactly 0 (invented numbers):
+
+| Spice | Pull | Ridge: half of it | Lasso: 1 closer to 0 |
+|:------|------:|------:|------:|
+| salt | 3 | 1.5 | 2 |
+| chilli | −2 | −1 | −1 |
+| cumin | 0.5 | 0.25 | **0** |
+| mint | −0.3 | −0.15 | **0** |
+
+Both methods make the weights smaller, so that luck counts less. The table shows how, if the spices do not move together:
+
+- **Ridge divides.** Half of a small number is still not 0. All ten spices stay in the recipe.
+- **Lasso subtracts.** Every weight pays the same fixed price. Cumin earns less than the price, so it is out.
+
+So the lasso also **selects**: it gives you a short list of spices.
+
+## The formulas
+
+Every feature is scaled first: mean 0 and mean square 1. The average is taken off $y$, so there is no intercept.
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Lasso
+
+$$\begin{aligned} J(\mathbf{w}) = {} & \frac{1}{2n}\sum_{i=1}^{n} \left(y^{(i)} - \mathbf{w}^\top \mathbf{x}^{(i)}\right)^2 \\ & + \lambda \sum_{j=1}^{d} \lvert w_j \rvert \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{x}^{(i)}, y^{(i)}$ | Soup $i$ of $n$: its $d$ spices and its points |
+| $\frac{1}{2n}$ | Half the **mean** squared error |
+| $\lambda$ | Price for one unit of weight |
+| $\lvert w_j \rvert$ | Size of weight $j$, without its sign and without a square |
+
+:::
+
+::: {.formula-part}
+
+### Elastic net: both prices
+
+$$\lambda \sum_{j=1}^{d} \left( \rho\, \lvert w_j \rvert + \frac{1 - \rho}{2}\, w_j^2 \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| whole sum | Takes the place of the price in the lasso |
+| $\rho$ | The mix, from 0 to 1. With 1 it is the lasso, with 0 it is ridge |
+
+:::
+
+::: {.formula-part}
+
+### Soft-thresholding
+
+$$S(z, \lambda) = \operatorname{sign}(z)\, \max(\lvert z \rvert - \lambda,\; 0)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $z$ | The pull: the best weight if there were no price |
+| $\lvert z \rvert - \lambda$ | Move it closer to 0 by $\lambda$ |
+| $\max(\cdot, 0)$ | Stop at 0 |
+
+:::
+
+::: {.formula-part}
+
+### Coordinate descent
+
+$$\begin{aligned} z_j &= \frac{1}{n}\sum_{i=1}^{n} x_j^{(i)}\, e_j^{(i)} \\ w_j &\leftarrow \frac{S(z_j,\, \lambda\rho)}{1 + \lambda(1 - \rho)} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $e_j^{(i)}$ | Error on soup $i$ when feature $j$ is left out: $y^{(i)} - \sum_{k \neq j} w_k x_k^{(i)}$ |
+| $z_j$ | Pull of feature $j$ on what the others leave over |
+| $\leftarrow$ | Update one weight, go to the next, repeat until nothing changes |
+
+:::
+
+:::
+
+**Why exactly 0?** For one weight, the cost is $\frac{1}{2}(w - z)^2 + \lambda \lvert w \rvert$ plus a constant. Stand at $w = 0$. A small step towards $z$ saves $\lvert z \rvert$ per unit and costs $\lambda$ per unit. If $\lvert z \rvert \le \lambda$, no step pays, so the weight stays at 0. The reason: $\lvert w \rvert$ has a corner at 0, and a straight line through this corner with a slope from $-1$ to $1$ never rises above it. Such a slope is called a **subgradient**. If $\lvert z \rvert \le \lambda$, one of them, times $\lambda$, balances the pull.
+
+**Why not ridge?** Its price $\frac{\lambda}{2} w^2$ is flat at 0. The first tiny step costs almost nothing, so any pull moves the weight. The answer is $\frac{z}{1 + \lambda}$, which is 0 only if $z = 0$.
+
+**Why one weight at a time?** The squared error is convex and has no corners, and the price is a sum with one part per weight. Then a point that no single weight can improve is the best point.
+
+**Columns that are not scaled.** The 1 below the fraction line is the mean square of column $j$. Without scaling, put $\frac{1}{n}\sum_i (x_j^{(i)})^2$ there.
+
+## Worked example
+
+Four soups. 1 means more than usual, −1 means less. The average is 6 points.
+
+| Soup | Salt | Cumin | Points | $y$ = points − 6 |
+|------:|------:|------:|------:|------:|
+| 1 | 1 | 1 | 10 | 4 |
+| 2 | 1 | −1 | 8 | 2 |
+| 3 | −1 | 1 | 3 | −3 |
+| 4 | −1 | −1 | 3 | −3 |
+
+The dot product of the two columns is 0, so each weight can be found alone:
+
+- salt: $z = \frac{4 + 2 + 3 + 3}{4} = \mathbf{3}$
+- cumin: $z = \frac{4 - 2 - 3 + 3}{4} = \mathbf{0.5}$
+
+Now take $\lambda = 1$:
+
+| Method | Salt | Cumin |
+|:------|:------|:------|
+| Lasso | $3 - 1 = \mathbf{2}$ | $0.5 < 1$, so **0** |
+| Ridge | $3 / 2 = \mathbf{1.5}$ | $0.5 / 2 = \mathbf{0.25}$ |
+| Elastic net, $\rho = 0.5$ | $(3 - 0.5) / 1.5 = \mathbf{1.67}$ | $0.5 - 0.5 = \mathbf{0}$ |
+
+From $\lambda = 3$ on, the lasso sets both weights to 0. In general, this starts at the largest $\lvert z_j \rvert$, computed while all weights are 0.
+
+## Write the code
+
+### Coordinate descent
+
+```{.python filename="elastic_net.py"}
+import numpy as np
+
+def soft(z, price):
+    """Move z closer to 0 by price, and stop at 0."""
+    return np.sign(z) * max(abs(z) - price, 0.0)
+
+def elastic_net(X, y, lam, mix=1.0, rounds=5000):
+    """Weights for scaled X and centred y. mix=1: lasso, mix=0: ridge."""
+    n, d = X.shape
+    w = np.zeros(d)
+    for _ in range(rounds):
+        old = w.copy()
+        for j in range(d):
+            error = y - X @ w + X[:, j] * w[j]      # leave feature j out
+            z = X[:, j] @ error / n
+            w[j] = soft(z, lam * mix) / (1 + lam * (1 - mix))
+        if np.abs(w - old).max() < 1e-6:            # nothing changes any more
+            break
+    return w + 0.0                                  # turns -0.0 into 0.0
+
+X = np.array([[1.0, 1], [1, -1], [-1, 1], [-1, -1]])
+y = np.array([4.0, 2, -3, -3])
+for name, mix in {"lasso": 1, "ridge": 0, "elastic net": 0.5}.items():
+    print(f"{name:12}", elastic_net(X, y, lam=1, mix=mix).round(2))
+```
+
+```{.text filename="Output"}
+lasso        [2. 0.]
+ridge        [1.5  0.25]
+elastic net  [1.67 0.  ]
+```
+
+### Ten spices, two that matter
+
+We invent 50 soups, so we know the true weights: 3 for salt, −2 for chilli, 0 for the rest.
+
+```{.python filename="ten_spices.py"}
+def scale(X):
+    """Mean 0 and mean square 1 for every column."""
+    return (X - X.mean(axis=0)) / X.std(axis=0)
+
+def cook(rng, n=50):
+    """Random soups: scaled spices and centred points with noise."""
+    X = scale(rng.normal(size=(n, 10)))
+    y = 3 * X[:, 0] - 2 * X[:, 1] + rng.normal(0, 3, n)
+    return X, y - y.mean()
+
+X, y = cook(np.random.default_rng(0))
+print("lasso:", elastic_net(X, y, lam=0.5).round(2))
+print("ridge:", elastic_net(X, y, lam=0.5, mix=0).round(2))
+
+kept, both = [], []
+for seed in range(200):
+    w = elastic_net(*cook(np.random.default_rng(seed)), lam=0.5)
+    kept.append(np.sum(w != 0))
+    both.append(w[0] != 0 and w[1] != 0)
+print(f"200 runs: {np.mean(kept):.1f} spices kept on average,",
+      f"both true ones in {sum(both)} runs")
+```
+
+```{.text filename="Output"}
+lasso: [ 2.77 -1.69  0.    0.    0.    0.    0.    0.    0.    0.  ]
+ridge: [ 2.12 -1.4   0.25 -0.02  0.13  0.13 -0.14  0.18  0.29 -0.24]
+200 runs: 3.9 spices kept on average, both true ones in 199 runs
+```
+
+The first list keeps exactly the two right spices, but that is luck. On average, the lasso keeps about four spices: the two true ones and two useless ones. A larger $\lambda$ gives shorter lists, but it loses a true spice more often.
+
+### Two features that are nearly equal
+
+The cook adds soy sauce whenever there is more salt, so the two columns are almost the same. Both have the true weight 1.5.
+
+```{.python filename="twins.py"}
+def twins(rng, n=50):
+    """Salt, and soy sauce that follows it closely."""
+    salt = rng.normal(size=n)
+    X = scale(np.column_stack([salt, salt + 0.1 * rng.normal(size=n)]))
+    y = X @ np.array([1.5, 1.5]) + rng.normal(0, 1, n)
+    return X, y - y.mean()
+
+for name, mix in {"lasso": 1, "elastic net": 0.5}.items():
+    W = np.array([elastic_net(*twins(np.random.default_rng(seed)), 0.1, mix)
+                  for seed in range(100)])
+    gap = np.abs(W[:, 0] - W[:, 1]).mean()
+    print(f"{name:12} first runs {W[:3].round(1).tolist()}  average gap {gap:.2f}")
+```
+
+```{.text filename="Output"}
+lasso        first runs [[0.4, 2.6], [1.2, 1.6], [1.5, 1.6]]  average gap 1.72
+elastic net  first runs [[1.3, 1.6], [1.3, 1.4], [1.5, 1.6]]  average gap 0.20
+```
+
+The lasso price is the same for $1.5 + 1.5$ as for $3 + 0$, so small luck in the data decides how to divide the weight. The squared price is not the same: $1.5^2 + 1.5^2 = 4.5$, but $3^2 = 9$. So the elastic net shares the weight between the twins, and its answer is more stable.
+
+## Common mistakes
+
+- **Not scaling first.** Salt in kilograms needs a weight 1,000 times as large as salt in grams, so it pays 1,000 times the price. Use the mean and spread of the training data only.
+- **Reading the list as the truth.** The lasso keeps some useless features by luck, and it can drop one of two similar useful ones.
+- **Reading the size as the effect.** The price makes the large weights smaller too: salt went from 3 to 2.
+- **Copying $\lambda$ from another page.** Our [ridge page](lecture08-overfitting-regularization.qmd) uses the **sum** of the squared errors. For ridge, its $\lambda$ is $n$ times the one here. Choose it with cross-validation, as shown there.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Shrink toward zero](https://www.deep-ml.com/intuition/shrink-toward-zero)
+- [Miles vs millimetres](https://www.deep-ml.com/intuition/miles-vs-millimetres)
+- [Implement Lasso Regression using ISTA](https://www.deep-ml.com/problems/50): ISTA is gradient descent, with soft-thresholding after every step
+- [Ridge and Lasso as MAP Estimates: From Priors to Penalties](https://www.deep-ml.com/math-problems/651)
+- [Subgradients, Lipschitz Smoothness and Strong Convexity](https://www.deep-ml.com/math-problems/418)
+
+## Sources
+
+- [Regularization Part 2: Lasso (L1) Regression](https://www.youtube.com/watch?v=NGf0voTMlcs), StatQuest
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), section 9.1
+- [Linear models](https://scikit-learn.org/stable/modules/linear_model.html), scikit-learn user guide, sections 1.1.3 (lasso) and 1.1.5 (elastic net), with the same scaling as here

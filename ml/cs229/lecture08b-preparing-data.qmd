@@ -1,0 +1,284 @@
+---
+title: "Preparing Data Without Peeking"
+subtitle: "Classical ML · Lecture 8, part 2"
+lecture: 8.2
+route: 35
+date: "2026-12-24"
+description: "Turn gaps, words and mixed units into clean columns, without letting the test rows help."
+categories: ["Data", Encoding, Missing values]
+---
+
+{{< video https://www.youtube.com/watch?v=589nCGeWG1w title="StatQuest: One-Hot, Label, Target and K-Fold Target Encoding, Clearly Explained" >}}
+
+Full lecture: [CS229 Lecture 8 on YouTube](https://www.youtube.com/watch?v=rjbkWSTjHzM) (Stanford has disabled embedding, so it opens on YouTube). The video above is a shorter companion on categories.
+
+**After this page you can** turn a messy table into numbers, compare a model with a baseline, and notice when a score is too good because test data leaked in.
+
+**Read first:** [Linear regression](lecture02-linear-regression.qmd) and [Averages and spread](../../math/mit6041/lecture05-random-variables.qmd).
+
+## The idea
+
+You want to guess the price of second-hand bicycles. You have four old adverts to learn from, and a fifth one to test yourself (invented numbers):
+
+| Bicycle | Age (years) | Weight (kg) | Colour | Price (€) |
+|:------|---:|---:|:------|---:|
+| 1 | 1 | 14 | red | 270 |
+| 2 | 1 | not given | blue | 250 |
+| 3 | 5 | 10 | red | 150 |
+| 4 | 5 | 12 | blue | 130 |
+| test | 7 | not given | green | hidden |
+
+A model wants complete, comparable numbers, so three things need repair:
+
+- **A gap.** Fill in the average weight, and add a column that says "this was a gap".
+- **A word.** Red = 1, blue = 2, green = 3 would claim that blue lies between red and green. Give every colour its own yes-or-no column instead.
+- **Different units.** Age is in years and weight in kilograms. Bring both to one scale.
+
+Each repair learns something from data: an average, a spread, a list of colours. Learn it from bicycles 1 to 4 only. The fifth one plays a bicycle that nobody has seen yet. If it helps to compute the average, you have peeked. This is called **data leakage**.
+
+So **split first**, learn the repairs on the training rows, then apply them to all rows.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Fill the gap, keep a flag
+
+$$
+\begin{aligned}
+\tilde{x}_j &= \begin{cases} x_j & \text{if known} \\ \mu_j & \text{if missing} \end{cases} \\[4pt]
+m_j &= \begin{cases} 0 & \text{if known} \\ 1 & \text{if missing} \end{cases}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_j$ | Value in column $j$ of any row, old or new |
+| $\mu_j$ | Mean of the known **training** values in column $j$ |
+| $\tilde{x}_j$ | The column without gaps |
+| $m_j$ | The flag: a new column |
+
+:::
+
+::: {.formula-part}
+
+### Scale
+
+$$
+\begin{aligned}
+\sigma_j^2 &= \frac{1}{n} \sum_{i=1}^{n} \left( \tilde{x}_{ij} - \mu_j \right)^2 \\
+z_j &= \frac{\tilde{x}_j - \mu_j}{\sigma_j}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $n$ | Number of training rows |
+| $\tilde{x}_{ij}$ | Column $j$ of training row $i$ |
+| $\sigma_j$ | Standard deviation on the training rows; it must not be 0 |
+| $z_j$ | Distance from the mean, counted in standard deviations |
+
+:::
+
+::: {.formula-part}
+
+### One-hot encoding
+
+$$o_k = \begin{cases} 1 & \text{if } c = k \\ 0 & \text{if } c \ne k \end{cases}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $c$ | The category of this row, such as its colour |
+| $k$ | One of the categories in the training rows |
+| $o_k$ | The new column for category $k$ |
+
+:::
+
+::: {.formula-part}
+
+### The baseline to beat
+
+$$E_0 = \sqrt{\frac{1}{n_{\text{test}}} \sum_{i=1}^{n_{\text{test}}} \left( y^{(i)} - \bar{y} \right)^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\bar{y}$ | Mean answer of the **training** rows: one guess for every row |
+| $y^{(i)}$ | Real answer of test row $i$ |
+| $n_{\text{test}}$ | Number of test rows |
+| $E_0$ | Typical error if you ignore all the columns |
+
+:::
+
+:::
+
+**Why only the training rows?** The test score should tell you how well the whole recipe works on new data. The means and the list of colours belong to that recipe.
+
+**Why a flag?** After filling, a real 12 and a filled 12 look the same. With the flag, a linear model can add a fixed amount for every filled row. This helps when the gap itself means something, for example when sellers prefer not to mention a high weight.
+
+## Worked example
+
+**Learn** from bicycles 1 to 4:
+
+- weight: the known values are 14, 10 and 12, so the mean is $36 / 3 = \mathbf{12}$. Filled in: 14, 12, 10, 12. The variance is $(4 + 0 + 4 + 0) / 4 = 2$, so the standard deviation is $\mathbf{1.41}$
+- age: the mean is $12 / 4 = \mathbf{3}$. Every age is 2 away from it, so the standard deviation is $\mathbf{2}$
+- colours: blue and red
+- baseline: the mean price is $800 / 4 = \mathbf{200}$
+
+**Apply** to the test bicycle (7 years, no weight, green):
+
+| New column | Calculation | Value |
+|:------|:------|---:|
+| Age | $(7 - 3) / 2$ | **2** |
+| Weight | $(12 - 12) / 1.41$ | **0** |
+| Weight missing | a gap | **1** |
+| Blue | not blue | **0** |
+| Red | not red | **0** |
+
+Green was not in the training rows, so both colour columns are 0. A filled value always becomes 0, which means "average". The hidden price was 110 €, so the baseline is wrong by **90 €**.
+
+## Write the code
+
+### Learn once, apply everywhere
+
+Only the first function learns, and it only ever gets training rows:
+
+```{.python filename="prepare.py"}
+import numpy as np
+
+def learn(age, weight, colour):
+    """The whole recipe, from the training rows only."""
+    mean = np.nanmean(weight)                      # nan = missing; nanmean skips it
+    filled = np.where(np.isnan(weight), mean, weight)
+    return {"age": (age.mean(), age.std()), "weight": (mean, filled.std()),
+            "colours": np.unique(colour)}          # sorted, each colour once
+
+def prepare(age, weight, colour, recipe):
+    """Apply a finished recipe to any rows: age, weight, flag, one column per colour."""
+    age_mean, age_std = recipe["age"]
+    weight_mean, weight_std = recipe["weight"]
+    missing = np.isnan(weight)
+    filled = np.where(missing, weight_mean, weight)
+    one_hot = [colour == name for name in recipe["colours"]]
+    return np.column_stack([(age - age_mean) / age_std,
+                            (filled - weight_mean) / weight_std, missing, *one_hot])
+
+age, weight = np.array([1.0, 1, 5, 5]), np.array([14, np.nan, 10, 12])
+colour = np.array(["red", "blue", "red", "blue"])
+price = np.array([270, 250, 150, 130])
+recipe = learn(age, weight, colour)
+test = np.array([7.0]), np.array([np.nan]), np.array(["green"])
+print(recipe["colours"])
+print(prepare(age, weight, colour, recipe).round(2))
+print("test:", prepare(*test, recipe), " baseline guess:", price.mean())
+```
+
+```{.text filename="Output"}
+['blue' 'red']
+[[-1.    1.41  0.    0.    1.  ]
+ [-1.    0.    1.    1.    0.  ]
+ [ 1.   -1.41  0.    0.    1.  ]
+ [ 1.    0.    0.    1.    0.  ]]
+test: [[2. 0. 1. 0. 0.]]  baseline guess: 200.0
+```
+
+### What does each repair bring?
+
+We invent 200 bicycles for training and 100 for testing. The table shows the typical test error ([RMSE](lecture02b-regression-metrics.qmd)), averaged over 100 repeats:
+
+```{.python filename="repairs.py"}
+def invent(rng, n):
+    """Bicycles whose sellers often hide a high weight."""
+    age, weight = rng.uniform(0, 10, n), rng.normal(14, 2, n)
+    colour = rng.choice(["red", "blue", "green"], n)
+    price = (400 - 20 * age - 15 * (weight - 14) + 30 * (colour == "red")
+             + rng.normal(0, 20, n))
+    hidden = rng.random(n) < np.where(weight > 15, 0.8, 0.1)
+    return age, np.where(hidden, np.nan, weight), colour, price
+
+def rmse(guess, real):
+    """Root of the mean squared error: a typical error, in euros."""
+    return np.sqrt(np.mean((guess - real) ** 2))
+
+def test_error(X, y, n_train):
+    """Fit a linear model on the first rows, score it on the others."""
+    X = np.column_stack([np.ones(len(X)), X])
+    w = np.linalg.lstsq(X[:n_train], y[:n_train], rcond=None)[0]
+    return rmse(X[n_train:] @ w, y[n_train:])
+
+rng = np.random.default_rng(0)
+errors = []
+for _ in range(100):
+    age, weight, colour, price = invent(rng, 300)
+    recipe = learn(age[:200], weight[:200], colour[:200])
+    X = prepare(age, weight, colour, recipe)           # 6 columns; use the first k
+    errors.append([rmse(price[:200].mean(), price[200:])]
+                  + [test_error(X[:, :k], price, 200) for k in (2, 3, 6)])
+names = ["baseline", "age and filled weight", "+ flag", "+ colours"]
+for name, error in zip(names, np.mean(errors, axis=0)):
+    print(f"{name:22s}{error:5.1f}")
+```
+
+```{.text filename="Output"}
+baseline               68.9
+age and filled weight  33.0
++ flag                 29.1
++ colours              25.5
+```
+
+The flag and the colours both help. The noise alone gives about 20 €, the lowest error that any model can expect here. Scaling does not change the predictions of plain least squares. It matters for gradient descent, for ridge and for methods that measure distances.
+
+### A leak that looks like success
+
+Now 60 bicycles come with 1,000 random facts each, so nothing can be learned. We keep the 10 facts that go best with the price, fit a model on 40 bicycles and test it on the other 20:
+
+```{.python filename="leak.py"}
+def best_columns(X, y, keep=10):
+    """The columns with the strongest correlation with y."""
+    Z, r = X - X.mean(axis=0), y - y.mean()
+    strength = np.abs(Z.T @ r) / np.sqrt((Z ** 2).sum(axis=0))
+    return np.argsort(strength)[-keep:]
+
+errors = []
+for _ in range(100):
+    X, y = rng.normal(size=(60, 1000)), rng.normal(200, 50, 60)      # pure noise
+    leaky, honest = best_columns(X, y), best_columns(X[:40], y[:40])
+    errors.append([rmse(y[:40].mean(), y[40:]),
+                   test_error(X[:, leaky], y, 40), test_error(X[:, honest], y, 40)])
+names = ["baseline", "chosen on all rows", "chosen on training rows"]
+for name, error in zip(names, np.mean(errors, axis=0)):
+    print(f"{name:24s}{error:5.1f}")
+```
+
+```{.text filename="Output"}
+baseline                 50.7
+chosen on all rows       38.7
+chosen on training rows  59.4
+```
+
+The leaky model seems to beat the baseline, but the test rows helped to choose its columns. The honest model is worse than the baseline, and that is the right verdict on random facts.
+
+## Common mistakes
+
+- **Learning a repair on all rows.** With [k-fold cross-validation](lecture08-overfitting-regularization.qmd), learn the repairs again each time, only on the folds you train on.
+- **The same bicycle in both parts.** Then the model may have seen the answer. Remove copies before you split.
+- **Target encoding with the row's own price.** This encoding replaces a colour by its average price. If the row itself is in that average, its answer leaks into the column.
+- **Reporting an error without a baseline.** "Wrong by 50 €" says little until you know the error of the baseline.
+- **An intercept and all the one-hot columns.** The colour columns add up to the column of ones, so $\mathbf{X}^\top\mathbf{X}$ has no inverse. Leave out one colour, or use `lstsq` as above.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Colors into numbers](https://www.deep-ml.com/intuition/colors-into-numbers)
+- [Miles vs millimetres](https://www.deep-ml.com/intuition/miles-vs-millimetres)
+- [One-Hot Encoding of Nominal Values](https://www.deep-ml.com/problems/34)
+- [Smoothed Target Encoding with Out-of-Fold Training Values](https://www.deep-ml.com/problems/2179)
+
+## Sources
+
+- [CS229 Lecture 8: Data Splits, Models and Cross-Validation](https://www.youtube.com/watch?v=rjbkWSTjHzM), Stanford, autumn 2018
+- [Common pitfalls and recommended practices](https://scikit-learn.org/stable/common_pitfalls.html), scikit-learn documentation, the part on data leakage
+- [Preprocessing data](https://scikit-learn.org/stable/modules/preprocessing.html), scikit-learn documentation: scaling and encoding
+- [One-Hot, Label, Target and K-Fold Target Encoding](https://www.youtube.com/watch?v=589nCGeWG1w), StatQuest

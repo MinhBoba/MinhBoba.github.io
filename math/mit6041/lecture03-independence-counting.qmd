@@ -1,0 +1,216 @@
+---
+title: "Independence and Counting"
+subtitle: "Probability · Lecture 3"
+lecture: 3
+route: 29
+date: "2026-12-24"
+description: "Know when you may multiply two chances, and count choices without writing them all down."
+categories: ["Probability", Independence, Counting]
+---
+
+{{< video https://www.youtube.com/watch?v=19Ql_Q3l0GA title="MIT 6.041 Lecture 3: Independence" >}}
+
+**After this page you can** say when you may multiply chances, test it on data, and count choices with "n choose k".
+
+**Read first:** nothing is needed. [Conditional probability](lecture02-conditioning-bayes.qmd) comes later and says more about "given".
+
+## The idea
+
+Your alarm clock fails on 1 morning in 10 (invented numbers). So you buy a second one of the same kind. How often do both stay silent?
+
+**Each clock has its own battery.** Clock 1 is silent on 10 of 100 mornings. Clock 2 knows nothing about that, so it fails on about 1 of those 10. Both are silent on 1 morning in 100.
+
+**Both clocks are plugged into the same socket.** Now most failures are power cuts, and a power cut stops both. When clock 1 is silent, clock 2 is probably silent too. Each clock still fails on 1 morning in 10, but both fail together on about 6 in 100.
+
+An **event** is anything that happens or does not happen, such as "clock 1 is silent". If one event tells you nothing about the other, the two are **independent**, and you may multiply their chances.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Independent events
+
+$$P(A \text{ and } B) = P(A)\, P(B)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $A$, $B$ | Two events: clock 1 is silent, clock 2 is silent |
+| $P(A)$ | Chance of $A$, from 0 (never) to 1 (every morning) |
+| $P(A \text{ and } B)$ | Chance that both happen |
+| $=$ | The definition of **independent** |
+
+:::
+
+::: {.formula-part}
+
+### A whole group of events
+
+$$P(\text{all } A_i \text{ with } i \in S) = \prod_{i \in S} P(A_i)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $S$ | Any choice of two or more events from the group |
+| $\prod$ | Multiply the chances of the chosen events |
+| Mutually independent | The formula holds for **every** choice $S$ |
+| Pairwise independent | It holds for every pair, which is a weaker promise |
+
+:::
+
+::: {.formula-part}
+
+### Independent once you know C
+
+$$P(A \text{ and } B \mid C) = P(A \mid C)\, P(B \mid C)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $C$ | Something you know: the power was on |
+| $\mid C$ | "Given $C$": count only the mornings where $C$ is true |
+| Name | **Conditional independence** |
+
+:::
+
+::: {.formula-part}
+
+### n choose k
+
+$$\binom{n}{k} = \frac{n!}{k!\,(n-k)!}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $n!$ | $1 \cdot 2 \cdots n$ ("$n$ factorial"): the ways to put $n$ different things in order; $0! = 1$ |
+| $\binom{n}{k}$ | The ways to choose $k$ of $n$ things when the order does not matter |
+
+:::
+
+:::
+
+**The three rules of probability.** A chance is never below 0. The chances of all possible outcomes add up to 1. If two events cannot both happen, the chance of "one or the other" is the sum of their chances.
+
+**Why multiply?** Clock 1 is silent on a share $P(A)$ of the mornings. Look only at those. The chance of $B$ among them is written $P(B \mid A)$, the chance of $B$ **given** $A$. If $A$ says nothing about $B$, it is still $P(B)$. A share of a share is a product.
+
+**Why divide by the factorials?** Put all $n$ things in order and take the first $k$. A new order inside the first $k$, or inside the rest, gives the same choice. So every choice appears $k!\,(n-k)!$ times.
+
+## Worked example
+
+**Own batteries.** Both are silent with chance $0.1 \cdot 0.1 = \mathbf{0.01}$.
+
+**Same socket.** The power is cut on 1 morning in 16. When it is on, each clock fails with chance 0.04, independently of the other. In 10,000 mornings:
+
+| Power | Mornings | Clock 1 silent | Clock 2 silent | Both silent |
+|:------|---:|---:|---:|---:|
+| cut | 625 | 625 | 625 | 625 |
+| on | 9,375 | 375 | 375 | 15 |
+| total | 10,000 | 1,000 | 1,000 | **640** |
+
+Each clock is silent with chance 0.1, but both with chance $\mathbf{0.064}$ and not 0.01. They are **not** independent. Now look only at the row "on": $15 / 9375 = 0.0016 = 0.04 \cdot 0.04$. **Given** that the power is on, they are independent.
+
+**Pairs are not enough.** Flip two fair coins. $A_1$: the first is heads. $A_2$: the second is heads. $A_3$: both show the same side. Each has chance 1/2. Any two happen together only for heads-heads, with chance $1/4 = 1/2 \cdot 1/2$, so all pairs are independent. But all three together also have chance $\mathbf{1/4}$, not $1/8$: if you know $A_1$ and $A_2$, you know $A_3$.
+
+**Counting.** In how many ways can a clock be silent on 2 of 7 mornings? Pick one of 7, then one of the other 6: 42 ways. But "Monday, Friday" and "Friday, Monday" are the same choice: $42 / 2 = \mathbf{21}$. The formula agrees: $\frac{5040}{2 \cdot 120} = 21$.
+
+If the mornings are independent, each of these 21 weeks has the chance $0.1^2 \cdot 0.9^5 = 0.0059$, together $21 \cdot 0.0059 = \mathbf{0.124}$. That is the [binomial formula](lecture13-binomial-poisson.qmd).
+
+## Write the code
+
+### More clocks
+
+```{.python filename="clocks.py"}
+import math
+from itertools import combinations, product
+import numpy as np
+
+def all_silent(clocks, cut, own):
+    """Chance that every clock is silent: by a power cut, or each on its own."""
+    return cut + (1 - cut) * own**clocks
+
+for clocks in [2, 3, 5]:
+    battery = all_silent(clocks, cut=0, own=0.1)
+    socket = all_silent(clocks, cut=1 / 16, own=0.04)
+    print(f"{clocks} clocks: batteries {battery:.5f}, same socket {socket:.5f}")
+```
+
+```{.text filename="Output"}
+2 clocks: batteries 0.01000, same socket 0.06400
+3 clocks: batteries 0.00100, same socket 0.06256
+5 clocks: batteries 0.00001, same socket 0.06250
+```
+
+On batteries, every new clock makes silence ten times rarer. On one socket, even five clocks cannot get below the 0.0625 of the power cut. For the same reason, [many models that vote](../../ml/cs229/lecture09-trees-forests.qmd) gain little if they share their mistakes.
+
+### Ask the data
+
+Take 365 mornings and compare the share of "both silent" with the product of the two shares. The gap is almost never 0, so ask how large it gets by luck. Shuffle the mornings of clock 2: that destroys every link and keeps its share.
+
+```{.python filename="test_independence.py"}
+rng = np.random.default_rng(0)
+days = 365
+
+def gap(a, b):
+    """Distance between the share of 'both' and the product of the shares."""
+    return abs(np.mean(a & b) - a.mean() * b.mean())
+
+def gap_by_luck(a, b):
+    """95% of the shuffled lists have a gap of at most this size."""
+    return np.quantile([gap(a, rng.permutation(b)) for _ in range(1000)], 0.95)
+
+battery = rng.random((2, days)) < 0.1                    # two separate clocks
+cut = rng.random(days) < 1 / 16
+socket = cut | (rng.random((2, days)) < 0.04)            # a cut stops both
+for name, (one, two) in [("batteries", battery), ("same socket", socket)]:
+    print(f"{name:11}: gap {gap(one, two):.3f}, luck {gap_by_luck(one, two):.3f}")
+```
+
+```{.text filename="Output"}
+batteries  : gap 0.001, luck 0.009
+same socket: gap 0.045, luck 0.010
+```
+
+Only the socket clocks have a gap that luck does not explain. The test assumes that one morning does not affect the next.
+
+### Check the counting by listing everything
+
+```{.python filename="listing.py"}
+print("2 of 7 mornings:", len(list(combinations(range(7), 2))), math.comb(7, 2))
+weeks = [w for w in product([0, 1], repeat=7) if sum(w) == 2]    # 1 = silent
+print("chance of 2 silent:", round(sum(0.1**2 * 0.9**5 for _ in weeks), 3))
+
+flips = np.array(list(product([True, False], repeat=2)))         # True = heads
+one, two = flips[:, 0], flips[:, 1]
+same = one == two
+print("pairs:", np.mean(one & two), np.mean(one & same), np.mean(two & same))
+print("all three:", np.mean(one & two & same), "product:", 0.5**3)
+```
+
+```{.text filename="Output"}
+2 of 7 mornings: 21 21
+chance of 2 silent: 0.124
+pairs: 0.25 0.25 0.25
+all three: 0.25 product: 0.125
+```
+
+Every pair matches its product, 0.25. All three together do not match theirs.
+
+## Common mistakes
+
+- **Multiplying without asking for a shared cause.** One socket, or one training set, can link events that look separate.
+- **Mixing up "independent" and "cannot both happen".** If $A$ excludes $B$ and both have a chance above 0, then they are **not** independent.
+- **Thinking that independence survives new knowledge.** Suppose you learn that exactly one of the two battery clocks was silent. If it was not clock 1, it was clock 2: now they are linked. [Naive Bayes](../../ml/cs229/lecture05-generative-classifiers.qmd) assumes independence **given** the class, not in general.
+- **Counting when the outcomes are not equally likely.** "Good cases divided by all cases" needs cases with the same chance.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Both lights green](https://www.deep-ml.com/intuition/both-lights-green)
+- [At least one right](https://www.deep-ml.com/intuition/at-least-one-right)
+- [Same birthday in the room](https://www.deep-ml.com/intuition/same-birthday)
+- [Test Independence, Conditional Independence and Pairwise vs Mutual Independence on a Joint Table](https://www.deep-ml.com/problems/1722)
+
+## Sources
+
+- [Lecture 3: Independence](https://www.youtube.com/watch?v=19Ql_Q3l0GA) and [Lecture 4: Counting](https://www.youtube.com/watch?v=6oV3pKLgW2I), John Tsitsiklis, MIT 6.041
+- [MIT 6.041 course page](https://ocw.mit.edu/courses/6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/), slides and problem sets
+- [Introduction to Probability](http://athenasc.com/probbook.html), Bertsekas and Tsitsiklis, sections 1.5 and 1.6

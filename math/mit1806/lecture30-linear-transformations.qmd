@@ -1,0 +1,241 @@
+---
+title: "Linear Maps and Change of Basis"
+subtitle: "Linear Algebra · Lecture 30"
+lecture: 30
+route: 199
+date: "2026-12-24"
+description: "Turn a rule for moving points into a matrix, and see why the same rule can look easy or hard."
+categories: ["Linear Algebra", Linear maps, Basis]
+---
+
+{{< video https://www.youtube.com/watch?v=Ts3o2I8_Mxc title="Lecture 30: Linear Transformations and Their Matrices (MIT 18.06)" >}}
+
+**After this page you can** test whether a rule is linear, write down its matrix, and translate points and matrices from one basis to another.
+
+**Read first:** [Dot products and matrix multiplication](lecture03-matrix-multiplication.qmd) and [Independence, basis and rank](lecture09-independence-rank.qmd).
+
+## The idea
+
+You and Kim stand on a bridge in a park. The river runs at a slant. Both of you count from the bridge.
+
+- **You** count steps east and steps north.
+- **Kim** counts steps along the river, and steps on a path that leads away from it. One of Kim's river steps is 2 east and 1 north. One path step is 1 east and 1 north.
+
+There is a bench at 4 east, 3 north. Kim says: "1 river step, 2 path steps". Check it: the river step gives (2, 1), the two path steps give (2, 2), and together that is (4, 3). It is the **same bench**. Only the numbers differ.
+
+Now play a game with a short rule from Kim: **double the river steps, keep the path steps**. The bench moves to 2 river steps and 2 path steps. For you, that is 6 east, 4 north.
+
+What is the rule in your steps? It turns out to be: new east = 3 × east − 2 × north, and new north = old east. For the bench, that is 12 − 6 = 6 and 4. It does not look like the same game.
+
+So a rule can look strange because of the directions in which you count. Two directions that are not parallel can reach every place in the park: they form a **basis**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Two rules make a map linear
+
+$$\begin{aligned} T(\mathbf{x} + \mathbf{y}) &= T(\mathbf{x}) + T(\mathbf{y}) \\ T(c\,\mathbf{x}) &= c\, T(\mathbf{x}) \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $T$ | A map: a rule that sends each vector to a vector |
+| $\mathbf{x}, \mathbf{y}$ | Any two vectors: add first or move first, the result is the same |
+| $c$ | Any number: double the input, and the output doubles |
+
+:::
+
+::: {.formula-part}
+
+### The matrix of a linear map
+
+$$T(\mathbf{x}) = \sum_{j=1}^{n} x_j\, T(\mathbf{e}_j) = \mathbf{A}\mathbf{x}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{e}_j$ | One step in direction $j$: a 1 in place $j$, zeros elsewhere |
+| $T(\mathbf{e}_j)$ | Where that one step lands; this is **column $j$** of $\mathbf{A}$ |
+| $x_j$ | How many steps you take in direction $j$; there are $n$ directions |
+
+:::
+
+::: {.formula-part}
+
+### Coordinates in another basis
+
+$$\mathbf{x} = \sum_{j=1}^{n} c_j\, \mathbf{b}_j = \mathbf{B}\mathbf{c}, \qquad \mathbf{c} = \mathbf{B}^{-1}\mathbf{x}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\mathbf{b}_j$ | Kim's step $j$, written in your numbers |
+| $\mathbf{B}$ | The $\mathbf{b}_j$ as columns. All $n$ must be independent; only then $\mathbf{B}^{-1}$ exists |
+| $\mathbf{c}$ | Kim's numbers for the place that you call $\mathbf{x}$ |
+
+:::
+
+::: {.formula-part}
+
+### The same map in another basis
+
+$$\mathbf{M} = \mathbf{B}^{-1}\mathbf{A}\,\mathbf{B}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| order | Read it from right to left |
+| $\mathbf{B}$ | First: from Kim's numbers to yours |
+| $\mathbf{A}$ | Then: make the move, in your numbers |
+| $\mathbf{B}^{-1}$ | Last: back to Kim's numbers |
+| $\mathbf{M}$ | The matrix that Kim uses for the same move |
+
+:::
+
+:::
+
+**Why the columns are enough.** Every $\mathbf{x}$ is $\sum_j x_j \mathbf{e}_j$. The two rules let you move the sum and the numbers $x_j$ out of $T$. So if you know where the $n$ single steps land, you know where everything lands.
+
+**A shift is not linear.** Take "go 1 step east". The second rule with $c = 0$ says that a linear map sends $\mathbf{0}$ to $\mathbf{0}$. The shift moves it to $(1, 0)$.
+
+**What makes a basis good.** Suppose that the map only stretches each basis vector: $\mathbf{A}\mathbf{b}_j = \lambda_j \mathbf{b}_j$ with a number $\lambda_j$. For Kim, $\mathbf{b}_j$ is one step $\mathbf{e}_j$, and it lands on $\lambda_j \mathbf{e}_j$. That is column $j$ of $\mathbf{M}$. So $\mathbf{M}$ is **diagonal**: the $\lambda_j$ stand on the diagonal, with zeros elsewhere. The page on [eigenvalues](lecture21-eigenvalues.qmd), which comes next, finds such directions. Not every matrix has enough of them for a whole basis.
+
+## Worked example
+
+Kim's steps are the columns of $\mathbf{B}$. The determinant is $2 \cdot 1 - 1 \cdot 1 = 1$. It is not 0, so the columns are independent, and the [2 by 2 inverse](lecture02-elimination.qmd) is:
+
+$$\mathbf{B} = \begin{bmatrix} 2 & 1 \\ 1 & 1 \end{bmatrix}, \qquad \mathbf{B}^{-1} = \begin{bmatrix} 1 & -1 \\ -1 & 2 \end{bmatrix}$$
+
+**1. The bench for Kim.** $\mathbf{c} = \mathbf{B}^{-1}(4, 3) = (4 - 3,\; -4 + 6) = \mathbf{(1, 2)}$.
+
+**2. Your matrix.** Send your two single steps through Kim's rule:
+
+| Your step | For Kim | River doubled | Back in your numbers |
+|:------|:------|:------|:------|
+| east (1, 0) | (1, −1) | (2, −1) | $2\,(2, 1) - (1, 1) = \mathbf{(3, 1)}$ |
+| north (0, 1) | (−1, 2) | (−2, 2) | $-2\,(2, 1) + 2\,(1, 1) = \mathbf{(-2, 0)}$ |
+
+The results are the columns:
+
+$$\mathbf{A} = \begin{bmatrix} 3 & -2 \\ 1 & 0 \end{bmatrix}$$
+
+The bench goes to $\mathbf{A}(4, 3) = (12 - 6,\; 4) = \mathbf{(6, 4)}$, as in the story.
+
+**3. Back to Kim's matrix.**
+
+$$\mathbf{B}^{-1}(\mathbf{A}\mathbf{B}) = \begin{bmatrix} 1 & -1 \\ -1 & 2 \end{bmatrix} \begin{bmatrix} 4 & 1 \\ 2 & 1 \end{bmatrix} = \begin{bmatrix} \mathbf{2} & 0 \\ 0 & \mathbf{1} \end{bmatrix}$$
+
+In Kim's basis, you can read the game from the matrix.
+
+## Write the code
+
+### From a rule to a matrix
+
+```{.python filename="park.py"}
+import numpy as np
+
+def matrix_of(T, n):
+    """Matrix of a linear map: column j is where step j lands."""
+    return np.column_stack([T(e) for e in np.eye(n)])
+
+B = np.array([[2, 1],                       # columns: river step, path step
+              [1, 1]])
+
+def game(x):
+    """Double the river steps, keep the path steps."""
+    river, path = np.linalg.solve(B, x)     # Kim's numbers
+    return B @ np.array([2 * river, path])  # back to east and north
+
+A = matrix_of(game, 2)
+bench = np.array([4, 3])
+print("bench for Kim:", np.linalg.solve(B, bench).round(3))
+print("A =", A.round(3).tolist())
+print("bench goes to:", (A @ bench).round(3))
+print("M =", np.linalg.solve(B, A @ B).round(3).tolist())
+```
+
+```{.text filename="Output"}
+bench for Kim: [1. 2.]
+A = [[3.0, -2.0], [1.0, 0.0]]
+bench goes to: [6. 4.]
+M = [[2.0, 0.0], [0.0, 1.0]]
+```
+
+`solve(B, x)` computes $\mathbf{B}^{-1}\mathbf{x}$ without the inverse.
+
+### Is it linear?
+
+Test both rules at once on random vectors: $T(\mathbf{x} + c\,\mathbf{y})$ must equal $T(\mathbf{x}) + c\,T(\mathbf{y})$. A failure is a proof that the map is not linear. Passing is only a good sign.
+
+```{.python filename="is_linear.py"}
+rng = np.random.default_rng(0)
+
+def looks_linear(T, n, tries=1000):
+    """False if one random test breaks the rules."""
+    for _ in range(tries):
+        x, y, c = rng.normal(size=n), rng.normal(size=n), rng.normal()
+        if not np.allclose(T(x + c * y), T(x) + c * T(y)):
+            return False
+    return True
+
+def shift(x):
+    return x + np.array([1, 0])             # one step east
+
+print("game: ", looks_linear(game, 2))
+print("shift:", looks_linear(shift, 2))
+
+S = np.array([[1, 0, 1],                    # east + 1 * (the extra 1)
+              [0, 1, 0],
+              [0, 0, 1]])
+print("shifted bench:", (S @ np.array([4, 3, 1]))[:2])
+```
+
+```{.text filename="Output"}
+game:  True
+shift: False
+shifted bench: [5 3]
+```
+
+No 2 by 2 matrix can shift, but a 3 by 3 matrix can, if you give every point an extra 1. In a neural network, $\mathbf{W}\mathbf{x} + \mathbf{b}$ is a linear map plus a shift. The column of ones in a regression is the same trick.
+
+### What stays the same
+
+Look at the game in three random bases (two random directions are practically never parallel):
+
+```{.python filename="many_bases.py"}
+def in_basis(A, B):
+    """B^-1 A B: the same map, seen in the basis B."""
+    return np.linalg.solve(B, A @ B)
+
+for _ in range(3):
+    M = in_basis(A, rng.normal(size=(2, 2)))    # two random directions
+    print(M.round(2).tolist(), " trace", round(float(np.trace(M)), 3),
+          " det", round(float(np.linalg.det(M)), 3))
+```
+
+```{.text filename="Output"}
+[[0.1, 3.11], [-0.55, 2.9]]  trace 3.0  det 2.0
+[[2.2, 0.58], [-0.41, 0.8]]  trace 3.0  det 2.0
+[[1.46, -32.38], [-0.01, 1.54]]  trace 3.0  det 2.0
+```
+
+The four numbers change completely. The trace (the sum of the diagonal) and the [determinant](lecture18-determinants.qmd) do not: they belong to the map, not to the person who counts. You can read both from Kim's matrix: $2 + 1 = 3$ and $2 \cdot 1 = 2$.
+
+## Common mistakes
+
+- **Calling every straight line linear.** $f(x) = 2x + 1$ has a straight graph, but $f(0) = 1$. It is linear plus a shift, which is called **affine**.
+- **Mixing up $\mathbf{B}$ and $\mathbf{B}^{-1}$.** $\mathbf{B}$ turns Kim's numbers into yours, because its columns are Kim's steps in **your** numbers. Test it with $\mathbf{c} = (1, 0)$: you must get $\mathbf{b}_1$.
+- **Using $\mathbf{B}^\top$ for $\mathbf{B}^{-1}$.** They are equal only when the columns of $\mathbf{B}$ have length 1 and stand at right angles, as in [QR](lecture17-gram-schmidt-qr.qmd).
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Stacking straight lines](https://www.deep-ml.com/intuition/stacking-straight-lines)
+- [Transformation Matrix from Basis B to C](https://www.deep-ml.com/problems/27)
+- [Matrix Powers Through the Eigenbasis](https://www.deep-ml.com/problems/2852): after the page on eigenvalues
+
+## Sources
+
+- [Lecture 30: Linear Transformations and Their Matrices](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-30-linear-transformations-and-their-matrices/), Gilbert Strang, MIT 18.06
+- [Lecture 31: Change of Basis; Image Compression](https://www.youtube.com/watch?v=0h43aV4aH7I), Gilbert Strang
+- [Interactive Linear Algebra](https://textbooks.math.gatech.edu/ila/similarity.html), Dan Margalit and Joseph Rabinoff, section 5.3 (free online book)

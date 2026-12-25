@@ -1,0 +1,256 @@
+---
+title: "Bootstrap, Importance Sampling and Metropolis"
+subtitle: "Probability · Lecture 21, part 2"
+lecture: 21.2
+route: 83
+date: "2026-12-24"
+description: "Three ways to let random draws answer a question that has no easy formula."
+categories: ["Probability", Simulation, Sampling]
+---
+
+{{< video https://www.youtube.com/watch?v=yApmR-c_hKU title="ritvikmath: Markov Chain Monte Carlo (MCMC)" >}}
+
+**After this page you can** say how uncertain a median is, estimate a rare chance with few draws, and sample from a density without its constant.
+
+**Read first:** [The central limit theorem](lecture20-central-limit-theorem.qmd), [Bayesian inference](lecture21-bayesian-inference.qmd) and [Markov chains](lecture16-markov-chains.qmd).
+
+## The idea
+
+You catch six fish in a lake. They weigh 210, 260, 300, 340, 420 and 900 g (invented numbers). One big fish pulls the average up to 405 g, so you report the **median**, the middle of the sorted list: 320 g.
+
+How different would the median be with six other fish? The average has a short formula for this. The median does not.
+
+So let the six fish play the whole lake. Write the weights on six cards. Draw a card, note the number and **put the card back**, six times. Take the median of this new catch. Repeat, and see how much the medians jump. This is the **bootstrap**.
+
+Two questions need other methods:
+
+- **How rare is a giant?** Say that lengths follow a normal curve, and a giant is more than 4 standard deviations above average: about 1 fish in 30,000. So draw from a lake where giants are common, and let each one count very little. This is **importance sampling**.
+- **What share of the lake is trout?** Five of your six fish are. You can give every possible share a score, but the scores are not chances yet. So walk: try a random step. If the score goes up, take it. If it goes down, take it only sometimes. Then you spend more time where the score is high. This is **Metropolis sampling**.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Bootstrap standard error
+
+$$
+\begin{aligned}
+\bar{t} &= \frac{1}{B} \sum_{b=1}^{B} t_b \\
+\widehat{\text{SE}} &= \sqrt{\frac{1}{B-1} \sum_{b=1}^{B} (t_b - \bar{t})^2}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $B$ | Number of new samples; each has $n$ draws from your $n$ values, with replacement |
+| $t_b,\ \bar{t}$ | Median (or another statistic) of new sample $b$, and their average |
+| $\widehat{\text{SE}}$ | Estimated **standard error**: how much $t$ jumps from catch to catch |
+
+:::
+
+::: {.formula-part}
+
+### Importance sampling
+
+$$
+\begin{aligned}
+\mathbb{E}_p[h(x)] &= \mathbb{E}_q\!\left[ h(x)\, \frac{p(x)}{q(x)} \right] \\
+&\approx \frac{1}{N} \sum_{i=1}^{N} h(x_i)\, \frac{p(x_i)}{q(x_i)}
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $p(x)$ | The density you ask about (the real lake); $\mathbb{E}_p$ averages over draws from it |
+| $q(x)$ | The **proposal**: the density you draw $x_1, \dots, x_N$ from; above 0 wherever $h(x)\,p(x)$ is not 0 |
+| $h(x)$ | What you average: 1 for a giant and 0 for the rest gives a chance |
+| $p(x) / q(x)$ | The **weight**: corrects for the wrong lake |
+
+:::
+
+::: {.formula-part}
+
+### Metropolis: move or stay
+
+$$a = \min\!\left( 1,\; \frac{f(\theta')}{f(\theta)} \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\theta$ | Where you are now |
+| $\theta'$ | A random step away from $\theta$; the step back must be equally likely |
+| $f$ | The score: the density without its constant |
+| $a$ | Chance to move to $\theta'$. If you stay, $\theta$ counts once more |
+
+:::
+
+:::
+
+**The bootstrap** puts your sample in the place of the lake. So it needs enough fish, caught independently.
+
+**Importance sampling** is right on average: a value that $q$ draws twice as often as $p$ gets half the weight.
+
+**Metropolis** needs only a ratio, so the unknown constant cancels. If you already spend your time in proportion to $f$, you go from $\theta$ to $\theta'$ at a rate proportional to $f(\theta) \cdot a = \min(f(\theta), f(\theta'))$. The way back has the same rate, so nothing changes: the density behind $f$ is the [stationary distribution](lecture16-markov-chains.qmd) of the walk. Normal steps can reach every place, so in the long run the walk settles there from any start with a score above 0.
+
+## Worked example
+
+**Four new catches**, sorted:
+
+| New catch | Median |
+|:------|---:|
+| 210, 260, 260, 340, 420, 900 | 300 |
+| 300, 300, 340, 420, 900, 900 | 380 |
+| 210, 210, 260, 300, 300, 340 | 280 |
+| 210, 300, 340, 340, 420, 420 | 340 |
+
+The mean of the medians is 325. The distances from it are −25, 55, −45 and 15, and their squares add up to 5,900. So the standard error is $\sqrt{5900 / 3} = \mathbf{44.3}$ g.
+
+**Four draws from the other lake.** Measure length in standard deviations from the average. Then $p$ is the normal curve around 0. As $q$, take the same curve around 4. Their constants cancel in the weight:
+
+$$\frac{e^{-x^2/2}}{e^{-(x-4)^2/2}} = e^{8 - 4x}$$
+
+You draw 3.2, 3.9, 4.2 and 4.6. The first two are no giants and count 0. The others count $e^{-8.8} = 0.000151$ and $e^{-10.4} = 0.000030$. The estimate is $0.000181 / 4 = \mathbf{0.000045}$. The true chance is 0.000032.
+
+**Three steps between shares.** With a flat prior, five trout and one other fish, the score is $f(\theta) = \theta^5 (1 - \theta)$.
+
+| From | To | Ratio of scores | Chance to move |
+|---:|---:|---:|---:|
+| 0.5 | 0.7 | 0.0504 / 0.0156 = 3.23 | **1** |
+| 0.7 | 0.9 | 0.0590 / 0.0504 = 1.17 | **1** |
+| 0.9 | 0.97 | 0.0258 / 0.0590 = 0.44 | **0.44** |
+
+In the last row, draw a number between 0 and 1. Below 0.44 you move. Otherwise 0.9 counts once more.
+
+## Write the code
+
+### The bootstrap, and where it fails
+
+```{.python filename="bootstrap.py"}
+import math
+import numpy as np
+
+rng = np.random.default_rng(0)
+fish = np.array([210, 260, 300, 340, 420, 900])
+
+def new_catches(data, rounds=20_000):
+    """Many samples of the same size, drawn with replacement: (rounds, n)."""
+    return rng.choice(data, size=(rounds, len(data)))     # replacement is the default
+
+by_hand = np.array([[210, 260, 260, 340, 420, 900], [300, 300, 340, 420, 900, 900],
+                    [210, 210, 260, 300, 300, 340], [210, 300, 340, 340, 420, 420]])
+print("by hand:", round(np.median(by_hand, axis=1).std(ddof=1), 1))
+
+catches = new_catches(fish)
+print("median: ", round(np.median(catches, axis=1).std(ddof=1)))
+print("average:", round(catches.mean(axis=1).std(ddof=1)),
+      " formula s / sqrt(n):", round(fish.std(ddof=1) / math.sqrt(len(fish))))
+print("largest fish is 900 g in", round(100 * np.mean(catches.max(axis=1) == 900)), "%")
+```
+
+```{.text filename="Output"}
+by hand: 44.3
+median:  99
+average: 94  formula s / sqrt(n): 103
+largest fish is 900 g in 67 %
+```
+
+- The median jumps by about 99 g from catch to catch. With six fish, this 99 is rough too.
+- For the average, the bootstrap is about 9% below the formula, because in effect it divides by $n$, not by $n - 1$. In large samples the gap disappears.
+- For the largest fish it fails: no new catch can go above 900 g, even if the lake does.
+
+### A rare event
+
+Try three proposals. Each makes 300 estimates, with 10,000 draws per estimate:
+
+```{.python filename="importance.py"}
+def weight(x, centre):
+    """Normal curve around 0 divided by the same curve around centre."""
+    return np.exp(centre ** 2 / 2 - centre * x)
+
+def chance_of_giant(x, centre):
+    """Average weight of the giants along the last axis; other fish count 0."""
+    return np.where(x > 4, weight(x, centre), 0).mean(axis=-1)
+
+truth = math.erfc(4 / math.sqrt(2)) / 2
+print(f"by hand: {chance_of_giant(np.array([3.2, 3.9, 4.2, 4.6]), 4):.6f}")
+print(f"truth:   {truth:.7f}")
+for centre in [0, 4, 8]:
+    estimates = chance_of_giant(rng.normal(centre, 1, size=(300, 10_000)), centre)
+    close = np.mean(np.abs(estimates / truth - 1) < 0.1)
+    print(f"centre {centre}: typical estimate {np.median(estimates):.7f}, "
+          f"within 10% of the truth: {close:.0%}")
+```
+
+```{.text filename="Output"}
+by hand: 0.000045
+truth:   0.0000317
+centre 0: typical estimate 0.0000000, within 10% of the truth: 0%
+centre 4: typical estimate 0.0000316, within 10% of the truth: 100%
+centre 8: typical estimate 0.0000168, within 10% of the truth: 4%
+```
+
+Around 0 you usually see no giant. Around 8, the giants just above 4 are rare again, and they have by far the largest weights.
+
+### A density without its constant
+
+The exact density is the [Beta(6, 2) curve](lecture21-bayesian-inference.qmd), with the mean 6/8 = 0.75. Start three walks:
+
+```{.python filename="metropolis.py"}
+def score(theta):
+    """Five trout, one other fish. Shares outside 0 to 1 score 0."""
+    return np.where((theta > 0) & (theta < 1), theta ** 5 * (1 - theta), 0.0)
+
+def metropolis(start, width, steps=10_000):
+    """One walk per start value. Returns (steps, walks)."""
+    here = np.array(start, dtype=float)
+    path = np.empty((steps, len(here)))
+    for s in range(steps):
+        there = here + width * rng.normal(size=len(here))
+        move = rng.random(len(here)) < score(there) / score(here)
+        here = np.where(move, there, here)
+        path[s] = here                                    # also when it stayed
+    return path[1000:]                                    # drop the way from the start
+
+here, there = np.array([0.5, 0.7, 0.9]), np.array([0.7, 0.9, 0.97])
+print("by hand:", np.minimum(1, score(there) / score(here)).round(2))
+for width in [0.3, 0.002]:
+    walks = metropolis([0.1, 0.5, 0.9], width)
+    print(f"width {width}: means", walks.mean(axis=0).round(2))
+
+means = metropolis(np.full(300, 0.5), 0.3).mean(axis=0)   # 300 walks
+variance = 6 * 2 / (8 ** 2 * 9)                           # of the Beta(6, 2) curve
+worth = round(int(variance / means.var()), -2)            # var(mean) = variance / n
+print("9,000 draws are worth about", worth, "independent ones")
+```
+
+```{.text filename="Output"}
+by hand: [1.   1.   0.44]
+width 0.3: means [0.75 0.75 0.75]
+width 0.002: means [0.3  0.62 0.91]
+9,000 draws are worth about 1800 independent ones
+```
+
+With tiny steps, the walks have not settled and their means disagree. Even in good walks, each draw depends on the one before, so it adds less than an independent one.
+
+## Common mistakes
+
+- **More rounds in place of more fish.** A larger $B$ adds no information about the lake.
+- **A proposal in the wrong place.** Then a few draws with huge weights decide everything.
+- **Leaving out the steps where you stayed.** They give a high score its extra time.
+- **Trusting one walk.** Start several at different places and compare them.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Darts at a square](https://www.deep-ml.com/intuition/darts-at-a-square)
+- [Standard Error and the Sampling Distribution of an Estimator](https://www.deep-ml.com/math-problems/73)
+- [The Bootstrap: a Standard Error Without a Formula](https://www.deep-ml.com/math-problems/81)
+- [Nonparametric Bootstrap: Standard Errors and Percentile vs Basic Intervals](https://www.deep-ml.com/problems/1753)
+
+## Sources
+
+- [Markov Chain Monte Carlo (MCMC)](https://www.youtube.com/watch?v=yApmR-c_hKU), ritvikmath
+- [An Introduction to Statistical Learning](https://www.statlearning.com/), James and others, resampling chapter (free)
+- [Deep Learning](https://www.deeplearningbook.org/contents/monte_carlo.html), Goodfellow, Bengio and Courville, sections 17.2 and 17.3 (free)

@@ -1,0 +1,276 @@
+---
+title: "Maximum Entropy: Claim Only What You Know"
+subtitle: "Information Theory · Lecture 2, part 2"
+lecture: 2.2
+route: 152
+date: "2026-12-24"
+description: "Turn one known average into a full set of chances, without inventing extra facts."
+categories: ["Information Theory", Entropy, Normal distribution]
+---
+
+{{< video https://www.youtube.com/watch?v=2gTrsLVnp9c title="Mutual Information: The Principle of Maximum Entropy" >}}
+
+**After this page you can** find the most careful distribution with a given average, explain why it looks like softmax, and compute the entropy of a continuous variable.
+
+**Read first:** [Entropy](lecture01-entropy.qmd), [KL divergence](lecture02-kl-mutual-information.qmd) and [The normal curve](../mit6041/lecture08-normal-distribution.qmd).
+
+## The idea
+
+A friend has an unusual die, which you may not see. You learn one fact: over many rolls, the average is **4.5**. A fair die has 3.5. Which chances do you give to the six faces?
+
+Many dice fit:
+
+- Die A shows 4 half of the time and 5 half of the time. Its average is 4.5.
+- Die B shows 1 in 30% of the rolls and 6 in 70%. Its average is 4.5 too.
+
+But both say much more than you know. Die A says that a 6 never comes. Nobody told you that.
+
+So choose the die that fits the fact and is otherwise as **uncertain** as possible. Uncertainty has a measure, the entropy. This rule is the **principle of maximum entropy**: among all distributions that agree with what you know, take the one with the largest entropy.
+
+With no fact at all, that is the fair die. With the average 4.5, every face stays possible, and each face is about 1.45 times as likely as the one before it. The 1 gets 5% and the 6 gets 35%.
+
+This does not tell you what the real die is. It is the choice that adds no claims of your own.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### The principle
+
+$$
+\begin{aligned}
+\max_{\mathbf{p}} \;& -\sum_{i=1}^{K} p_i \log p_i \\
+\text{with } & \sum_{i=1}^{K} p_i = 1 \\
+\text{and } & \sum_{i=1}^{K} p_i\, x_i = m
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $x_i,\ p_i$ | Result number $i$ of $K$ (a face), and its chance, 0 or more |
+| $-\sum p_i \log p_i$ | The entropy $H(\mathbf{p})$; natural $\log$, so the unit is nats |
+| $m$ | The average you know |
+
+:::
+
+::: {.formula-part}
+
+### The answer has the shape of softmax
+
+$$p_i = \frac{e^{\lambda x_i}}{\sum_{j=1}^{K} e^{\lambda x_j}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\lambda$ | One number, chosen so that the average is $m$. There is exactly one if $m$ lies strictly between the smallest and the largest $x_i$ |
+| $\lambda = 0$ | All results equally likely. Above 0, large results get more chance; below 0, small ones |
+| $\lambda x_i$ | The score of result $i$ in [softmax](../../ml/deep-learning-book/lecture06-02-softmax-cross-entropy.qmd) |
+
+:::
+
+::: {.formula-part}
+
+### Entropy of a continuous variable
+
+$$
+\begin{aligned}
+h(X) &= -\int f(x) \log f(x)\, dx \\
+h(cX) &= h(X) + \log \lvert c \rvert
+\end{aligned}
+$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $f(x)$ | The density of $X$; where it is 0, it adds nothing |
+| $h(X)$ | The **differential entropy**. A density can be above 1, so $h$ can be negative |
+| $c$ | A change of unit, not 0; from metres to centimetres $c = 100$ |
+
+:::
+
+::: {.formula-part}
+
+### For a given variance, the normal curve wins
+
+$$h(X) \le \frac{1}{2} \log\!\left( 2 \pi e\, \sigma^2 \right)$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\sigma^2$ | The variance of $X$, which has a density; the mean does not matter |
+| Right side | The entropy of the normal curve with this variance |
+| $=$ | Only if $X$ follows a normal curve |
+
+:::
+
+:::
+
+**Why the softmax shape wins.** Call it $\mathbf{q}$, and let $\mathbf{p}$ be any die with the average $m$. The logarithm of $q_i$ is $\lambda x_i$ minus a constant, so its average depends only on the average of $x_i$. That is $m$ for both dice. So the [cross-entropy](lecture02-kl-mutual-information.qmd) $H(\mathbf{p}, \mathbf{q})$ is the same as $H(\mathbf{q})$. The KL divergence is cross-entropy minus entropy, and it is never negative:
+
+$$0 \le D_{\mathrm{KL}}(\mathbf{p} \,\|\, \mathbf{q}) = H(\mathbf{q}) - H(\mathbf{p})$$
+
+It is 0 only for $\mathbf{p} = \mathbf{q}$, so no other die does as well.
+
+The normal curve wins for the same reason. Take the one with the same mean $\mu$ and variance $\sigma^2$ as $X$. The logarithm of its density is a constant minus $(x - \mu)^2 / (2\sigma^2)$, and the average of that depends only on $\mu$ and $\sigma^2$.
+
+## Worked example
+
+**The die.** Every step to the next face multiplies the chance by $r = e^{\lambda}$. A computer search gives $\lambda = 0.371$ and $r = 1.449$. Start with 1 for the first face, then divide by the total:
+
+| Face | Weight | Chance | Face × chance |
+|---:|---:|---:|---:|
+| 1 | 1 | 0.054 | 0.054 |
+| 2 | 1.449 | 0.079 | 0.158 |
+| 3 | 2.100 | 0.114 | 0.342 |
+| 4 | 3.042 | 0.165 | 0.660 |
+| 5 | 4.408 | 0.240 | 1.200 |
+| 6 | 6.388 | 0.347 | 2.082 |
+| total, rounded | 18.387 | 1 | **4.5** |
+
+Entropies in nats:
+
+| Die | fair | maximum entropy | A | B |
+|:------|---:|---:|---:|---:|
+| Average | 3.5 | 4.5 | 4.5 | 4.5 |
+| Entropy | 1.792 | **1.614** | 0.693 | 0.611 |
+
+**A marble** stops anywhere on a shelf 0.5 m long, with every place equally likely. The density is $1 / 0.5 = 2$ everywhere, so $h = -\log 2 = \mathbf{-0.693}$. In centimetres the density is $1/50$ and $h = \log 50 = \mathbf{3.912}$. The marble is the same. The difference is $\log 100 = 4.605$.
+
+## Write the code
+
+### Find the die
+
+The average grows with $\lambda$, so halve the interval until it is tiny:
+
+```{.python filename="max_entropy_die.py"}
+import numpy as np
+
+faces = np.arange(1, 7)
+
+def die(lam):
+    """Chances proportional to exp(lam * face): a softmax."""
+    w = np.exp(lam * faces)
+    return w / w.sum()
+
+def entropy(p):
+    """Entropy in nats; results with chance 0 add nothing."""
+    p = np.asarray(p, dtype=float)
+    p = p[p > 0]
+    return -np.sum(p * np.log(p))
+
+def find_lambda(average, low=-20.0, high=20.0):
+    """Halve [low, high] until die(lam) has the wanted average."""
+    for _ in range(60):
+        middle = (low + high) / 2
+        if die(middle) @ faces < average:
+            low = middle
+        else:
+            high = middle
+    return middle
+
+lam = find_lambda(4.5)
+q = die(lam)
+print("lambda:", round(lam, 3), " step:", round(float(np.exp(lam)), 3))
+print("chances:", q.round(3), " average:", round(float(q @ faces), 3))
+dice = {"fair": np.full(6, 1 / 6), "max entropy": q,
+        "A": [0, 0, 0, 0.5, 0.5, 0], "B": [0.3, 0, 0, 0, 0, 0.7]}
+for name, p in dice.items():
+    print(f"{name:12s} entropy {entropy(p):.3f}")
+```
+
+```{.text filename="Output"}
+lambda: 0.371  step: 1.449
+chances: [0.054 0.079 0.114 0.165 0.24  0.347]  average: 4.5
+fair         entropy 1.792
+max entropy  entropy 1.614
+A            entropy 0.693
+B            entropy 0.611
+```
+
+The fair die has more entropy, but not the average 4.5.
+
+### Does any other die do better?
+
+Make 100,000 random dice with the average 4.5. Each is a mix of a die with a lower average and one with a higher average:
+
+```{.python filename="random_dice.py"}
+rng = np.random.default_rng(0)
+many = rng.dirichlet(np.ones(6), size=400_000)            # random chances, sum 1
+averages = many @ faces
+low = many[averages < 4.5][:100_000]
+high = many[averages > 4.5]
+high = high[rng.integers(0, len(high), len(low))]         # one partner for each
+share = (4.5 - low @ faces) / (high @ faces - low @ faces)
+p = (1 - share)[:, None] * low + share[:, None] * high    # average is now 4.5
+
+H = -np.sum(p * np.log(p), axis=1)
+kl = np.sum(p * np.log(p / q), axis=1)
+print("dice with more entropy than ours:", np.sum(H > entropy(q)))
+print("H(q) - H(p) for three dice:", (entropy(q) - H[:3]).round(3))
+print("KL(p || q) for the same:   ", kl[:3].round(3))
+```
+
+```{.text filename="Output"}
+dice with more entropy than ours: 0
+H(q) - H(p) for three dice: [0.343 0.073 0.178]
+KL(p || q) for the same:    [0.343 0.073 0.178]
+```
+
+None of them has more entropy than $\mathbf{q}$. What each one lacks is its KL divergence.
+
+### Three curves with the same variance
+
+Compare the normal curve with a uniform density and with the Laplace density, which has a sharp top and long tails. Cut the axis into thin slices and add up $-f \log f$ times the width of a slice:
+
+```{.python filename="differential_entropy.py"}
+def differential_entropy(f, x):
+    """h in nats, for a density f on an even grid x."""
+    dx = x[1] - x[0]
+    f = f[f > 0]
+    return -np.sum(f * np.log(f)) * dx
+
+def curves(sigma):
+    """Normal, Laplace and uniform density with mean 0 and the same sigma."""
+    x = np.linspace(-20 * sigma, 20 * sigma, 1_000_001)
+    half = np.sqrt(3) * sigma                             # uniform from -half to half
+    return x, {
+        "normal ": np.exp(-(x / sigma) ** 2 / 2) / (sigma * np.sqrt(2 * np.pi)),
+        "Laplace": np.exp(-np.sqrt(2) * np.abs(x) / sigma) / (sigma * np.sqrt(2)),
+        "uniform": np.where(np.abs(x) <= half, 1 / (2 * half), 0.0)}
+
+for sigma in [1.0, 0.1]:
+    x, densities = curves(sigma)
+    row = [f"{name} {differential_entropy(f, x):.3f}" for name, f in densities.items()]
+    print(f"sigma {sigma}: ", "  ".join(row))
+print("log 10:", round(float(np.log(10)), 3))
+```
+
+```{.text filename="Output"}
+sigma 1.0:  normal  1.419  Laplace 1.347  uniform 1.242
+sigma 0.1:  normal  -0.884  Laplace -0.956  uniform -1.060
+log 10: 2.303
+```
+
+The normal curve has the largest entropy in each row. In the second row every curve is 10 times narrower. That lowers each value by $\log 10$, here to below 0.
+
+## Common mistakes
+
+- **Reading the result as the truth.** If real rolls disagree with it, you have learned a new fact. Add it to the conditions.
+- **Expecting a solution for every average.** No die has the average 6.5. With exactly 6 the only answer is "always 6", and no finite $\lambda$ gives it.
+- **Reading $h$ as "number of questions".** It can be negative and it changes with the unit. Compare two curves only in the same unit.
+- **Forgetting the fixed variance.** Without it the normal curve is not the winner. On an interval with fixed ends and nothing else known, the uniform density wins.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Roll a loaded die](https://www.deep-ml.com/intuition/roll-a-loaded-die)
+- [Scores into chances](https://www.deep-ml.com/intuition/scores-into-chances)
+- [Differential Entropy: Negative Values, Quantization Bits and the Gaussian](https://www.deep-ml.com/math-problems/370)
+- [Maximum Entropy Gives the Exponential Family (and the Gaussian)](https://www.deep-ml.com/math-problems/367)
+- [Maximum-Entropy Distribution on a Finite Support under Moment Constraints](https://www.deep-ml.com/problems/1730)
+
+## Sources
+
+- [The Principle of Maximum Entropy](https://www.youtube.com/watch?v=2gTrsLVnp9c), Mutual Information
+- [Probability Distributions and Maximum Entropy](https://kconrad.math.uconn.edu/blurbs/analysis/entropypost.pdf), Keith Conrad, sections 3 to 5 (free)
+- [Deep Learning](https://www.deeplearningbook.org/contents/inference.html), Goodfellow, Bengio and Courville, section 19.4.2 on the normal curve (free)

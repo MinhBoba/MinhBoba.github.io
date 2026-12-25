@@ -1,0 +1,237 @@
+---
+title: "Generalisation: Will It Work on New Data?"
+subtitle: "Classical ML · Lecture 8, part 4"
+lecture: 8.4
+route: 52
+date: "2026-12-24"
+description: "Why the best of many models looks better than it is, and how large that gap can be."
+categories: ["Learning Theory", Overfitting, Probability]
+---
+
+{{< video https://www.youtube.com/watch?v=MEG35RDD7RA title="Caltech Learning From Data, Lecture 2: Is Learning Feasible?" >}}
+
+Full lecture: [CS229 session on learning theory on YouTube](https://www.youtube.com/watch?v=iVOxMcumR4A) (Stanford has disabled embedding, so it opens on YouTube). The video above, from Caltech, asks the same question.
+
+**After this page you can** say why a training error is too kind, compute how far off it can be, and explain double descent.
+
+**Read first:** [Overfitting](lecture08-overfitting-regularization.qmd) and [The law of large numbers](../../math/mit6041/lecture19-law-of-large-numbers.qmd), for Hoeffding's inequality.
+
+## The idea
+
+100 friends write down their guesses for ten coin flips. Then you flip the coin. The best friend has 9 of 10 right. Have you found an expert?
+
+For one friend, chosen **before** the flips, the chance of 9 or more right is only 1%. But you looked at 100 results and took the best one. The chance that at least one of 100 friends is so lucky is 66%. For ten new flips, expect 5 right from this "expert".
+
+Training is the same kind of search. The friends are all the models you could end up with, and the flips are the training examples. Training picks the model with the fewest mistakes.
+
+So a low training error is part skill and part luck. More flips make the luck smaller. More friends make it larger, but less than you may expect.
+
+## The formulas
+
+::: {.formula-grid}
+
+::: {.formula-part}
+
+### Training error and true error
+
+$$\hat{R}(h) = \frac{1}{n} \sum_{i=1}^{n} \ell_i(h), \qquad R(h) = \mathbb{E}\left[\ell(h)\right]$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $h$ | One model (one friend) |
+| $\ell_i(h)$ | Its loss on training example $i$, between 0 and 1. Here 1 is a wrong guess, 0 a right one |
+| $\hat{R}(h)$ | Training error: average loss on your $n$ examples |
+| $R(h)$ | True error: average loss $\ell(h)$ on all new examples |
+
+:::
+
+::: {.formula-part}
+
+### One model, chosen before the data
+
+$$P\left( \lvert \hat{R}(h) - R(h) \rvert \ge \varepsilon \right) \le 2 e^{-2 n \varepsilon^2}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\lvert \hat{R}(h) - R(h) \rvert$ | The gap between the two errors |
+| $\varepsilon$ | How large a gap is "too large" |
+| $2 e^{-2 n \varepsilon^2}$ | Hoeffding's ceiling for the chance of such a gap |
+
+:::
+
+::: {.formula-part}
+
+### Many models: add up the risks
+
+$$\begin{aligned} P(\text{some gap} \ge \varepsilon) &\le \sum_{m=1}^{M} P(\text{gap}_m \ge \varepsilon) \\ &\le 2 M e^{-2 n \varepsilon^2} \end{aligned}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $M$ | Number of models on your list, a finite number |
+| $\text{gap}_m$ | Gap of model number $m$ |
+| first $\le$ | The **union bound**: the chance of "at least one" is at most the sum of the chances |
+| second $\le$ | Hoeffding, once for each model |
+
+:::
+
+::: {.formula-part}
+
+### The promise for all models at once
+
+$$R(h_m) \le \hat{R}(h_m) + \sqrt{\frac{\ln(2M / \delta)}{2n}}$$
+
+| Part | Meaning |
+|:-----------|:----------------------------|
+| $\delta$ | Risk that the promise fails, such as 0.05 |
+| $h_m$ | Any model on the list, so also the one that training picks |
+| square root | With chance at least $1 - \delta$, no gap on the list is larger |
+
+:::
+
+:::
+
+For the last formula, set $2Me^{-2n\varepsilon^2} = \delta$ and solve for $\varepsilon$. Friends may copy from each other: the union bound does not need independent models.
+
+The promise needs four things: independent examples, new data from the **same distribution** (the same source), losses between 0 and 1, and a finite list, fixed before you saw the data.
+
+## Worked example
+
+Take $\delta = 0.05$. The best of 100 friends has 9 of 10 right: training error 0.1, true error 0.5, real gap 0.4.
+
+- **One friend, chosen before the flips:** $\sqrt{\ln(2 / 0.05) / 20} = \sqrt{3.689 / 20} = \mathbf{0.429}$
+- **All 100 friends:** $\sqrt{\ln(200 / 0.05) / 20} = \sqrt{8.294 / 20} = \mathbf{0.644}$
+- **The promise:** the true error of the best friend is at most $0.1 + 0.644 = \mathbf{0.744}$, with a risk of 5% that this fails. So 0.5 is still possible, and 9 of 10 proves nothing.
+- **With 1,000 flips:** $\sqrt{8.294 / 2000} = \mathbf{0.064}$. A friend with a training error of 0.1 now has a true error of at most 0.164. That is hardly luck.
+
+| Flips $n$ | 1 friend | 100 friends | 10,000 friends |
+|---:|---:|---:|---:|
+| 10 | 0.429 | 0.644 | 0.803 |
+| 1,000 | 0.043 | 0.064 | 0.080 |
+
+With 100 times more flips the gap is 10 times smaller. From 100 to 10,000 friends, the logarithm lets it grow by only a quarter.
+
+## Write the code
+
+### The gap
+
+```{.python filename="gap.py"}
+import math
+import numpy as np
+
+def gap(n, M, risk=0.05):
+    """No gap of M models on n examples is larger, except with chance risk."""
+    return math.sqrt(math.log(2 * M / risk) / (2 * n))
+
+one = (math.comb(10, 9) + math.comb(10, 10)) / 2 ** 10
+print("9 or more right, one friend: ", round(one, 3))
+print("9 or more right, best of 100:", round(1 - (1 - one) ** 100, 3))
+for n in (10, 1000):
+    print(n, [round(gap(n, M), 3) for M in (1, 100, 10_000)])
+```
+
+```{.text filename="Output"}
+9 or more right, one friend:  0.011
+9 or more right, best of 100: 0.66
+10 [0.429, 0.644, 0.803]
+1000 [0.043, 0.064, 0.08]
+```
+
+### Is the promise kept?
+
+Play 5,000 evenings with friends who guess at random, so every true error is 0.5:
+
+```{.python filename="best_friend.py"}
+rng = np.random.default_rng(0)
+evenings = 5000
+
+print("flips friends  best: old flips  new flips   bound  broken")
+for n, M in [(10, 1), (10, 10), (10, 100), (10, 1000), (1000, 1000)]:
+    errors = rng.binomial(n, 0.5, size=(evenings, M)) / n    # training errors
+    best = errors.min(axis=1).mean()
+    new = (rng.binomial(n, 0.5, size=evenings) / n).mean()   # new flips: luck starts again
+    broken = np.mean(np.abs(errors - 0.5).max(axis=1) >= gap(n, M))
+    print(f"{n:5d} {M:7d} {best:16.3f} {new:10.3f} {gap(n, M):7.3f} {broken:7.4f}")
+```
+
+```{.text filename="Output"}
+flips friends  best: old flips  new flips   bound  broken
+   10       1            0.499      0.501   0.429  0.0026
+   10      10            0.263      0.496   0.547  0.0000
+   10     100            0.125      0.501   0.644  0.0000
+   10    1000            0.037      0.501   0.728  0.0000
+ 1000    1000            0.449      0.500   0.073  0.0052
+```
+
+The best of 1,000 friends is wrong only 4% of the time on ten old flips, and 50% on new ones. With 1,000 flips, even the best one looks ordinary. The last column is the share of evenings on which any friend broke the promise. It stays far below the allowed 0.05.
+
+### More weights than examples
+
+Weights can be any number, so the list is infinite and our promise is silent. Take 40 examples and give a linear model more and more features. With more weights than examples, many settings fit the training data perfectly, and `np.linalg.lstsq` returns the one with the [smallest weights](../../math/mit1806/lecture33-pseudoinverse.qmd). The table shows the median of 200 invented data sets:
+
+```{.python filename="double_descent.py"}
+def one_run(rng, counts, noise=0.2, n=40, d=10):
+    """Train on n noisy examples. Rows: training error, test error, size of weights."""
+    X = rng.normal(size=(n + 500, d))                        # the last 500 are the test
+    direction = rng.normal(size=d)
+    y = X @ direction / np.linalg.norm(direction) + rng.normal(0, noise, n + 500)
+    # each feature is a random mix of the 10 inputs, cut off at 0
+    Z = np.maximum(X @ rng.normal(size=(d, max(counts))) / np.sqrt(d), 0)
+    rows = []
+    for p in counts:                                         # use the first p features
+        w = np.linalg.lstsq(Z[:n, :p], y[:n], rcond=None)[0]
+        squares = (Z[:, :p] @ w - y) ** 2
+        rows.append([squares[:n].mean(), squares[n:].mean(), np.linalg.norm(w)])
+    return np.array(rows)
+
+counts = [2, 10, 20, 30, 40, 50, 80, 200, 1000]
+rng = np.random.default_rng(0)
+typical = np.median([one_run(rng, counts) for _ in range(200)], axis=0)
+print("weights  train   test  size of weights")
+for p, (train, test, size) in zip(counts, typical):
+    print(f"{p:7d} {train:6.2f} {test:6.2f} {size:16.1f}")
+
+noisy = np.median([one_run(rng, [10, 1000], noise=1) for _ in range(200)], axis=0)[:, 1]
+print(f"test with noise 1: 10 weights {noisy[0]:.2f}, 1000 weights {noisy[1]:.2f}")
+```
+
+```{.text filename="Output"}
+weights  train   test  size of weights
+      2   0.85   0.99              0.6
+     10   0.33   0.65              1.8
+     20   0.10   0.49              2.3
+     30   0.03   0.58              2.9
+     40   0.00  11.49             15.1
+     50   0.00   0.57              2.8
+     80   0.00   0.22              1.4
+    200   0.00   0.14              0.7
+   1000   0.00   0.11              0.3
+test with noise 1: 10 weights 2.00, 1000 weights 2.44
+```
+
+- **Up to 30 weights** you see the usual story: the test error falls, then rises.
+- **At 40**, as many weights as examples, only one setting goes through every noisy point. It needs large weights, and the test error explodes.
+- **After 40**, the test error falls again, here even below the best small model. This is **double descent**. More features give more perfect fits to choose from, so the smallest weights get smaller.
+
+So the number of weights alone does not tell you how much a model overfits. But do not count on the second descent: with five times the noise (last line), the small model wins. The peak at 40 belongs to least squares with the smallest weights, not to every model. Ridge, for example, lowers it.
+
+## Common mistakes
+
+- **Using $M = 1$ for the winner.** Count every model you compared, also the ones you threw away.
+- **Reading the gap as a forecast.** It is a ceiling, and the real gap is often much smaller.
+- **Forgetting "the same distribution".** A model trained on summer photos has no promise for winter photos.
+- **Looking at the data before you make the list.** Then $M$ is larger than you think.
+
+## Practice on Deep-ML
+
+Easiest first:
+
+- [Grading its own homework](https://www.deep-ml.com/intuition/grading-its-own-homework)
+- [Twenty jelly beans](https://www.deep-ml.com/intuition/twenty-jelly-beans)
+- [A Finite-Class PAC Bound from Hoeffding and the Union Bound](https://www.deep-ml.com/math-problems/398)
+- [Hoeffding's Inequality and the Union Bound, Checked by Simulation](https://www.deep-ml.com/problems/2871)
+
+## Sources
+
+- [Lecture 2: Is Learning Feasible?](https://www.youtube.com/watch?v=MEG35RDD7RA), Yaser Abu-Mostafa, Caltech ([course page](https://work.caltech.edu/telecourse.html))
+- [CS229 lecture notes (main notes)](https://cs229.stanford.edu/main_notes.pdf), sections 8.2 (double descent) and 8.3 (sample complexity bounds)
+- [Reconciling modern machine learning practice and the bias-variance trade-off](https://arxiv.org/abs/1812.11118), Belkin, Hsu, Ma and Mandal: double descent
