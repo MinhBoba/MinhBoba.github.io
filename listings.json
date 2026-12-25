@@ -1,8 +1,22 @@
 [
   {
+    "listing": "/ml/rl/index.html",
+    "items": [
+      "/ml/rl/lecture02-markov-decision-processes.html",
+      "/ml/rl/lecture03-value-iteration.html",
+      "/ml/rl/lecture04-monte-carlo-td.html",
+      "/ml/rl/lecture05-q-learning.html",
+      "/ml/rl/lecture06-value-function-approximation.html",
+      "/ml/rl/lecture07-policy-gradient.html",
+      "/ml/rl/lecture07b-actor-critic.html",
+      "/ml/rl/lecture09-bandits.html"
+    ]
+  },
+  {
     "listing": "/ml/nlp/index.html",
     "items": [
       "/ml/nlp/lecture02-word-vectors.html",
+      "/ml/nlp/lecture02b-word2vec-contrastive.html",
       "/ml/nlp/lecture03-language-models.html",
       "/ml/nlp/lecture04-attention.html",
       "/ml/nlp/lecture10-retrieval-rag.html"
@@ -21,6 +35,23 @@
     ]
   },
   {
+    "listing": "/ml/efficient-ml/index.html",
+    "items": [
+      "/ml/efficient-ml/lecture03-pruning.html",
+      "/ml/efficient-ml/lecture05-quantization.html",
+      "/ml/efficient-ml/lecture09-distillation.html",
+      "/ml/efficient-ml/lecture16-diffusion-models.html"
+    ]
+  },
+  {
+    "listing": "/ml/dlsys/index.html",
+    "items": [
+      "/ml/dlsys/lecture05-autograd.html",
+      "/ml/dlsys/lecture06-initialization.html",
+      "/ml/dlsys/lecture09-normalization-dropout.html"
+    ]
+  },
+  {
     "listing": "/ml/deep-learning-book/index.html",
     "items": [
       "/ml/deep-learning-book/lecture06-02-softmax-cross-entropy.html",
@@ -30,6 +61,7 @@
       "/ml/deep-learning-book/lecture09-01-convolution.html",
       "/ml/deep-learning-book/lecture10-02-recurrent-networks.html",
       "/ml/deep-learning-book/lecture10-10-lstm-gru.html",
+      "/ml/deep-learning-book/lecture11-training-recipe.html",
       "/ml/deep-learning-book/lecture20-10-variational-autoencoders.html"
     ]
   },
@@ -44,99 +76,30 @@
     ]
   },
   {
-    "listing": "/ml/cs229/index.html",
+    "listing": "/math/mit18065/index.html",
     "items": [
-      "/ml/cs229/lecture02-linear-regression.html",
-      "/ml/cs229/lecture03-logistic-regression.html",
-      "/ml/cs229/lecture03-2-nearest-neighbours.html",
-      "/ml/cs229/lecture04-generalized-linear-models.html",
-      "/ml/cs229/lecture05-generative-classifiers.html",
-      "/ml/cs229/lecture06-support-vector-machines.html",
-      "/ml/cs229/lecture07-kernels.html",
-      "/ml/cs229/lecture07-2-gaussian-processes.html",
-      "/ml/cs229/lecture08-overfitting-regularization.html",
-      "/ml/cs229/lecture09-trees-forests.html",
-      "/ml/cs229/lecture09-2-boosting.html",
-      "/ml/cs229/lecture12-classification-metrics.html",
-      "/ml/cs229/lecture13-kmeans-em.html"
-    ]
-  },
-  {
-    "listing": "/math/mit6041/index.html",
-    "items": [
-      "/math/mit6041/lecture02-conditioning-bayes.html",
-      "/math/mit6041/lecture05-random-variables.html",
-      "/math/mit6041/lecture08-normal-distribution.html",
-      "/math/mit6041/lecture09-multivariate-normal.html",
-      "/math/mit6041/lecture11-covariance-correlation.html",
-      "/math/mit6041/lecture12-iterated-expectations.html",
-      "/math/mit6041/lecture13-binomial-poisson.html",
-      "/math/mit6041/lecture16-markov-chains.html",
-      "/math/mit6041/lecture19-law-of-large-numbers.html",
-      "/math/mit6041/lecture20-central-limit-theorem.html",
-      "/math/mit6041/lecture21-bayesian-inference.html",
-      "/math/mit6041/lecture22-estimator-bias.html",
-      "/math/mit6041/lecture23-maximum-likelihood.html",
-      "/math/mit6041/lecture24-regression-inference.html",
-      "/math/mit6041/lecture25-hypothesis-testing.html"
-    ]
-  },
-  {
-    "listing": "/math/index.html",
-    "items": [
-      "/math/calculus/lecture16-six-functions-six-rules-six.html",
-      "/math/mit1806/lecture04-lu-factorization.html",
-      "/math/mit6041/lecture12-iterated-expectations.html",
-      "/math/mit6041/lecture21-bayesian-inference.html",
-      "/math/information-theory/lecture03-codes.html",
-      "/math/mit18065/lecture10-condition-number.html",
-      "/math/mit6041/lecture02-conditioning-bayes.html",
-      "/math/mit6041/lecture08-normal-distribution.html",
-      "/math/ee364a/lecture03-convex-functions.html",
-      "/math/mit6041/lecture13-binomial-poisson.html",
-      "/math/mit6041/lecture11-covariance-correlation.html",
-      "/math/information-theory/lecture02-kl-mutual-information.html",
-      "/math/calculus/lecture02-derivatives.html",
-      "/math/mit1806/lecture18-determinants.html",
-      "/math/mit1806/lecture22-diagonalization.html",
-      "/math/mit1806/lecture03-matrix-multiplication.html",
-      "/math/mit1806/lecture21-eigenvalues.html",
-      "/math/information-theory/lecture01-entropy.html",
-      "/math/mit1806/lecture17-gram-schmidt-qr.html",
-      "/math/mit18065/lecture22-gradient-descent-speed.html",
-      "/math/mit6041/lecture24-regression-inference.html",
-      "/math/mit6041/lecture25-hypothesis-testing.html",
-      "/math/mit1806/lecture09-independence-rank.html",
-      "/math/calculus/lecture05-integrals.html",
-      "/math/mit6041/lecture22-estimator-bias.html",
-      "/math/mit6041/lecture09-multivariate-normal.html",
-      "/math/ee364a/lecture09-kkt-conditions.html",
-      "/math/ee364a/lecture08-duality.html",
-      "/math/calculus/lecture12-newtons-method.html",
-      "/math/mit6041/lecture16-markov-chains.html",
-      "/math/mit18065/lecture15-matrix-calculus.html",
-      "/math/mit6041/lecture23-maximum-likelihood.html",
-      "/math/calculus/lecture03-second-derivative.html",
-      "/math/mit18065/lecture08-norms.html",
       "/math/mit18065/lecture07-low-rank-pca.html",
-      "/math/mit1806/lecture27-positive-definite.html",
-      "/math/mit1806/lecture16-projections-least-squares.html",
-      "/math/mit6041/lecture05-random-variables.html",
-      "/math/mit1806/lecture02-elimination.html",
-      "/math/mit18065/lecture25-stochastic-gradient-descent.html",
-      "/math/calculus/lecture13-taylor-series.html",
-      "/math/mit6041/lecture20-central-limit-theorem.html",
-      "/math/calculus/lecture08-chain-rule.html",
-      "/math/mit1806/lecture10-four-subspaces.html",
-      "/math/mit6041/lecture19-law-of-large-numbers.html",
-      "/math/mit1806/lecture33-pseudoinverse.html",
-      "/math/mit1806/lecture29-svd.html"
+      "/math/mit18065/lecture08-norms.html",
+      "/math/mit18065/lecture10-condition-number.html",
+      "/math/mit18065/lecture15-matrix-calculus.html",
+      "/math/mit18065/lecture22-gradient-descent-speed.html",
+      "/math/mit18065/lecture25-stochastic-gradient-descent.html"
+    ]
+  },
+  {
+    "listing": "/math/information-theory/index.html",
+    "items": [
+      "/math/information-theory/lecture01-entropy.html",
+      "/math/information-theory/lecture02-kl-mutual-information.html",
+      "/math/information-theory/lecture02b-maximum-entropy.html",
+      "/math/information-theory/lecture03-codes.html"
     ]
   },
   {
     "listing": "/math/ee364a/index.html",
     "items": [
       "/math/ee364a/lecture03-convex-functions.html",
+      "/math/ee364a/lecture05-linear-quadratic-programs.html",
       "/math/ee364a/lecture08-duality.html",
       "/math/ee364a/lecture09-kkt-conditions.html"
     ]
@@ -162,11 +125,62 @@
     "items": []
   },
   {
-    "listing": "/math/information-theory/index.html",
+    "listing": "/math/index.html",
     "items": [
-      "/math/information-theory/lecture01-entropy.html",
+      "/math/calculus/lecture16-six-functions-six-rules-six.html",
+      "/math/mit1806/lecture04-lu-factorization.html",
+      "/math/mit6041/lecture12-iterated-expectations.html",
+      "/math/mit6041/lecture21-bayesian-inference.html",
+      "/math/mit6041/lecture21b-simulation-methods.html",
+      "/math/information-theory/lecture03-codes.html",
+      "/math/mit18065/lecture10-condition-number.html",
+      "/math/mit6041/lecture02-conditioning-bayes.html",
+      "/math/mit6041/lecture08-normal-distribution.html",
+      "/math/ee364a/lecture03-convex-functions.html",
+      "/math/mit6041/lecture13-binomial-poisson.html",
+      "/math/mit6041/lecture11-covariance-correlation.html",
       "/math/information-theory/lecture02-kl-mutual-information.html",
-      "/math/information-theory/lecture03-codes.html"
+      "/math/calculus/lecture02-derivatives.html",
+      "/math/mit1806/lecture18-determinants.html",
+      "/math/mit1806/lecture22-diagonalization.html",
+      "/math/mit1806/lecture03-matrix-multiplication.html",
+      "/math/mit1806/lecture21-eigenvalues.html",
+      "/math/information-theory/lecture01-entropy.html",
+      "/math/mit1806/lecture17-gram-schmidt-qr.html",
+      "/math/mit18065/lecture22-gradient-descent-speed.html",
+      "/math/mit6041/lecture25b-test-power.html",
+      "/math/mit6041/lecture24-regression-inference.html",
+      "/math/mit6041/lecture25-hypothesis-testing.html",
+      "/math/mit6041/lecture03-independence-counting.html",
+      "/math/mit1806/lecture09-independence-rank.html",
+      "/math/calculus/lecture05-integrals.html",
+      "/math/mit6041/lecture22-estimator-bias.html",
+      "/math/mit6041/lecture09-multivariate-normal.html",
+      "/math/ee364a/lecture09-kkt-conditions.html",
+      "/math/ee364a/lecture08-duality.html",
+      "/math/calculus/lecture12-newtons-method.html",
+      "/math/mit1806/lecture30-linear-transformations.html",
+      "/math/ee364a/lecture05-linear-quadratic-programs.html",
+      "/math/mit6041/lecture16-markov-chains.html",
+      "/math/mit18065/lecture15-matrix-calculus.html",
+      "/math/information-theory/lecture02b-maximum-entropy.html",
+      "/math/mit6041/lecture23-maximum-likelihood.html",
+      "/math/calculus/lecture03-second-derivative.html",
+      "/math/mit18065/lecture08-norms.html",
+      "/math/mit18065/lecture07-low-rank-pca.html",
+      "/math/mit1806/lecture27-positive-definite.html",
+      "/math/mit1806/lecture16-projections-least-squares.html",
+      "/math/mit6041/lecture05-random-variables.html",
+      "/math/mit1806/lecture02-elimination.html",
+      "/math/mit18065/lecture25-stochastic-gradient-descent.html",
+      "/math/calculus/lecture13-taylor-series.html",
+      "/math/mit6041/lecture20-central-limit-theorem.html",
+      "/math/calculus/lecture08-chain-rule.html",
+      "/math/mit1806/lecture10-four-subspaces.html",
+      "/math/mit6041/lecture19-law-of-large-numbers.html",
+      "/math/mit1806/lecture33-pseudoinverse.html",
+      "/math/mit1806/lecture29-svd.html",
+      "/math/mit6041/lecture10-derived-distributions.html"
     ]
   },
   {
@@ -184,49 +198,78 @@
       "/math/mit1806/lecture22-diagonalization.html",
       "/math/mit1806/lecture27-positive-definite.html",
       "/math/mit1806/lecture29-svd.html",
+      "/math/mit1806/lecture30-linear-transformations.html",
       "/math/mit1806/lecture33-pseudoinverse.html"
     ]
   },
   {
-    "listing": "/math/mit18065/index.html",
+    "listing": "/math/mit6041/index.html",
     "items": [
-      "/math/mit18065/lecture07-low-rank-pca.html",
-      "/math/mit18065/lecture08-norms.html",
-      "/math/mit18065/lecture10-condition-number.html",
-      "/math/mit18065/lecture15-matrix-calculus.html",
-      "/math/mit18065/lecture22-gradient-descent-speed.html",
-      "/math/mit18065/lecture25-stochastic-gradient-descent.html"
+      "/math/mit6041/lecture02-conditioning-bayes.html",
+      "/math/mit6041/lecture03-independence-counting.html",
+      "/math/mit6041/lecture05-random-variables.html",
+      "/math/mit6041/lecture08-normal-distribution.html",
+      "/math/mit6041/lecture09-multivariate-normal.html",
+      "/math/mit6041/lecture10-derived-distributions.html",
+      "/math/mit6041/lecture11-covariance-correlation.html",
+      "/math/mit6041/lecture12-iterated-expectations.html",
+      "/math/mit6041/lecture13-binomial-poisson.html",
+      "/math/mit6041/lecture16-markov-chains.html",
+      "/math/mit6041/lecture19-law-of-large-numbers.html",
+      "/math/mit6041/lecture20-central-limit-theorem.html",
+      "/math/mit6041/lecture21-bayesian-inference.html",
+      "/math/mit6041/lecture21b-simulation-methods.html",
+      "/math/mit6041/lecture22-estimator-bias.html",
+      "/math/mit6041/lecture23-maximum-likelihood.html",
+      "/math/mit6041/lecture24-regression-inference.html",
+      "/math/mit6041/lecture25-hypothesis-testing.html",
+      "/math/mit6041/lecture25b-test-power.html"
     ]
   },
   {
-    "listing": "/ml/dlsys/index.html",
+    "listing": "/ml/cs229/index.html",
     "items": [
-      "/ml/dlsys/lecture05-autograd.html",
-      "/ml/dlsys/lecture06-initialization.html",
-      "/ml/dlsys/lecture09-normalization-dropout.html"
-    ]
-  },
-  {
-    "listing": "/ml/efficient-ml/index.html",
-    "items": [
-      "/ml/efficient-ml/lecture03-pruning.html",
-      "/ml/efficient-ml/lecture05-quantization.html",
-      "/ml/efficient-ml/lecture09-distillation.html"
+      "/ml/cs229/lecture02-linear-regression.html",
+      "/ml/cs229/lecture02b-regression-metrics.html",
+      "/ml/cs229/lecture02c-time-series.html",
+      "/ml/cs229/lecture03-logistic-regression.html",
+      "/ml/cs229/lecture03-2-nearest-neighbours.html",
+      "/ml/cs229/lecture04-generalized-linear-models.html",
+      "/ml/cs229/lecture05-generative-classifiers.html",
+      "/ml/cs229/lecture06-support-vector-machines.html",
+      "/ml/cs229/lecture07-kernels.html",
+      "/ml/cs229/lecture07-2-gaussian-processes.html",
+      "/ml/cs229/lecture08-overfitting-regularization.html",
+      "/ml/cs229/lecture08b-preparing-data.html",
+      "/ml/cs229/lecture08c-lasso.html",
+      "/ml/cs229/lecture08d-generalisation.html",
+      "/ml/cs229/lecture09-trees-forests.html",
+      "/ml/cs229/lecture09-2-boosting.html",
+      "/ml/cs229/lecture12-classification-metrics.html",
+      "/ml/cs229/lecture12b-calibration-costs.html",
+      "/ml/cs229/lecture13-kmeans-em.html",
+      "/ml/cs229/lecture13b-hidden-markov-models.html"
     ]
   },
   {
     "listing": "/ml/index.html",
     "items": [
+      "/ml/deep-learning-book/lecture11-training-recipe.html",
+      "/ml/rl/lecture07b-actor-critic.html",
       "/ml/nlp/lecture04-attention.html",
       "/ml/deep-learning-book/lecture06-05-backpropagation.html",
       "/ml/rl/lecture09-bandits.html",
       "/ml/cs229/lecture09-2-boosting.html",
       "/ml/dlsys/lecture05-autograd.html",
+      "/ml/cs229/lecture12b-calibration-costs.html",
       "/ml/deep-learning-book/lecture09-01-convolution.html",
       "/ml/cs229/lecture09-trees-forests.html",
+      "/ml/efficient-ml/lecture16-diffusion-models.html",
       "/ml/cs229/lecture07-2-gaussian-processes.html",
+      "/ml/cs229/lecture08d-generalisation.html",
       "/ml/cs229/lecture04-generalized-linear-models.html",
       "/ml/cs336/lecture10-inference.html",
+      "/ml/cs229/lecture13b-hidden-markov-models.html",
       "/ml/dlsys/lecture06-initialization.html",
       "/ml/cs336/lecture03-gpt-architecture.html",
       "/ml/cs229/lecture12-classification-metrics.html",
@@ -235,7 +278,9 @@
       "/ml/cs229/lecture07-kernels.html",
       "/ml/efficient-ml/lecture09-distillation.html",
       "/ml/deep-learning-book/lecture10-10-lstm-gru.html",
+      "/ml/cs229/lecture08c-lasso.html",
       "/ml/rl/lecture04-monte-carlo-td.html",
+      "/ml/nlp/lecture02b-word2vec-contrastive.html",
       "/ml/cs229/lecture02-linear-regression.html",
       "/ml/cs229/lecture03-logistic-regression.html",
       "/ml/rl/lecture02-markov-decision-processes.html",
@@ -246,9 +291,11 @@
       "/ml/dlsys/lecture09-normalization-dropout.html",
       "/ml/cs229/lecture08-overfitting-regularization.html",
       "/ml/rl/lecture07-policy-gradient.html",
+      "/ml/cs229/lecture08b-preparing-data.html",
       "/ml/efficient-ml/lecture03-pruning.html",
       "/ml/efficient-ml/lecture05-quantization.html",
       "/ml/deep-learning-book/lecture10-02-recurrent-networks.html",
+      "/ml/cs229/lecture02b-regression-metrics.html",
       "/ml/cs336/lecture16-ppo-grpo.html",
       "/ml/nlp/lecture10-retrieval-rag.html",
       "/ml/rl/lecture05-q-learning.html",
@@ -256,24 +303,13 @@
       "/ml/cs229/lecture06-support-vector-machines.html",
       "/ml/cs336/lecture15-sft-preference-alignment.html",
       "/ml/llm-agents/lecture01-inference-time-techniques.html",
+      "/ml/cs229/lecture02c-time-series.html",
       "/ml/cs336/lecture01-tokenization.html",
       "/ml/nlp/lecture02-word-vectors.html",
       "/ml/rl/lecture06-value-function-approximation.html",
       "/ml/rl/lecture03-value-iteration.html",
       "/ml/deep-learning-book/lecture20-10-variational-autoencoders.html",
       "/ml/nlp/lecture03-language-models.html"
-    ]
-  },
-  {
-    "listing": "/ml/rl/index.html",
-    "items": [
-      "/ml/rl/lecture02-markov-decision-processes.html",
-      "/ml/rl/lecture03-value-iteration.html",
-      "/ml/rl/lecture04-monte-carlo-td.html",
-      "/ml/rl/lecture05-q-learning.html",
-      "/ml/rl/lecture06-value-function-approximation.html",
-      "/ml/rl/lecture07-policy-gradient.html",
-      "/ml/rl/lecture09-bandits.html"
     ]
   }
 ]

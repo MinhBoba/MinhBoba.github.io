@@ -73,7 +73,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../../">
-<link href="../../ml/deep-learning-book/lecture20-10-variational-autoencoders.html" rel="next">
+<link href="../../ml/deep-learning-book/lecture11-training-recipe.html" rel="next">
 <link href="../../ml/deep-learning-book/lecture10-02-recurrent-networks.html" rel="prev">
 <link href="../../assets/favicon.svg" rel="icon" type="image/svg+xml">
 <script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
@@ -521,6 +521,18 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture02b-regression-metrics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Regression Metrics: RMSE, MAE and R-Squared</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture02c-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Time Series: Predict Tomorrow From Yesterday</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../ml/cs229/lecture03-2-nearest-neighbours.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Nearest Neighbours: Copy the Closest Examples</span></a>
   </div>
@@ -569,6 +581,24 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture08b-preparing-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preparing Data Without Peeking</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture08c-lasso.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lasso and Elastic Net</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture08d-generalisation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Generalisation: Will It Work on New Data?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../ml/cs229/lecture09-2-boosting.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Boosting: Small Trees That Repair Each Other</span></a>
   </div>
@@ -587,8 +617,20 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture12b-calibration-costs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calibration and Costs: Does 70 Percent Mean 70 Percent?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../ml/cs229/lecture13-kmeans-em.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">K-Means and EM Clustering</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/cs229/lecture13b-hidden-markov-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hidden Markov Models: Guess What You Cannot See</span></a>
   </div>
 </li>
       </ul>
@@ -687,6 +729,12 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../ml/deep-learning-book/lecture11-training-recipe.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">A Training Recipe: Schedule, Clip, Stop in Time</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../ml/deep-learning-book/lecture20-10-variational-autoencoders.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Variational Autoencoders and the ELBO</span></a>
   </div>
@@ -749,6 +797,12 @@ window.Quarto = {
  <span class="menu-text">Knowledge Distillation</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/efficient-ml/lecture16-diffusion-models.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Diffusion Models: Undo the Noise</span></a>
+  </div>
+</li>
       </ul>
   </li>
           <li class="sidebar-item sidebar-item-section">
@@ -798,6 +852,12 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../../ml/nlp/lecture02-word-vectors.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Turning Words into Numbers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/nlp/lecture02b-word2vec-contrastive.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Learning Vectors from Neighbours</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -863,6 +923,12 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../../ml/rl/lecture07-policy-gradient.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Policy Gradients: REINFORCE</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../ml/rl/lecture07b-actor-critic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Actor-Critic: Learn with a Coach</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -2611,8 +2677,8 @@ window.mjEnsureKatex = (function () {
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../../ml/deep-learning-book/lecture20-10-variational-autoencoders.html" class="pagination-link" aria-label="Variational Autoencoders and the ELBO">
-        <span class="nav-page-text">Variational Autoencoders and the ELBO</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../../ml/deep-learning-book/lecture11-training-recipe.html" class="pagination-link" aria-label="A Training Recipe: Schedule, Clip, Stop in Time">
+        <span class="nav-page-text">A Training Recipe: Schedule, Clip, Stop in Time</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
