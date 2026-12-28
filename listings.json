@@ -117,13 +117,11 @@
     ]
   },
   {
-    "listing": "/lab/index.html",
-    "items": [
-      "/lab/projects/impact-frames.html"
-    ]
+    "listing": "/index.html",
+    "items": []
   },
   {
-    "listing": "/index.html",
+    "listing": "/lab/index.html",
     "items": []
   },
   {
