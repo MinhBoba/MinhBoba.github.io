@@ -15,7 +15,7 @@ const STATUS = { 'planned': 'is-planned', 'in progress': 'is-progress', 'reprodu
 <% items.forEach((item, i) => { const status = item.status ? String(item.status).toLowerCase() : null; %>
 <a class="lab-plate" href="<%= href(item) %>">
 <div class="lab-plate-frame">
-<% if (item.image) { %><img src="<%= ROOT %><%= item.image %>" alt="<%- item['image-alt'] || '' %>" loading="lazy"><% } else { %><span class="lab-plate-initial" aria-hidden="true"><%= String(item.title || '?').trim().charAt(0) %></span><% } %>
+<% if (item.image) { %><img src="<%= ROOT + norm(item.image) %>" alt="<%- item['image-alt'] || '' %>" loading="lazy"><% } else { %><span class="lab-plate-initial" aria-hidden="true"><%= String(item.title || '?').trim().charAt(0) %></span><% } %>
 </div>
 <figcaption>
 <span class="lab-plate-title"><%= item.title %></span>
